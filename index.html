@@ -7875,6 +7875,8 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
 <p class="portfolio-description">Experiencia digital premium para villas, yates y experiencias privadas en el Mediterráneo. Diseño cinematográfico, vídeo, animaciones, catálogos con filtros y navegación bilingüe.</p>
 <div class="portfolio-tech"><span>Vídeo</span><span>Catálogos</span><span>ES / EN</span><span>Responsive</span></div>
 <a class="portfolio-link" href="https://pitersc10.github.io/luxuryHospitalityDemo/?v=d7dba47" target="_blank" rel="noopener noreferrer">Ver demostración →</a>
+<div class="ydg-project-estimate"><button type="button" class="ydg-estimate-toggle" aria-expanded="false">Ver valoración estimada</button><span class="ydg-estimate-detail" hidden>Desarrollo y puesta en marcha: 1.999 € + mantenimiento e infraestructura: 300 €/año. Primer año: 2.299 €. Importes orientativos sin IVA para la adaptación comercial; la demo usa datos ficticios.</span></div>
+<button type="button" class="portfolio-link" id="maison-dossier-open" style="margin-top:.65rem;background:transparent;border:1px solid #c6ad7c;color:#e5cc99">Ver dossier y presupuesto →</button>
 </div></article>
 
 <article class="portfolio-card" data-ydg-preview="EL RINCÓN DE MERCEDES · WEBAPP">
@@ -11893,6 +11895,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 
 
+
+<style>
+#maison-dossier{box-sizing:border-box;width:min(760px,94vw);max-height:88dvh;overflow:auto;background:#182521;color:#f5efe4;border:1px solid #bba475;border-radius:16px;padding:clamp(16px,4vw,36px);margin:auto;box-shadow:0 20px 80px #0009}
+#maison-dossier::backdrop{background:#000b;backdrop-filter:blur(5px)}
+#maison-dossier h2{font-family:Georgia,serif;font-size:clamp(32px,6vw,52px);color:#e5cc99}
+#maison-dossier h3{color:#e5cc99;font-size:1.15rem;margin:1.4rem 0 .5rem}
+#maison-dossier p{line-height:1.6;margin:.5rem 0}
+#maison-dossier table{width:100%;border-collapse:collapse;font-size:.95rem}
+#maison-dossier td{padding:.65rem 0;border-bottom:1px solid #ffffff24}
+#maison-dossier td:last-child{text-align:right;white-space:nowrap;padding-left:.6rem}
+#maison-dossier .maison-close{position:sticky;top:0;float:right;background:#293b33;border:1px solid #bba475;padding:.45rem .8rem;border-radius:8px;color:white}
+</style>
+<dialog id="maison-dossier" aria-labelledby="maison-dossier-title">
+<form method="dialog"><button class="maison-close" aria-label="Cerrar dossier">Cerrar ×</button></form>
+<p style="letter-spacing:.15em;font-size:.75rem;color:#c6ad7c">YOURDESIGNGPT · PROPUESTA WEB PREMIUM</p>
+<h2 id="maison-dossier-title">MAISON</h2><p>Luxury Hospitality · Dossier comercial</p>
+<img src="https://pitersc10.github.io/luxuryHospitalityDemo/media/villa.webp" alt="Villa mediterránea de la demostración MAISON" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px" loading="lazy">
+<h3>01 / Alcance de la demo</h3><p>Portada cinematográfica de 24 segundos; catálogo de 12 villas y 12 embarcaciones ficticias con filtros, galerías, favoritos y fichas individuales; experiencias, destinos con mapa, formularios simulados, concierge guiado y panel de administración local. Interfaz bilingüe y responsive.</p>
+<p>La entrega comercial incorpora identidad y contenidos definitivos, catálogo real, acceso seguro al panel, base de datos y envío de solicitudes por correo.</p>
+<h3>02 / Presupuesto de desarrollo</h3><table aria-label="Desglose del presupuesto"><tbody>
+<tr><td>Dirección visual y adaptación de marca</td><td>250 €</td></tr>
+<tr><td>Desarrollo web y versión bilingüe</td><td>420 €</td></tr>
+<tr><td>Edición del vídeo de portada</td><td>280 €</td></tr>
+<tr><td>Configuración del catálogo</td><td>420 €</td></tr>
+<tr><td>Panel, base de datos y solicitudes</td><td>360 €</td></tr>
+<tr><td>Pruebas, publicación y entrega</td><td>269 €</td></tr>
+<tr><td><strong>Desarrollo y puesta en marcha</strong></td><td><strong>1.999 €</strong></td></tr>
+</tbody></table>
+<h3>03 / Infraestructura y mantenimiento anual</h3><p>300 €/año: dominio estándar, alojamiento, HTTPS, base de datos, correo transaccional y copias según proveedor, dentro de las cuotas acordadas. Revisiones trimestrales, actualizaciones técnicas y hasta cuatro horas anuales de ajustes menores.</p>
+<p><strong>Total primer año: 2.299 € · Renovación: 300 €/año.</strong></p><p style="font-size:.85rem;color:#d4ccbe">Importes sin IVA. Fotografía, rodaje, traducción profesional, reservas en tiempo real, pagos, integraciones y ampliaciones se presupuestan aparte. Propuesta orientativa basada en la demo, no precio pagado.</p>
+<a class="portfolio-link" href="https://pitersc10.github.io/luxuryHospitalityDemo/" target="_blank" rel="noopener noreferrer">Abrir demostración →</a>
+</dialog>
+<script>(function(){const b=document.getElementById('maison-dossier-open'),d=document.getElementById('maison-dossier');if(!b||!d)return;b.addEventListener('click',()=>d.showModal());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.addEventListener('close',()=>b.focus());})();</script>
 </body>
 </html>
-
