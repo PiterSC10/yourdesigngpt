@@ -1,3 +1,141 @@
+/* Blue ignition — isolated splash, no scroll lock or external assets. */
+;(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const key = 'ydg-ignition-v1';
+  if (!document.body || !document.querySelector('#aurora-home') || reduced.matches ||
+      location.hash || scrollY > 8 || document.visibilityState === 'hidden') return;
+  try { if (sessionStorage.getItem(key)) return; } catch {}
+  const host = document.createElement('div');
+  const root = host.attachShadow({mode:'open'});
+  host.id = 'ydg-ignition';
+  host.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:block;isolation:isolate;touch-action:manipulation';
+  root.innerHTML = `<style>
+    div{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#092445 0%,#041124 37%,#010610 78%)}
+    canvas{position:absolute;top:50%;left:50%;width:min(99vw,1040px,160vh);height:auto;transform:translate(-50%,-50%)}
+    button{position:absolute;right:5%;bottom:max(25px,env(safe-area-inset-bottom));font:12px system-ui;color:#b1ccdf;background:none;border:0;padding:16px;cursor:pointer;letter-spacing:1px}
+    button:focus-visible{outline:2px solid cyan}
+    </style><div></div><canvas width="1440" height="760" aria-hidden="true"></canvas><button type="button">Saltar →</button>`;
+  const c = root.querySelector('canvas'), ctx = c.getContext('2d');
+  if (!ctx) return;
+  const bg = root.querySelector('div'), skip = root.querySelector('button');
+  const mask = document.createElement('canvas');
+  mask.width=1440; mask.height=260;
+  const ink=mask.getContext('2d');
+  if (!ink) return;
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  const ease=x=>clamp(x)**2*(3-2*clamp(x));
+  const rand=i=>Math.abs(Math.sin(i*81.786+7)*4617)%1;
+  const gradient=(g,colors)=>{colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;};
+  const monitor=new Path2D('M-34 24 H-58 Q-69 24 -69 12 V-46 Q-69 -57 -57 -57 H57 Q69 -57 69 -46 V3 M-15 24 H15 M0 24 V47 M-30 47 H30');
+  const cursor=new Path2D('M16 -19 L72 9 L48 15 L64 42 L51 50 L35 21 L19 39 Z');
+  function letters(g) {
+    g.font='900 154px Inter,Arial,sans-serif';
+    if ('letterSpacing' in g) g.letterSpacing='-6px';
+    g.textBaseline='alphabetic';
+  }
+  function draw(t) {
+    ctx.clearRect(0,0,1440,760);
+    const fire=ease((t-.35)/.31)*(1-ease((t-1.42)/.38));
+    const fill=ease((t-.36)/1.31);
+    const y=476-fill*222;
+    const wave=x=>y+8*Math.sin(x*.021+t*7)+4*Math.cos(x*.052-t*11)+3*Math.sin(x*.123+t*16);
+    ctx.save();
+    ctx.translate(720,184);
+    ctx.lineWidth=7;ctx.lineJoin=ctx.lineCap='round';
+    ctx.strokeStyle='#55eaff';ctx.shadowColor='#07aaff';ctx.shadowBlur=22;
+    ctx.setLineDash([540]);ctx.lineDashOffset=540*(1-ease(t/.61));ctx.stroke(monitor);
+    ctx.globalAlpha=ease((t-.27)/.32);ctx.fillStyle='#edffff';ctx.fill(cursor);ctx.restore();
+    letters(ctx);letters(ink);
+    const left=ctx.measureText('YourDesign').width;
+    const width=left+ctx.measureText('GPT').width;
+    const origin=720-width/2;
+    ctx.save();ctx.globalAlpha=ease((t-.1)/.4);
+    ctx.strokeStyle='#397aab';ctx.lineWidth=1.6;
+    ctx.strokeText('YourDesign',origin,429);ctx.strokeText('GPT',origin+left,429);ctx.restore();
+    ink.clearRect(0,0,1440,260);
+    ink.fillStyle='#f6fbff';ink.fillText('YourDesign',origin,179);
+    ink.fillStyle=gradient(ink.createLinearGradient(origin+left,0,origin+width,0),['#34aaff','#00e6ff','#4ffff0']);
+    ink.fillText('GPT',origin+left,179);
+    ink.save();ink.globalCompositeOperation='source-atop';
+    ink.fillStyle=gradient(ink.createLinearGradient(0,y-256,0,y-175),['#ffffff','#00efff','#006bff','transparent']);
+    ink.fillRect(0,y-256,1440,81);
+    const sweep=(t-1.62)*2620;
+    ink.fillStyle=gradient(ink.createLinearGradient(sweep-120,0,sweep+50,70),['transparent','#ffffff','transparent']);
+    ink.fillRect(0,0,1440,260);ink.restore();
+    ink.save();ink.globalCompositeOperation='destination-in';ink.beginPath();
+    for(let x=0;x<=1440;x+=4) ink.lineTo(x,wave(x)-250);
+    ink.lineTo(1440,260);ink.lineTo(0,260);ink.closePath();ink.fill();ink.restore();
+    ctx.drawImage(mask,0,250);
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    if(fire>0){
+      const haze=ctx.createRadialGradient(720,y,1,720,y,600);
+      haze.addColorStop(0,'#0064d4');haze.addColorStop(1,'transparent');
+      ctx.save();ctx.translate(0,y*.81);ctx.scale(1,.19);ctx.globalAlpha=.6*fire;
+      ctx.fillStyle=haze;ctx.fillRect(0,y-600,1440,1200);ctx.restore();
+      for(let i=0;i<176;i++){
+        const x=origin+width*(i+.5)/176, base=wave(x);
+        const phase=(rand(i)+t*(1.4+rand(i+9)))%1;
+        const h=(12+rand(i+73)*83)*Math.sin(Math.PI*phase);
+        const bend=17*Math.sin(x*.03+t*9+phase*2);
+        ctx.globalAlpha=fire*(1-phase)*.75;
+        ctx.fillStyle=gradient(ctx.createLinearGradient(x,base+6,x,base-h),['#42faff','#007bff','#1228ad','transparent']);
+        ctx.beginPath();ctx.moveTo(x-9,base+5);
+        ctx.bezierCurveTo(x-8,base-h*.45,x+bend,base-h*.5,x-bend*.6,base-h);
+        ctx.bezierCurveTo(x+bend*1.6,base-h*.47,x+8,base-h*.32,x+9,base+5);ctx.fill();
+      }
+      ctx.globalAlpha=fire;ctx.lineWidth=2;ctx.strokeStyle='#77ffff';ctx.shadowColor='#00bbff';ctx.shadowBlur=10;
+      ctx.beginPath();for(let x=origin;x<origin+width;x+=3)ctx.lineTo(x,wave(x));ctx.stroke();
+      ctx.shadowBlur=0;
+    }
+    for(let i=0;i<105;i++){
+      const p=(rand(i)+t*(.25+rand(i+900)*.8))%1;
+      const x=95+1250*rand(i+22)+14*Math.sin(i+t*4);
+      ctx.globalAlpha=(.16+.84*fire)*Math.sin(p*Math.PI);
+      ctx.fillStyle=i%3?'#00adff':'#bcffff';
+      ctx.fillRect(x,460-360*p,1+rand(i)*2,2+p*4);
+    }
+    ctx.restore();
+    ctx.save();ctx.globalAlpha=ease((t-1.48)/.42);ctx.textAlign='center';
+    ctx.fillStyle='#a5eaff';ctx.font='600 25px Arial,sans-serif';
+    if('letterSpacing' in ctx)ctx.letterSpacing='8px';
+    ctx.fillText('WEB DESIGN & DEVELOPMENT',720,545);
+    ctx.fillStyle=gradient(ctx.createLinearGradient(230,0,1210,0),['transparent','#06bce8','transparent']);
+    ctx.fillRect(230,491,980,2);ctx.restore();
+  }
+  let frame, timer, start, target;
+  function end(){
+    cancelAnimationFrame(frame);clearTimeout(timer);host.remove();
+    removeEventListener('keydown',end);removeEventListener('wheel',end);
+    removeEventListener('pagehide',end);removeEventListener('touchmove',end);
+    reduced.removeEventListener?.('change',end);
+  }
+  function tick(now){
+    try{
+      start ??= now;
+      const t=(now-start)/1000;
+      if(t>=2.95)return end();
+      if(t<2.33)draw(t);
+      const exit=ease((t-2.27)/.66);
+      if(exit>0){
+        target ??= document.querySelector('#ydg-brand-home .ydg-wordmark')?.getBoundingClientRect();
+        const dx=target?.width ? target.left+target.width/2-innerWidth/2 : 0;
+        const dy=target?.width ? target.top+target.height/2-innerHeight/2 : 0;
+        const ratio=target?.width ? target.width/(c.offsetWidth*.79) : .6;
+        c.style.transform='translate(-50%,-50%) translate('+dx*exit+'px,'+dy*exit+'px) scale('+(1+(ratio-1)*exit)+')';
+        c.style.opacity=1-ease((t-2.69)/.24);
+        bg.style.opacity=1-exit;skip.style.opacity=1-exit;
+      }
+      frame=requestAnimationFrame(tick);
+    }catch{end();}
+  }
+  try{sessionStorage.setItem(key,'1');}catch{}
+  document.body.append(host);
+  host.addEventListener('click',end);
+  addEventListener('keydown',end);addEventListener('wheel',end,{passive:true});
+  addEventListener('touchmove',end,{passive:true});addEventListener('pagehide',end);
+  reduced.addEventListener?.('change',end);
+  timer=setTimeout(end,3000);frame=requestAnimationFrame(tick);
+})();
 /* Aurora presentation only: reuse the original forms, portal and language system. */
 (()=>{'use strict';
 const copy={
@@ -193,4 +331,92 @@ if(Date.now()>=new Date('2027-02-01T00:00:00+01:00').getTime()){const offer=docu
  shell.querySelector('.fq-assistant').addEventListener('click',()=>{const launch=document.getElementById('ya-launch');if(launch?.getAttribute('aria-expanded')!=='true')launch?.click();});
  function translate(){const t=wording[(document.documentElement.lang||'es').slice(0,2)]||wording.es;shell.querySelectorAll('[data-fq]').forEach(el=>el.textContent=t[+el.dataset.fq]);shell.querySelectorAll('.fq-inline-link').forEach(a=>{a.textContent=t[13];});}
  translate();addEventListener('ydg-language-change',translate);
+})();
+
+/* Motion for the homepage. Native scroll, no changes to navigation or layout. */
+;(() => {
+  function start() {
+    const hero = document.querySelector('#aurora-home .aurora-visual');
+    if (!hero || !window.IntersectionObserver || !hero.animate) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+    const gallery = document.querySelector('#portfolio-mobile-carousel');
+    const seen = new WeakSet();
+    const running = new Set();
+    const observer = new IntersectionObserver(entries => {
+      let order = 0;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        observer.unobserve(el);
+        if (reduce.matches || seen.has(el)) continue;
+        seen.add(el);
+        if (el.contains(document.activeElement) || entry.boundingClientRect.top < 0) continue;
+        const delay = Math.min(order++, 3) * 55;
+        const distance = desktop.matches ? 24 : 12;
+        const animation = el.animate([
+          { opacity: .48, translate: '0 ' + distance + 'px' },
+          { opacity: 1, translate: '0 0' }
+        ], { delay, duration: desktop.matches ? 620 : 420,
+             easing: 'cubic-bezier(.2,.72,.24,1)', fill: 'backwards' });
+        running.add(animation);
+        animation.onfinish = animation.oncancel = () => running.delete(animation);
+      }
+    }, { rootMargin: '0px 0px -3% 0px' });
+    const targets = document.querySelectorAll(
+      '.aurora-benefit, #servicios-web h2, #config-title, #portfolio-title, ' +
+      '#portfolio .portfolio-card, #included-title, #incluye .included-item, ' +
+      '#como-funciona h2, #metodologia h2, #faq h2, .ydg-cap-head, #ydg-store-title'
+    );
+    let frame = 0;
+    function paint() {
+      frame = 0;
+      const rect = hero.getBoundingClientRect();
+      if (rect.top > innerHeight || rect.bottom < -40) return;
+      const progress = Math.min(1, Math.max(0, scrollY / innerHeight));
+      hero.style.translate = '0 ' + (progress * 32).toFixed(2) + 'px';
+      hero.style.scale = String(1 - progress * .048);
+    }
+    function scroll() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    const glow = document.createElement('span');
+    glow.setAttribute('aria-hidden', 'true');
+    glow.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;background:radial-gradient(230px circle at var(--x) var(--y),rgba(34,211,238,.18),transparent 100%)';
+    function highlight(event) {
+      const cover = event.target.closest('.portfolio-cover');
+      if (!cover || event.pointerType === 'touch') return glow.remove();
+      const bounds = cover.getBoundingClientRect();
+      glow.style.setProperty('--x', event.clientX - bounds.left + 'px');
+      glow.style.setProperty('--y', event.clientY - bounds.top + 'px');
+      if (glow.parentNode !== cover) cover.append(glow);
+    }
+    const clear = () => glow.remove();
+    function sync() {
+      observer.disconnect();
+      running.forEach(animation => animation.cancel());
+      cancelAnimationFrame(frame);
+      frame = 0;
+      removeEventListener('scroll', scroll);
+      removeEventListener('resize', scroll);
+      gallery?.removeEventListener('pointermove', highlight);
+      gallery?.removeEventListener('pointerleave', clear);
+      clear();
+      hero.style.removeProperty('translate');
+      hero.style.removeProperty('scale');
+      if (reduce.matches) return;
+      targets.forEach(el => { if (!seen.has(el)) observer.observe(el); });
+      if (!desktop.matches) return;
+      addEventListener('scroll', scroll, { passive: true });
+      addEventListener('resize', scroll);
+      gallery?.addEventListener('pointermove', highlight);
+      gallery?.addEventListener('pointerleave', clear);
+      scroll();
+    }
+    reduce.addEventListener?.('change', sync);
+    desktop.addEventListener?.('change', sync);
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 })();
