@@ -32,6 +32,12 @@ function picture(i,size){
    const w=x[j+1]-x[j],h=y[r+1]-y[r],k=size*.94/Math.max(w,h);
    g.imageSmoothingQuality='high';
    g.drawImage(sheet,x[j],y[r],w,h,(size-w*k)/2,(size-h*k)/2,w*k,h*k);
+   // Connect the lion’s mane to the right ear at every output resolution.
+   if(i===0){
+     g.save();g.scale(size/800,size/800);g.beginPath();
+     g.moveTo(580,120);g.quadraticCurveTo(587,126,590,137);
+     g.lineCap="round";g.lineWidth=11;g.strokeStyle="#000";g.stroke();g.restore();
+   }
  }else{
    g.textAlign='center';g.textBaseline='middle';g.font=size*.84+'px F';g.lineWidth=size*.013;g.strokeText(names[i],size/2,size*.53,size*.9);
  }
