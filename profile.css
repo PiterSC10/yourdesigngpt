@@ -91,20 +91,9 @@ html body #capacidades .psc-inner a,html body #capacidades .psc-inner a span{tex
 .psc-facts{margin:46px 0 54px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;border-block:1px solid var(--line);padding:26px 0}
 .psc-facts div{display:grid;align-content:start;gap:6px;border-left:2px solid #536eae;padding-left:16px}
 .psc-facts strong{font-size:clamp(20px,2vw,26px);color:var(--cyan);line-height:1.16;letter-spacing:-.03em}
-.psc-facts span,.psc-project span{font-size:14px;color:var(--muted);line-height:1.4}
-.psc-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:56px}
-#capacidades a.psc-project{display:flex;flex-direction:column;align-items:start;justify-content:start;padding:0 0 16px;gap:6px;border-color:var(--line);overflow:hidden;background:#0b1528}
-#capacidades a.psc-project:hover{border-color:var(--cyan)}
-.psc-project img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:7px}
-.psc-project b,.psc-project span{padding-inline:12px;overflow-wrap:anywhere}
-.psc-project span{font-weight:400;font-size:13px}
-.psc-contact{text-align:center;border-top:1px solid var(--line);margin-top:42px;padding-top:34px}
-.psc-contact div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#capacidades .psc-contact a{padding:12px 15px;font-size:13px;overflow-wrap:anywhere}
-#capacidades .psc-contact a:first-child{color:var(--cyan);border-color:#286b7c}
-@media(max-width:1050px){.psc-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.psc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.psc-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.psc-facts{gap:20px 10px;margin:32px 0}.psc-facts div{padding-left:10px}.psc-contact a{width:100%}.psc-project b,.psc-project span{padding-inline:9px}.psc-gallery .psc-project:last-child{grid-column:1/-1;align-self:start}#capacidades a.psc-project:last-child{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto;gap:3px;padding:0;align-items:center}.psc-project:last-child img{grid-row:1/3;height:100%;margin:0}.psc-project:last-child b{align-self:end;padding-top:8px}.psc-project:last-child span{align-self:start;padding-bottom:8px}}
-
+.psc-facts span{font-size:14px;color:var(--muted);line-height:1.4}
+@media(max-width:1050px){.psc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.psc-facts{gap:20px 10px;margin:32px 0}.psc-facts div{padding-left:10px}}
 /* Interactive portrait and professional background */
 #capacidades .psc-avatar{
  width:min(88%,284px);margin-block:20px;
@@ -142,16 +131,11 @@ html body #capacidades .psc-inner a,html body #capacidades .psc-inner a span{tex
 .psc-skills li{display:flex;align-items:center;gap:12px;padding:16px;min-height:74px;border-radius:14px;border:1px solid #273952;background:linear-gradient(125deg,#101f35,#0b1425);color:#e5f1ff;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .psc-skills svg{flex:none;width:24px;fill:none;stroke:var(--cyan);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .psc-skills li:nth-child(4n+2) svg,.psc-skills li:nth-child(4n+3) svg{stroke:#ba9bff}
-.psc-gallery{margin-bottom:32px}
-.psc-personal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0 54px}
-#capacidades .psc-personal>*{display:flex;align-items:flex-start;justify-content:start;flex-direction:column;gap:5px;border:0;border-left:2px solid #587baf;border-radius:0;padding:6px 12px;font-size:14px;line-height:1.3}
-#capacidades .psc-personal span{font-size:13px;color:var(--muted);font-weight:400}
-@media(max-width:960px){.psc-background{grid-template-columns:1fr;gap:35px}.psc-personal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.psc-background{grid-template-columns:1fr;gap:35px}}
 @media(max-width:540px){
  .psc-history summary{grid-template-columns:1fr 15px;gap:3px}
  .psc-history summary span{grid-column:1/-1}
  #capacidades .psc-history p{margin-left:0}
  .psc-skills li{flex-direction:column;align-items:start;gap:10px;padding:12px}
- #capacidades .psc-personal>*{padding:4px 8px;overflow-wrap:anywhere}
 }
 .psc-holo img{mask-image:linear-gradient(to bottom,#000 39%,transparent 43%)}
