@@ -61,34 +61,10 @@ html body #capacidades{scroll-margin-top:calc(var(--ydg-header-height,150px) + 1
  #psc-belt ul[aria-hidden],.psc-tools button{display:none}
 }
 html body #capacidades .psc-inner a,html body #capacidades .psc-inner a span{text-decoration:none!important}
-/* The first portrait occupies the top-left 560px square of the shared sheet. */
-#capacidades .psc-avatar{
- position:relative;isolation:isolate;justify-self:center;cursor:pointer;touch-action:manipulation;
- width:min(100%,308px);aspect-ratio:1;border:0;padding:0;background:transparent;
- --mx:65%;--my:35%;border-radius:35%;
-}
-.psc-avatar:focus-visible{outline:2px solid #68ecff;outline-offset:6px}
-.psc-avatar:before,.psc-avatar:after{
- content:"";position:absolute;inset:-9%;pointer-events:none;
- background:radial-gradient(ellipse at 29% 56%,#7d3bff44,transparent 52%),radial-gradient(ellipse at 68% 42%,#00caff54,transparent 53%);
-}
-.psc-avatar:after{inset:0;opacity:0;background:radial-gradient(circle at var(--mx) var(--my),#41ecff36,transparent 40%);mix-blend-mode:screen;transition:opacity .35s}
-.psc-art{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen;mask-image:linear-gradient(transparent,#000 9% 79%,transparent 96%)}
-.psc-art img{position:absolute;top:0;left:-4.46429%;width:223.92857%;max-width:none;height:auto}
-.psc-energy{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .28s;filter:drop-shadow(0 0 4px #00eaff) drop-shadow(0 0 10px #007dff)}
-.psc-energy path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .6s ease-out}
-.psc-energy path:nth-last-child(-n+2){transition-delay:.18s}
-.psc-eye{position:absolute;left:56.25%;top:35.54%;width:4.2%;height:2.7%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#fff 8%,#87fcff 32%,#0bd4ff77 60%,transparent 72%);box-shadow:0 0 10px #06faff,0 0 22px #00aeff;opacity:0;transition:opacity .22s}
-.psc-eye:after{content:"";position:absolute;inset:44% -430%;background:linear-gradient(90deg,transparent,#aeffff 50%,transparent);transform:scaleX(0);transition:transform .45s}
-.psc-avatar[aria-pressed=true]:after,.psc-avatar[aria-pressed=true] :is(.psc-eye,.psc-energy){opacity:1}
-.psc-avatar[aria-pressed=true] path{stroke-dashoffset:0}
-.psc-avatar[aria-pressed=true] .psc-eye:after{transform:scaleX(1)}
-.psc-hint,.psc-a11y{display:none}
-@media(max-width:740px){#capacidades .psc-avatar{width:min(72vw,254px)}}
-@media(hover:none),(pointer:coarse){
- .psc-hint{display:block;position:absolute;bottom:0;width:100%;text-align:center;color:#a6eaff;font:500 12px/1.4 Inter,Arial,sans-serif}
-}
-@media(prefers-reduced-motion:reduce){.psc-avatar *,.psc-avatar:after,.psc-eye:after{transition:none!important}}
+/* Portrait 04, bottom right of the original sheet, without the caption. */
+#capacidades .psc-avatar{position:relative;justify-self:center;width:min(100%,300px);aspect-ratio:1;overflow:hidden;mix-blend-mode:screen;mask-image:radial-gradient(ellipse 66% 64% at 50% 49%,black 58%,transparent 84%)}
+.psc-avatar img{position:absolute;width:223.92857%;max-width:none;height:auto;left:-120%;top:-105.71%}
+@media(max-width:740px){#capacidades .psc-avatar{width:min(72vw,244px)}}
 .psc-facts{margin:46px 0 54px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;border-block:1px solid var(--line);padding:26px 0}
 .psc-facts div{display:grid;align-content:start;gap:6px;border-left:2px solid #536eae;padding-left:16px}
 .psc-facts strong{font-size:clamp(20px,2vw,26px);color:var(--cyan);line-height:1.16;letter-spacing:-.03em}

@@ -1,6 +1,117 @@
 /* YourDesignGPT · Header V3 + visitor scan counter */
 (() => {
   'use strict';
+  function attachDailyStats(panel, registration, paint) {
+    const box = document.createElement('details');
+    box.className = 'vstats';
+    box.id = 'estadisticas-visitas';
+    box.innerHTML = `
+      <summary>Ver estadísticas</summary>
+      <div class="vs-status" role="status"></div>
+      <div class="vs-content" hidden>
+        <div class="vs-tabs" role="group" aria-label="Periodo de visitas">
+          <button type="button" data-range="7">7 días</button>
+          <button type="button" data-range="15">15 días</button>
+          <button type="button" data-range="30">30 días</button>
+          <button type="button" data-range="all">Todo</button>
+        </div>
+        <div class="vs-metrics" aria-live="polite"></div>
+        <div class="vs-scroll" tabindex="0" role="region" aria-label="Visitas diarias">
+          <div class="vs-bars"></div>
+        </div>
+        <div class="vs-note">Una visita por sesión y día, en horario de Madrid. Los días sin registros figuran con 0. Hoy aún está en curso.</div>
+      </div>
+      <div class="vs-foot" hidden><span></span><button type="button">Actualizar</button></div>`;
+    panel.append(box);
+    const find = selector => box.querySelector(selector);
+    const status = find('.vs-status');
+    const chart = find('.vs-bars');
+    const foot = find('.vs-foot');
+    const buttons = box.querySelectorAll('[data-range]');
+    const weekday = new Intl.DateTimeFormat('es-ES',{weekday:'short',timeZone:'UTC'});
+    const date = new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
+    const mean = new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
+    let days = [], range = '7', busy = false;
+
+    function render() {
+      const rows = range === 'all' ? days : days.slice(-Number(range));
+      const total = rows.reduce((sum,row) => sum + row.count,0);
+      const best = rows.reduce((a,b) => a.count > b.count ? a : b);
+      buttons.forEach(btn => btn.setAttribute('aria-pressed',String(btn.dataset.range === range)));
+      find('.vs-metrics').innerHTML = `
+        <div>Visitas del periodo<b>${total}</b></div>
+        <div>Media diaria<b>${mean.format(total / rows.length)}</b></div>
+        <div>Mejor día<b>${best.count ? date.format(best.day)+' · '+best.count : '—'}</b></div>
+        <div>Hoy<b>${rows[rows.length-1].count}</b></div>`;
+      chart.dataset.range = range;
+      chart.innerHTML = rows.map(({day,count}) => {
+        const height = count ? Math.max(3,Math.round(105 * count / best.count)) : 0;
+        return `<div class="vs-bar"><b>${count}</b><i style="height:${height}px"></i>
+          <span>${weekday.format(day)}</span><small>${date.format(day)}</small></div>`;
+      }).join('');
+      const longDate = row => row.day.toLocaleDateString('es-ES',{timeZone:'UTC'});
+      find('.vs-foot span').textContent = longDate(rows[0])+' – '+longDate(rows[rows.length-1]);
+      const scroller = find('.vs-scroll');
+      scroller.scrollLeft = scroller.scrollWidth;
+    }
+
+    async function refresh() {
+      if (busy) return;
+      busy = true;
+      foot.hidden = true;
+      status.textContent = 'Consultando el historial…';
+      try {
+        await registration;
+        const response = await fetch('/api/visitas?stats=1',{cache:'no-store',signal:AbortSignal.timeout(30000)});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        // The server supplies Madrid calendar dates. UTC arithmetic avoids DST gaps.
+        const parse = iso => {
+          const time = Date.parse(iso+'T00:00:00Z');
+          if (!Number.isFinite(time) || new Date(time).toISOString().slice(0,10) !== iso) throw Error();
+          return time;
+        };
+        const today = parse(data.fecha);
+        const counts = new Map(data.historial.map(({fecha,visitas}) => {
+          const time = parse(fecha);
+          if (!Number.isSafeInteger(visitas) || visitas < 0 || time > today) throw Error();
+          return [time,visitas];
+        }));
+        if (!counts.size || !Number.isSafeInteger(data.hoy) || data.hoy < 0) throw Error();
+        counts.set(today,data.hoy);
+        const first = Math.min(...counts.keys());
+        const history = [];
+        for (let t = first; t <= today; t += 86400000) {
+          history.push({day:new Date(t),count:counts.get(t) ?? 0});
+        }
+        paint({...data,registroPausado:panel.dataset.paused === 'true' || data.registroPausado});
+        days = history;
+        status.textContent = '';
+        find('.vs-content').hidden = false;
+        render();
+      } catch {
+        status.textContent = days.length ? 'No se pudo actualizar. Se conservan los últimos datos.' : 'No se pudo cargar el historial. Pulsa Actualizar para reintentar.';
+      } finally {
+        busy = false;
+        foot.hidden = false;
+      }
+    }
+    buttons.forEach(btn => btn.addEventListener('click',() => {
+      range = btn.dataset.range;
+      render();
+    }));
+    find('.vs-foot button').addEventListener('click',refresh);
+    box.addEventListener('toggle',() => { if (box.open) refresh(); });
+    function openStats() {
+      if (location.hash === '#'+box.id) {
+        box.open = true;
+        panel.scrollIntoView({block:'center'});
+      }
+    }
+    window.addEventListener('hashchange',openStats);
+    openStats();
+  }
+
   const start = () => {
     const header = document.getElementById('ydg-site-header');
     const nav = header?.querySelector('.aurora-nav');
@@ -290,7 +401,7 @@
       panel.innerHTML = `
         <div class="ydg-visitor-meta">
           <div class="ydg-visitor-icon" aria-hidden="true">⌁</div>
-          <div><div class="ydg-visitor-kicker">YDG // LIVE TRAFFIC SCAN</div>
+          <div><div class="ydg-visitor-kicker">YDG · VISITAS</div>
           <div class="ydg-visitor-sub" data-ydg-visitor-status>Consultando visitas registradas…</div>
           <div class="ydg-visitor-scan" aria-hidden="true"></div></div>
         </div>
@@ -309,9 +420,10 @@
             !Number.isSafeInteger(data.hoy) || data.hoy < 0) throw Error('Datos de visitas inválidos');
         number.textContent = String(data.total).padStart(6,'0');
         const paused = data.registroPausado === true;
+        panel.dataset.paused = String(paused);
         status.textContent = paused
           ? 'Histórico de visitas · registro temporalmente pausado'
-          : 'Visitas registradas · hoy ' + new Intl.NumberFormat('es-ES').format(data.hoy);
+          : 'Hoy · ' + new Intl.NumberFormat('es-ES').format(data.hoy);
         const live = panel.querySelector('.ydg-visitor-live');
         if (live) {
           live.lastChild.textContent = paused ? ' REGISTRO PAUSADO' : ' SISTEMA ACTIVO';
@@ -319,7 +431,7 @@
           if (dot) { dot.style.background = paused ? '#f59e0b' : ''; dot.style.boxShadow = paused ? 'none' : ''; }
         }
       };
-      (async () => {
+      const registration = (async () => {
         try {
           const key = 'ydg_visit_session_v2';
           let token = sessionStorage.getItem(key);
@@ -336,7 +448,7 @@
           if (!response.ok) throw Error('Contador no disponible');
           paint(await response.json());
         } catch (_) {
-          // Vercel Blob may reject writes while still allowing reads.
+          panel.dataset.paused = 'true';
           // Always attempt the historical GET before declaring the counter unavailable.
           try {
             const historic = await fetch('/api/visitas', {method:'GET',cache:'no-store'});
@@ -355,6 +467,7 @@
           }
         }
       })();
+      attachDailyStats(panel, registration, paint);
     }
 
     // Keep document flow intact while the desktop header is fixed to the viewport.

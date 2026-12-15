@@ -1,0 +1,49 @@
+html body footer #servicios-web{
+ display:block!important;box-sizing:border-box;max-width:1180px;margin:0 auto 32px;padding:28px 22px!important;text-align:left;
+ border-radius:22px;border:1px solid #23435b;background:linear-gradient(125deg,#0b2031,#11162c)!important
+}
+footer #servicios-web>div{max-width:none!important}
+footer #servicios-web a{font-size:14px;overflow-wrap:anywhere}
+footer #servicios-web a:hover{color:white!important}
+.ydg-visitor-panel{flex-wrap:wrap}
+.ydg-visitor-panel .ydg-visitor-meta{flex:1}
+.ydg-visitor-panel .ydg-visitor-sub{font-size:15px;color:#d4f5ff}
+.vstats{width:100%;min-width:0;flex:0 0 100%;color:#e7f2ff;border-top:1px solid #223c54;font:14px/1.45 Inter,Arial,sans-serif}
+.vstats summary{display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;list-style:none;padding:15px 0 0;color:#7ce4f9;font-weight:650}
+.vstats summary::-webkit-details-marker{display:none}
+.vstats summary:after{content:'⌄';line-height:1;font-size:20px}
+.vstats[open] summary:after{transform:rotate(180deg)}
+.vstats [hidden]{display:none!important}
+.vstats button{font:inherit;font-weight:600;cursor:pointer;border:1px solid #314761;border-radius:10px;padding:9px 14px;background:#0d2034;color:#daefff}
+.vstats button[aria-pressed=true]{color:#031624;background:#69e8fa}
+.vstats :focus-visible{outline:2px solid #af9cff;outline-offset:2px}
+.vs-tabs,.vs-metrics,.vs-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px}
+.vs-tabs{justify-content:center}
+.vs-metrics{display:grid;grid-template-columns:repeat(4,1fr)}
+.vs-metrics div{border-radius:11px;padding:13px;background:#142841;color:#bccfe4;font-size:13px}
+.vs-metrics b{display:block;color:white;font-size:19px;font-variant-numeric:tabular-nums}
+.vs-scroll{overflow-x:auto;scrollbar-color:#457da0 #071929;margin-top:16px}
+.vs-bars{display:flex;min-width:100%;padding-bottom:8px;align-items:end}
+.vs-bar{flex:1 0 47px;display:grid;justify-items:center;gap:2px;color:#c0d0e0;font-size:12px}
+.vs-bar i{display:block;width:min(30px,65%);background:linear-gradient(#59eaf7,#3676be);border-radius:6px 6px 1px 1px}
+.vs-bar:last-child i{background:linear-gradient(#cca2ff,#775ce8)}
+.vs-bar b{color:#eefaff;font-size:13px}
+.vs-bar span{margin-top:5px;text-transform:capitalize}
+.vs-bar small{font-size:11px}
+.vs-foot,.vs-note,.vs-status{font-size:13px;color:#afc6db}
+.vs-note,.vs-status:not(:empty){margin-top:12px}
+@media(max-width:600px){
+ html body footer #servicios-web{padding:20px 16px!important}
+ #servicios-web nav a{width:100%}
+ .ydg-visitor-panel.ydg-visitor-panel{gap:12px;padding:15px}
+ .ydg-visitor-panel .ydg-visitor-icon{display:none}
+ .ydg-visitor-panel .ydg-visitor-kicker{font-size:9px;letter-spacing:.08em}
+ .ydg-visitor-panel .ydg-visitor-live{letter-spacing:0;font-size:9px}
+ .vs-tabs{gap:5px}
+ .vs-tabs button{font-size:12px;padding:10px 6px;flex:1;white-space:nowrap}
+ .vs-metrics{grid-template-columns:1fr 1fr}
+ .vs-metrics div{padding:9px}
+ .vs-metrics b{font-size:16px}
+ .vs-bars[data-range="7"] .vs-bar{flex-basis:36px}
+}
+@media(max-width:600px){.vs-foot{flex-direction:row-reverse;justify-content:flex-end}.vs-foot span{font-size:12px}}
