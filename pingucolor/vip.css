@@ -1,0 +1,7 @@
+#preview{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 20px;background:#23153f;color:white;font-size:14px;padding:8px;border-radius:0 0 18px 18px;position:sticky;top:0;z-index:5}
+#preview button{padding:7px 10px;border-radius:25px}#preview [aria-pressed=true]{background:#ffdf65;color:#25173e}
+#gallery,#dibujos,#planes{scroll-margin:120px}.wrap{position:relative;display:grid;min-width:0}.wrap .tile{width:100%;font-size:16px}.fav{position:absolute;top:6px;right:6px;background:#ffe5ef;color:#a91d58;border-radius:50%;width:40px;height:40px;font-size:25px}.locked canvas{opacity:.52}#saved:empty{display:block}
+#story{position:fixed;inset:0;z-index:100;background:#fff9ed;display:grid;place-items:center;overflow:hidden}
+body:has(#story){overflow:hidden}
+#story svg{width:min(100vw,98dvh,900px);max-height:100dvh}
+#skip{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:6%;border:2px solid #402258;border-radius:32px;padding:10px 24px;background:white}
