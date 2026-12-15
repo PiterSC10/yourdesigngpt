@@ -3,21 +3,29 @@
  const avatar=root.querySelector('.psc-avatar');
  if(avatar){
    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-   avatar.addEventListener('pointermove',event=>{
-     if(event.pointerType!=='mouse'||reduced.matches)return;
-     const box=avatar.getBoundingClientRect();
-     const angle=60*((event.clientX-box.left)/box.width-.5);
-     avatar.style.setProperty('--psc-angle',angle+'deg');
-   });
    const show=active=>avatar.setAttribute('aria-pressed',String(active));
-   avatar.addEventListener('pointerenter',e=>{if(e.pointerType==="mouse")show(true)});
-   avatar.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){avatar.style.removeProperty('--psc-angle');show(false)}});
-   avatar.addEventListener('click',()=>show(avatar.getAttribute('aria-pressed')!=='true'));
+   avatar.addEventListener('pointermove',e=>{
+     if(e.pointerType!=='mouse'||reduced.matches)return;
+     const box=avatar.getBoundingClientRect();
+     avatar.style.setProperty('--mx',e.clientX-box.left+'px');
+     avatar.style.setProperty('--my',e.clientY-box.top+'px');
+   });
+   avatar.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(true)});
+   avatar.addEventListener('pointerleave',e=>{
+     if(e.pointerType!=='mouse')return;
+     show(false);
+     avatar.style.removeProperty('--mx');
+     avatar.style.removeProperty('--my');
+   });
+   avatar.addEventListener('click',e=>{
+     if(e.pointerType!=='mouse')show(avatar.getAttribute('aria-pressed')!=='true');
+   });
    avatar.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
    avatar.addEventListener('blur',()=>show(false));
-   const label=()=>avatar.setAttribute('aria-label','Pedro SC · '+({es:'Holograma',en:'Hologram',it:'Ologramma',de:'Hologramm',fr:'Hologramme'}[document.documentElement.lang]||'Holograma'));
+   const caption=avatar.querySelector('.psc-a11y');
+   const label=()=>avatar.setAttribute('aria-label','Pedro SC · '+caption.textContent);
    label();
-   new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   new MutationObserver(label).observe(caption,{childList:true});
  }
  const belt=root.querySelector('#psc-belt');
  const control=root.querySelector('.psc-tools button');
