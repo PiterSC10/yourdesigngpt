@@ -2,9 +2,16 @@
  const root=document.getElementById('capacidades');
  const avatar=root.querySelector('.psc-avatar');
  if(avatar){
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+   avatar.addEventListener('pointermove',event=>{
+     if(event.pointerType!=='mouse'||reduced.matches)return;
+     const box=avatar.getBoundingClientRect();
+     const angle=60*((event.clientX-box.left)/box.width-.5);
+     avatar.style.setProperty('--psc-angle',angle+'deg');
+   });
    const show=active=>avatar.setAttribute('aria-pressed',String(active));
-   avatar.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(true)});
-   avatar.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(false)});
+   avatar.addEventListener('pointerenter',e=>{if(e.pointerType==="mouse")show(true)});
+   avatar.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){avatar.style.removeProperty('--psc-angle');show(false)}});
    avatar.addEventListener('click',()=>show(avatar.getAttribute('aria-pressed')!=='true'));
    avatar.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
    avatar.addEventListener('blur',()=>show(false));
