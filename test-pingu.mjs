@@ -22,7 +22,7 @@ async function run(shop,body,cookie='',id,host=origin){
 }
 const order={action:'checkout',plan:'plus',adult:true};
 test('no live keys, no production, no unauthorised purchases',async()=>{
- for(const patch of [{VERCEL_ENV:'production'},{PINGU_STRIPE_TEST_KEY:'sk_live_fake'},{PINGU_STRIPE_TEST_KEY:''}])assert.equal((await run(createShop({...env,...patch}),order)).code,503);
+ for(const patch of [{VERCEL_ENV:'production'},{PINGU_STRIPE_TEST_KEY:'sk_live_fake'},{PINGU_STRIPE_TEST_KEY:''}])assert.equal((await run(createShop({...env,...patch}),order,'',null,patch.VERCEL_ENV==='production'?'https://yourdesigngpt.es':origin)).code,503);
  const shop=createShop(env);
  for(const patch of [{adult:false},{plan:'constructor'},{plan:'bogus'}])assert.equal((await run(shop,{...order,...patch})).code,400);
  assert.equal((await run(shop,order,'',null,'https://other.example')).code,403);
@@ -62,4 +62,27 @@ test('private dashboard without payment or storage credentials',async()=>{
  const key='a'.repeat(48),shop=createShop({...env,PINGU_ADMIN_KEY:key,PINGU_STRIPE_TEST_KEY:''});
  assert.equal((await run(shop,{action:'admin',key:'wrong'})).code,403);
  assert.deepEqual((await run(shop,{action:'admin',key})).data,{stats:{},ready:false});
+});
+test('live mode needs the catalogue, sales switch and verified Stripe receipt',{skip:!process.env.PINGU_ART_KEY},async()=>{
+ const host='https://yourdesigngpt.es';
+ const cfg={...env,VERCEL_ENV:'production',PINGU_ART_KEY:process.env.PINGU_ART_KEY,PINGU_STRIPE_LIVE_KEY:'sk_live_fake',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'fake',PINGU_SALES:'enabled'};
+ for(const k of ['PINGU_ART_KEY','PINGU_SALES','PINGU_STRIPE_LIVE_KEY','RESEND_API_KEY']){
+  assert.equal((await run(createShop({...cfg,[k]:''}),order,'',null,host)).code,503);
+ }
+ for(const [plan,price,count] of [['plus',399,96],['premium',799,252]]){
+  let nonce;
+  const shop=createShop(cfg,async(url,opt)=>{
+   if(opt.method==='POST'){
+    nonce=opt.body.get('client_reference_id');
+    assert.equal(+opt.body.get('line_items[0][price_data][unit_amount]'),price);
+    return Response.json({livemode:true,url:'https://checkout.stripe.com/fake'});
+   }
+   return Response.json({...paid,metadata:{...paid.metadata,plan},amount_total:price,client_reference_id:nonce,livemode:true});
+  });
+  assert.equal((await run(shop,null)).data.plates.length,0);
+  const init=await run(shop,{...order,plan},'',null,host);
+  const result=await run(shop,{action:'confirm',session:'cs_live_fake'},init.cookie,null,host);
+  assert.equal(result.code,200);
+  assert.equal(new Set((await run(shop,null,result.cookie)).data.plates.flat()).size,count);
+ }
 });

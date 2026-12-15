@@ -1,4 +1,5 @@
 // The proposed catalogue is separate from the current free inventory.
+let shop={};
 const rows=[
  ['Dibujos infantiles','Drawings',48,144,300],
  ['Categorías','Categories',12,12,12],
@@ -21,7 +22,7 @@ function feature(value){
 function comparison(){
  const lines=rows.map(([es,eng,...values])=>'<tr><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
- <p class="plan-note">${t('Próxima versión · Precios previstos de pago único, sin suscripción. Plus y Premium todavía no están a la venta.','Upcoming release · Planned one-time prices, no subscription. Plus and Premium are not yet on sale.')}</p>
+ <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Próxima versión · Precios previstos de pago único, sin suscripción. Plus y Premium todavía no están a la venta.','Upcoming release · Planned one-time prices, no subscription. Plus and Premium are not yet on sale.')}</p>
  <table class="plan-grid" aria-label="${t('Comparativa prevista','Planned features')}">
  <thead><tr><th scope="col">${t('Plan previsto','Planned tier')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
@@ -35,9 +36,10 @@ function families(){
  '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
  $('#body .cta').onclick=()=>{modal.close();$('#dibujos').scrollIntoView()};
  if(shop.ready){
-  $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+t('Solo pruebas','Test only')+'</h3><label><input type="checkbox"> '+t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.')+'</label><div class="row"></div><p role="status"></p></section>');
+  $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
   const status=$('#testpay p'), check=$('#testpay input');
   for(const [plan,price] of [['plus','3,99 €'],['premium','7,99 €']]){
+   if(shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
    const btn=document.createElement('button');btn.className='outline';btn.textContent=plan+' · '+price;btn.disabled=true;
    check.addEventListener('change',()=>btn.disabled=!check.checked);
    btn.onclick=async()=>{if(!check.checked)return;btn.disabled=true;
@@ -47,7 +49,7 @@ function families(){
   }
   if(shop.recovery){
    $('#testpay').insertAdjacentHTML('beforeend','<form><input type="email" placeholder="Email" required><button>'+t('Recuperar acceso','Restore access')+'</button></form>');
-   $('#testpay form').onsubmit=async e=>{e.preventDefault();if(!check.checked)return;
+   $('#testpay form').onsubmit=async e=>{e.preventDefault();
     try{await request({action:'recover',adult:true,email:$('#testpay form input').value});status.textContent=t('Si hay compras, recibirás un enlace por correo.','If you have purchases, check your inbox.')}catch{status.textContent='Error'}
    };
   }
@@ -68,7 +70,7 @@ const available=()=>Array.from({length:12},(_,n)=>items(n).slice(0,count())).fla
 
 const thumbs=new Image(),art=new Map();
 thumbs.src='thumbs.webp';
-let shop={};
+
 async function request(data){
  const r=await fetch('/api/pingu',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  if(!r.ok)throw Error();
@@ -90,6 +92,7 @@ async function loadAccess(){
  }
  tier=shop.plates&&[0,1,2].includes(level)?level:0;
  $('#preview').hidden=!shop.preview;
+ $('#comparison').innerHTML=comparison();
 }
 const access=loadAccess().catch(()=>{$('#inventory').after(document.createTextNode(t('No se pudo verificar el acceso. Recarga para reintentar.','Unable to check access. Reload to retry.')))}).then(refresh);
 for(let n=0;n<12;n++)items(n).slice(4).forEach((i,j)=>names[i]=groups[n]+' · '+(j+5));
