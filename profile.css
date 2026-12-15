@@ -61,9 +61,9 @@ html body #capacidades{scroll-margin-top:calc(var(--ydg-header-height,150px) + 1
  #psc-belt ul[aria-hidden],.psc-tools button{display:none}
 }
 html body #capacidades .psc-inner a,html body #capacidades .psc-inner a span{text-decoration:none!important}
-/* Portrait 04, bottom right of the original sheet, without the caption. */
+/* Portrait 04 */
 #capacidades .psc-avatar{position:relative;justify-self:center;width:min(100%,300px);aspect-ratio:1;overflow:hidden;mix-blend-mode:screen;mask-image:radial-gradient(ellipse 66% 64% at 50% 49%,black 58%,transparent 84%)}
-.psc-avatar img{position:absolute;width:223.92857%;max-width:none;height:auto;left:-120%;top:-105.71%}
+.psc-avatar img{position:absolute;width:100%;height:auto;inset:0}
 @media(max-width:740px){#capacidades .psc-avatar{width:min(72vw,244px)}}
 .psc-facts{margin:46px 0 54px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;border-block:1px solid var(--line);padding:26px 0}
 .psc-facts div{display:grid;align-content:start;gap:6px;border-left:2px solid #536eae;padding-left:16px}

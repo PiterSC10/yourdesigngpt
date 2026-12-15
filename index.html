@@ -3,6 +3,18 @@
 <!-- YourDesignGPT V18 · Premium Conversion -->
 <html lang="es">
 <head>
+<style>
+html.ydg-starting,html.ydg-starting body{background:#010610!important;overflow:hidden!important}
+html.ydg-starting body> :not(#ydg-ignition){visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:none!important}
+</style>
+<script>
+if (!location.hash) {
+  document.documentElement.classList.add('ydg-starting');
+  window.ydgStartGuard = setTimeout(function(){
+    document.documentElement.classList.remove('ydg-starting');
+  },12000);
+}
+</script>
 <script id="ydg-consent-mode-default">window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2770944255348213" crossorigin="anonymous"></script>
 <meta charset="utf-8"/>
@@ -7529,42 +7541,77 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
 </style>
 
 <link rel="stylesheet" href="sectors.css?v=1">
-<link rel="stylesheet" href="profile.css?v=6">
+<link rel="stylesheet" href="profile.css?v=7">
 <script src="profile.js?v=6" defer></script>
 <link rel="stylesheet" href="visits.css?v=1">
 </head>
 <body class="ydg-promo-on antialiased ydg-classic-hero">
 <script id="ydg-first-paint">
-/* Blue ignition — isolated splash, no scroll lock or external assets. */
+/* Start on the first visible frame, including Safari background tabs. */
 ;(() => {
+  const reveal = () => {
+    clearTimeout(window.ydgStartGuard);
+    document.documentElement.classList.remove('ydg-starting');
+  };
+  if (location.hash || !document.body) return reveal();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const key = 'ydg-ignition-v1';
-  if (!document.body || reduced.matches ||
-      location.hash || scrollY > 8 || document.visibilityState === 'hidden') return;
-  try { if (sessionStorage.getItem(key)) return; } catch {}
   const host = document.createElement('div');
   const root = host.attachShadow({mode:'open'});
   host.id = 'ydg-ignition';
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:block;isolation:isolate;touch-action:manipulation';
+  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:block;isolation:isolate;touch-action:manipulation';
   root.innerHTML = `<style>
     div{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#092445 0%,#041124 37%,#010610 78%)}
     canvas{position:absolute;top:50%;left:50%;width:min(99vw,1040px,160vh);height:auto;transform:translate(-50%,-50%)}
     button{position:absolute;right:5%;bottom:max(25px,env(safe-area-inset-bottom));font:12px system-ui;color:#b1ccdf;background:none;border:0;padding:16px;cursor:pointer;letter-spacing:1px}
     button:focus-visible{outline:2px solid cyan}
     </style><div></div><canvas width="1440" height="760" aria-hidden="true"></canvas><button type="button">Saltar →</button>`;
-  const c = root.querySelector('canvas'), ctx = c.getContext('2d');
-  if (!ctx) return;
+  let frame, timer, last, elapsed=0, target, closed=false;
+  const c = root.querySelector('canvas');
   const bg = root.querySelector('div'), skip = root.querySelector('button');
-  const mask = document.createElement('canvas');
-  mask.width=1440; mask.height=260;
-  const ink=mask.getContext('2d');
-  if (!ink) return;
+  function end(){
+    if(closed)return;
+    closed=true;
+    cancelAnimationFrame(frame);clearTimeout(timer);
+    reveal();host.remove();
+    removeEventListener('keydown',onKey);
+    removeEventListener('pagehide',end);
+    document.removeEventListener('visibilitychange',resume);
+  }
+  function onKey(e){ if(e.key==='Escape')end(); }
+  function resume(){
+    cancelAnimationFrame(frame);clearTimeout(timer);
+    last=undefined;
+    if(document.hidden || closed)return;
+    frame=requestAnimationFrame(tick);
+    timer=setTimeout(end,7000);
+  }
+  function still(){
+    c.remove();
+    bg.textContent='YourDesignGPT';
+    bg.style.cssText='display:grid;place-items:center;color:#72eaff;font:bold min(11vw,86px) Arial,sans-serif';
+    clearTimeout(timer);
+    timer=setTimeout(end,1300);
+  }
+  document.body.append(host);
+  clearTimeout(window.ydgStartGuard);
+  host.addEventListener('click',end);
+  addEventListener('keydown',onKey);
+  addEventListener('pagehide',end);
+  document.addEventListener('visibilitychange',resume);
+  let ctx, mask, ink, monitor, cursor;
+  try {
+    ctx=c.getContext('2d');
+    mask=document.createElement('canvas');
+    mask.width=1440;mask.height=260;
+    ink=mask.getContext('2d');
+    if(!ctx || !ink)return still();
+  monitor=new Path2D('M-34 24 H-58 Q-69 24 -69 12 V-46 Q-69 -57 -57 -57 H57 Q69 -57 69 -46 V3 M-15 24 H15 M0 24 V47 M-30 47 H30');
+  cursor=new Path2D('M16 -19 L72 9 L48 15 L64 42 L51 50 L35 21 L19 39 Z');
+  }catch{return still();}
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>clamp(x)**2*(3-2*clamp(x));
   const rand=i=>Math.abs(Math.sin(i*81.786+7)*4617)%1;
   const gradient=(g,colors)=>{colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;};
-  const monitor=new Path2D('M-34 24 H-58 Q-69 24 -69 12 V-46 Q-69 -57 -57 -57 H57 Q69 -57 69 -46 V3 M-15 24 H15 M0 24 V47 M-30 47 H30');
-  const cursor=new Path2D('M16 -19 L72 9 L48 15 L64 42 L51 50 L35 21 L19 39 Z');
   function letters(g) {
     g.font='900 154px Inter,Arial,sans-serif';
     if ('letterSpacing' in g) g.letterSpacing='-6px';
@@ -7639,22 +7686,24 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
     ctx.fillStyle=gradient(ctx.createLinearGradient(230,0,1210,0),['transparent','#06bce8','transparent']);
     ctx.fillRect(230,491,980,2);ctx.restore();
   }
-  let frame, timer, start, target;
-  function end(){
-    cancelAnimationFrame(frame);clearTimeout(timer);host.remove();
-    removeEventListener('keydown',end);removeEventListener('wheel',end);
-    removeEventListener('pagehide',end);removeEventListener('touchmove',end);
-    reduced.removeEventListener?.('change',end);
-  }
   function tick(now){
+    if(closed || document.hidden)return;
     try{
-      start ??= now;
-      const t=(now-start)/1000;
+      if(reduced.matches){
+        draw(2.1);
+        clearTimeout(timer);
+        timer=setTimeout(end,1300);
+        return;
+      }
+      if(last!==undefined) elapsed+=Math.max(0,Math.min(100,now-last));
+      last=now;
+      const t=elapsed/1000;
       if(t>=2.95)return end();
       if(t<2.33)draw(t);
       const exit=ease((t-2.27)/.66);
       if(exit>0){
-        target ??= document.querySelector('#ydg-brand-home .ydg-wordmark')?.getBoundingClientRect();
+        reveal();
+        if(!target)target=document.querySelector('#ydg-brand-home .ydg-wordmark')?.getBoundingClientRect();
         const dx=target?.width ? target.left+target.width/2-innerWidth/2 : 0;
         const dy=target?.width ? target.top+target.height/2-innerHeight/2 : 0;
         const ratio=target?.width ? target.width/(c.offsetWidth*.79) : .6;
@@ -7663,16 +7712,9 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
         bg.style.opacity=1-exit;skip.style.opacity=1-exit;
       }
       frame=requestAnimationFrame(tick);
-    }catch{end();}
+    }catch{still();}
   }
-  try{sessionStorage.setItem(key,'1');}catch{}
-  document.body.append(host);
-  timer=setTimeout(end,3000);
-  host.addEventListener('click',end);
-  addEventListener('keydown',end);addEventListener('wheel',end,{passive:true});
-  addEventListener('touchmove',end,{passive:true});addEventListener('pagehide',end);
-  reduced.addEventListener?.('change',end);
-  frame=requestAnimationFrame(tick);
+  resume();
 })();
 </script>
 <!-- V80 · Launch Offer Modal -->
@@ -8472,7 +8514,7 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
  <div class="psc-inner">
   <div class="psc-intro">
    <div class="psc-avatar">
-    <img src="assets/profile/ydg-portraits.webp" alt="Pedro SC" width="1254" height="1254" loading="lazy" decoding="async">
+    <img src="assets/profile/pedro-holo.webp" alt="Pedro SC" width="1254" height="1254" loading="lazy" decoding="async">
    </div>
    <div class="psc-copy">
     <div class="psc-label"><span data-lang-key="pedro-0">Quién soy</span></div>
