@@ -8,11 +8,13 @@ if(en){
  $('#lang').textContent='EN ▾';$('#lang').ariaLabel='Español';$('#close').ariaLabel='Close';
 }
 $('#lang').onclick=()=>location.href=en?'./':'?lang=en';
-const groups=t('Animales|Dinosaurios|Fantasía|Espacio|Mar|Vehículos|Frutas|Navidad|Letras|Números','Animals|Dinosaurs|Fantasy|Space|Ocean|Vehicles|Fruit|Christmas|Letters|Numbers').split('|');
+const groups=t('Animales|Dinosaurios|Fantasía|Espacio|Mar|Vehículos|Frutas|Navidad|Deportes|Princesas|Robots|Mascotas|Letras|Números','Animals|Dinosaurs|Fantasy|Space|Ocean|Vehicles|Fruit|Christmas|Sports|Princesses|Robots|Pets|Letters|Numbers').split('|');
 const labels=t('León|Elefante|Gatito|Pinti|Cuello largo|Triceratops|T. rex|Estegosaurio|Unicornio|Castillo|Hada|Dragón|Cohete|Saturno|Astronauta|Platillo volante|Ballena|Tortuga|Pulpo|Pez|Coche|Tren|Avión|Velero|Fresa|Piña|Sandía|Manzana|Muñeco de nieve|Árbol de Navidad|Regalo|Manopla','Lion|Elephant|Kitten|Pinti|Long neck|Triceratops|T. rex|Stegosaurus|Unicorn|Castle|Fairy|Dragon|Rocket|Saturn|Astronaut|Flying saucer|Whale|Turtle|Octopus|Fish|Car|Train|Plane|Sailboat|Strawberry|Pineapple|Watermelon|Apple|Snowman|Christmas tree|Present|Mitten').split('|');
+labels.push(...t('Fútbol|Baloncesto|Boxeo|Trofeo|Princesa|Corona|Carroza|Espejo|Bip|Bot|Roboperro|Ala|Cachorro|Conejo|Hámster|Periquito','Football|Basketball|Boxing|Trophy|Princess|Crown|Carriage|Mirror|Beep|Bot|Robo dog|Wings|Puppy|Bunny|Hamster|Parakeet').split('|'));
+const more=new Image();more.src='extra.webp';
 const alpha=Array.from(t('ABCDEFGHIJKLMNÑOPQRSTUVWXYZ','ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
 const names=[...labels,...alpha,...'0123456789'];
-const ids=names.map((_,i)=>i), tones=['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599','#fad6ec','#a8f0da'];
+const ids=names.map((_,i)=>i), tones=['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599','#fad6ec','#a8f0da','#fbcf92','#ffcced','#acddfe','#edbcff'];
 const modal=$('dialog'), body=$('#body'), sheet=new Image();
 sheet.src='hojas.webp';const world=new Image();world.src='mundo.webp';
 function openPanel(heading,html){
@@ -26,7 +28,7 @@ function canvas(size){
 function picture(i,size){
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
- if(i>=ids.length){g.drawImage(extras[i],0,0,size,size)}else if(i<16){
+ if(i>=ids.length){scene(g,i,size)}else if(i<16){
    // Individual white gutters on the original drawing sheet.
    const y=[0,319,624,939,1254],r=i>>2, x=[[0,302,628,940,1254],[0,295,624,925,1254],[0,295,623,928,1254],[0,299,625,922,1254]][r],j=i%4;
    const w=x[j+1]-x[j],h=y[r+1]-y[r],k=size*.94/Math.max(w,h);
@@ -44,8 +46,30 @@ function picture(i,size){
    const y=[0,316,634,947,1254],w=x[col+1]-x[col],h=y[row+1]-y[row],k=size*.92/Math.max(w,h);
    g.imageSmoothingQuality='high';
    g.drawImage(world,x[col],y[row],w,h,(size-w*k)/2,(size-h*k)/2,w*k,h*k);
+ }else if(i<48){
+   const n=i-32,r=n>>2,j=n%4,x=[0,313,625,942,1254],y=[0,305,638,945,1254];
+   const w=x[j+1]-x[j],h=y[r+1]-y[r],k=size*.92/Math.max(w,h);
+   g.drawImage(more,x[j],y[r],w,h,(size-w*k)/2,(size-h*k)/2,w*k,h*k);
  }else{
    g.textAlign='center';g.textBaseline='middle';g.font=size*.84+'px F';g.lineWidth=size*.013;g.strokeText(names[i],size/2,size*.53,size*.9);
+ }
+ // Thin seams follow the anatomy. Coordinates refer to a 200-unit square.
+ const seams={
+  1:'M64 70 Q54 107 73 114 M73 115 Q97 130 122 119',
+  6:'M69 121 Q85 128 104 125 M101 125 Q89 142 101 157',
+  16:'M96 155 Q92 134 107 138 M132 157 Q149 135 145 104',
+  18:'M60 116 Q100 136 143 115',
+  '4:4':'M50 146 Q54 95 94 86 M115 88 Q139 86 148 76',
+  '4:10':'M46 86 Q69 105 115 90 M78 130 Q100 119 105 131',
+  '4:23':'M52 136 Q66 110 104 103 M121 105 Q140 103 146 84',
+  '0:18':'M109 105 Q123 114 142 110',
+  '0:7':'M122 88 Q148 93 164 138',
+  '11:2':'M44 126 Q57 134 77 133 M107 133 Q131 134 146 126',
+  '0:10':'M66 109 Q93 124 132 108 M95 126 Q72 126 80 156'
+ };
+ const k=i-ids.length, seam=seams[k<0?i:Math.floor(k/21)+':'+(k%21+4)];
+ if(seam&&allowed(i)){
+  g.save();g.scale(size/200,size/200);g.lineWidth=1.65;g.lineCap='round';g.strokeStyle='#000';g.stroke(new Path2D(seam));g.restore();
  }
  return c;
 }
@@ -53,18 +77,19 @@ function tile(parent,i,label,action,tone){
  const b=document.createElement('button');b.className='tile';
  if(tone)b.style.setProperty('--tone',tone);
  const text=document.createElement('span');text.textContent=label;
- b.append(picture(i,300),text);b.onclick=()=>action(b);parent.append(b);return b;
+ b.append(picture(i,parent.matches(".bookgrid")?128:300),text);b.onclick=()=>action(b);parent.append(b);return b;
 }
 function gallery(n){
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];$('#pages').replaceChildren();
- ids.filter(i=>(i<32?i>>2:i<32+alpha.length?8:9)===n).forEach(i=>tile($('#pages'),i,names[i],()=>studio(i),tones[n]));
+ if(n<12)showChildren(n);
+ else ids.filter(i=>i>=48&&(i<48+alpha.length?12:13)===n).forEach(i=>tile($('#pages'),i,names[i],()=>studio(i)));
  $('#gallery').scrollIntoView();
 }
-const ready=Promise.all([sheet.decode(),world.decode(),document.fonts.load('36px F')]);
-ready.then(()=>{
+const ready=Promise.all([sheet.decode(),world.decode(),more.decode(),document.fonts.load('36px F')]);
+ready.then(()=>access).then(()=>{
  tones.forEach((tone,n)=>tile($('#groups'),4*n,groups[n],()=>gallery(n),tone));
- $('#letters').onclick=()=>gallery(8);$('#numbers').onclick=()=>gallery(9);
- $('#dice').onclick=()=>studio(Math.floor(Math.random()*32));
+ $('#letters').onclick=()=>gallery(12);$('#numbers').onclick=()=>gallery(13);
+ $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*available().length)]);
  $('#book').onclick=$('#make').onclick=book;
 }).catch(()=>$('#groups').textContent=t('Recarga para ver los dibujos.','Reload to view the drawings.'));
 let library;
@@ -95,13 +120,13 @@ async function pdf(button,items,title,cover=false,diploma=false){
    const img=typeof item==='number'?picture(item,1200):item;
    doc.addImage(img.toDataURL('image/jpeg',.98),'JPEG',15,66,180,180);
   });
-  doc.save('PinguColor.pdf');record('pdf');
+  doc.save('PinguColor.pdf');
  }catch{alert(t('No se pudo crear el PDF. Vuelve a intentarlo.','Could not create PDF. Please retry.'))}
  finally{button.disabled=false;button.textContent=old}
 }
 const input='<input id="title" maxlength="32" aria-label="'+t('Nombre opcional','Optional name')+'" placeholder="'+t('Nombre opcional','Optional name')+'">';
 async function book(){
- const more=await bookPatterns();
+ const more=available().filter(i=>i>=ids.length);
  openPanel(t('Crea tu cuaderno','Create your book'),input+'<div class="grid bookgrid"></div><div class="sticky"><button class="cta" disabled></button></div>');
  const chosen=new Set(),save=$('.sticky button');
  function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/'+limit()}
@@ -114,12 +139,17 @@ async function book(){
  update();save.onclick=()=>pdf(save,[...chosen],$('#title').value,true);
 }
 function studio(i){
- record('draw',i);
+ if(!allowed(i))return families();
  openPanel(names[i],`<div class="studio"><canvas id="art"></canvas><div class="controls">
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
  <div class="row"><button id="undo">↶ ${t('Deshacer','Undo')}</button><button id="redo">↷ ${t('Rehacer','Redo')}</button></div>
  ${input}<div class="row"><button class="cta" id="png">${t('Guardar','Save')} PNG</button><button id="pdf">${t('Imprimir','Print')} PDF</button><button id="award">${t('Diploma','Award')}</button></div></div></div>`);
+ if(tier>0){
+  $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+t('Purpurina','Glitter')+'</button>':''));
+  $('#title').placeholder=t('Título para imprimir','Print title');
+  $('#title').insertAdjacentHTML('afterend','<select id="deco" aria-label="Decoración"><option value="">—</option><option>★</option><option>♥</option><option>✿</option></select>');
+ }
  const size=800,c=picture(i,size);c.id='art';$('#art').replaceWith(c);
  const g=c.getContext('2d'),snap=()=>g.getImageData(0,0,size,size),base=snap();
  const back=[],forward=[],undo=$('#undo'),redo=$('#redo');
@@ -161,8 +191,15 @@ function studio(i){
  }
  let last;
  function stroke(pos){
-  g.lineWidth=+$('.controls input[type=range]').value;g.lineCap='round';g.strokeStyle=mode===2?'white':'#'+color;
+  g.lineWidth=+$('.controls input[type=range]').value;g.lineCap=mode===3?'square':'round';g.strokeStyle=mode===2?'white':'#'+color;
   g.beginPath();g.moveTo(...last);g.lineTo(pos[0]+.01,pos[1]);g.stroke();
+  if(mode===4){
+   g.fillStyle='white';
+   for(let j=0;j<7;j++){
+    const a=Math.random()*6.28,r=Math.random()*g.lineWidth*.44;
+    g.fillRect(pos[0]+Math.cos(a)*r,pos[1]+Math.sin(a)*r,2,2);
+   }
+  }
   const pad=Math.ceil(g.lineWidth/2)+2,x=Math.max(0,Math.min(last[0],pos[0])-pad),y=Math.max(0,Math.min(last[1],pos[1])-pad);
   const area=g.getImageData(x,y,Math.min(size-x,Math.abs(last[0]-pos[0])+2*pad),Math.min(size-y,Math.abs(last[1]-pos[1])+2*pad));
   for(let n=0;n<area.width*area.height;n++){
@@ -179,7 +216,7 @@ function studio(i){
  };
  c.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
  c.onlostpointercapture=()=>active=null;
- $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();record('png')};
- $('#pdf').onclick=e=>pdf(e.target,[c],$('#title').value||names[i]);
+ $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
+ $('#pdf').onclick=e=>pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]);
  $('#award').onclick=e=>pdf(e.target,[],$('#title').value,false,true);
 }
