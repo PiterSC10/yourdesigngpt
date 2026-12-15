@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PinguColor · Panel de pruebas</title><link rel="stylesheet" href="style.css">
+<header><a href="./" class="logo" aria-label="PinguColor"></a>Panel de pruebas</header>
+<h2>Actividad diaria</h2><p>Horario de Madrid · Importes de prueba en euros · Aperturas de página, sin identificar visitantes.</p>
+<form class="row"><input type="password" placeholder="Clave de administración" required><button class="cta">Consultar</button></form>
+<p role="status"></p><div style="overflow:auto"><table style="border-spacing:16px"><thead><tr><th>Fecha</th><th>Visitas</th><th>PDF</th><th>PNG</th><th>Ficha más abierta</th><th>Pagos iniciados</th><th>Completados</th><th>Conversión</th><th>Importe</th></tr></thead><tbody></tbody></table></div>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const field=document.querySelector('input'),status=document.querySelector('[role=status]'),body=document.querySelector('tbody');
+ status.textContent='Consultando…';body.replaceChildren();
+ const key=field.value;field.value='';
+ try{
+ const r=await fetch('/api/pingu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'admin',key})});
+ if(!r.ok)throw Error();
+ const {stats,ready}=await r.json();let total=0;
+ for(const date of Object.keys(stats).sort().reverse()){
+ const row=stats[date],tr=body.insertRow(),top=Object.keys(row).filter(k=>k.startsWith('draw-')).sort((a,b)=>row[b]-row[a])[0];
+ for(const item of [date,row.visit||0,row.pdf||0,row.png||0,top?'#'+top.slice(5)+' ('+row[top]+')':'—',row.opened,row.paid,row.visit?(100*row.paid/row.visit).toFixed(1)+'%':'—',(row.cents/100).toFixed(2)])tr.insertCell().textContent=item;
+ total+=row.cents;
+ }
+ status.textContent=!ready?'Stripe pendiente de conexión. Los importes aún no están disponibles.':'Total de prueba · '+(total/100).toFixed(2)+' €';
+ }catch{status.textContent='Acceso denegado o servicios de prueba pendientes de configuración.'}
+};
+</script></html>

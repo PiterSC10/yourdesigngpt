@@ -1,14 +1,15 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PinguColor · Dibujos para colorear online e imprimir gratis</title>
 <meta name="description" content="Colorea con Pinti, imprime dibujos de animales, dinosaurios, fantasía y espacio o prepara tu cuaderno personalizado en PDF.">
-<link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
-<body><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><button id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
+<link rel="stylesheet" href="style.css"><script defer src="app.js"></script><script defer src="families.js"></script></head>
+<body><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><button id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button><button id="families" data-en="Families">Familias</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
 <main><section class="hero"><div><h1>¡Dale <span class="rainbow">color</span><br>a tu mundo!</h1>
 <p data-en="Pick a picture, colour it online or print it at home.">Elige un dibujo, píntalo online<br> o imprímelo en casa.</p>
 <div class="row"><a class="cta" href="#dibujos" data-en="Browse drawings">Ver dibujos</a><button id="dice" class="outline" data-en="⚄ Surprise me">⚄ Sorpréndeme</button></div></div>
 <div class="pinti" role="img" aria-label="Pinti"></div></section>
 <section id="dibujos"><h2 data-en="What would you like to colour today?">¿Qué quieres colorear hoy?</h2><div class="grid" id="groups"></div>
 <div class="row middle"><button id="letters" class="outline" data-en="ABC · Letters">ABC · Letras</button><button id="numbers" class="outline" data-en="123 · Numbers">123 · Números</button></div></section>
+<section id="collections"><h2 data-en="Pinti’s pattern workshop">El taller de mandalas de Pinti</h2><p data-en="Nine free sheets. A lock marks the family collections.">Nueve láminas gratuitas. El candado identifica las colecciones familiares.</p><div id="packs" class="grid"></div><button id="parents" class="outline" data-en="Family area">Zona de familias</button></section>
 <section id="gallery" hidden><h2></h2><div class="grid" id="pages"></div></section>
 <section class="banner"><h2 data-en="A colouring book with your name">Un cuaderno con tu nombre</h2><p data-en="Choose up to 10 sheets and download your printable PDF.">Elige hasta 10 láminas y descarga tu PDF para imprimir.</p><button class="cta" id="make" data-en="Make my book">Crear mi cuaderno</button></section>
 </main><footer><span data-en="Your drawings and name stay on this device.">Tus dibujos y tu nombre se quedan en este dispositivo.</span> · <a href="/">YourDesignGPT</a></footer>

@@ -26,7 +26,7 @@ function canvas(size){
 function picture(i,size){
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
- if(i<16){
+ if(i>=ids.length){g.drawImage(extras[i],0,0,size,size)}else if(i<16){
    // Individual white gutters on the original drawing sheet.
    const y=[0,319,624,939,1254],r=i>>2, x=[[0,302,628,940,1254],[0,295,624,925,1254],[0,295,623,928,1254],[0,299,625,922,1254]][r],j=i%4;
    const w=x[j+1]-x[j],h=y[r+1]-y[r],k=size*.94/Math.max(w,h);
@@ -83,24 +83,26 @@ async function pdf(button,items,title,cover=false,diploma=false){
    const img=typeof item==='number'?picture(item,1200):item;
    doc.addImage(img.toDataURL('image/jpeg',.98),'JPEG',15,66,180,180);
   });
-  doc.save('PinguColor.pdf');
+  doc.save('PinguColor.pdf');record('pdf');
  }catch{alert(t('No se pudo crear el PDF. Vuelve a intentarlo.','Could not create PDF. Please retry.'))}
  finally{button.disabled=false;button.textContent=old}
 }
 const input='<input id="title" maxlength="32" aria-label="'+t('Nombre opcional','Optional name')+'" placeholder="'+t('Nombre opcional','Optional name')+'">';
-function book(){
+async function book(){
+ const more=await bookPatterns();
  openPanel(t('Crea tu cuaderno','Create your book'),input+'<div class="grid bookgrid"></div><div class="sticky"><button class="cta" disabled></button></div>');
  const chosen=new Set(),save=$('.sticky button');
- function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/10'}
- ids.forEach(i=>tile($('.bookgrid'),i,names[i],b=>{
+ function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/'+limit()}
+ [...ids,...more].forEach(i=>tile($('.bookgrid'),i,names[i],b=>{
    if(chosen.has(i))chosen.delete(i);
-   else if(chosen.size<10)chosen.add(i);
-   else return alert(t('Elige hasta 10 láminas.','Choose up to 10 sheets.'));
+   else if(chosen.size<limit())chosen.add(i);
+   else return alert(t('Límite de láminas · ','Sheet limit · ')+limit());
    b.ariaPressed=String(chosen.has(i));update();
  }).ariaPressed='false');
  update();save.onclick=()=>pdf(save,[...chosen],$('#title').value,true);
 }
 function studio(i){
+ record('draw',i);
  openPanel(names[i],`<div class="studio"><canvas id="art"></canvas><div class="controls">
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
@@ -117,9 +119,10 @@ function studio(i){
  function select(button){for(const b of button.parentNode.children)b.ariaPressed=String(b===button)}
  modes.forEach((b,j)=>b.onclick=()=>{mode=j;select(b)});modes[0].click();
  const hues='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
+ for(let j=0;j<extraColors();j++){const v=j*2.39996; hues.push([0,2.1,4.2].map(a=>Math.round(125+105*Math.cos(v+a)).toString(16).padStart(2,'0')).join(''))}
  const colors=t('Rojo Naranja Amarillo Verde Turquesa Celeste Azul Morado Rosa Marrón Negro Blanco','Red Orange Yellow Green Turquoise Sky Blue Purple Pink Brown Black White').split(' ');
  hues.forEach((hex,j)=>{
-  const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j];$('.colors').append(b);
+  const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j]||'#'+hex;$('.colors').append(b);
   b.onclick=()=>{color=hex;select(b);if(mode===2)modes[1].click()};if(!j)b.click();
  });
  function fill(x,y){
@@ -164,7 +167,7 @@ function studio(i){
  };
  c.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
  c.onlostpointercapture=()=>active=null;
- $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click()};
+ $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();record('png')};
  $('#pdf').onclick=e=>pdf(e.target,[c],$('#title').value||names[i]);
  $('#award').onclick=e=>pdf(e.target,[],$('#title').value,false,true);
 }
