@@ -53,6 +53,24 @@ function picture(i,size){
  }else{
    g.textAlign='center';g.textBaseline='middle';g.font=size*.84+'px F';g.lineWidth=size*.013;g.strokeText(names[i],size/2,size*.53,size*.9);
  }
+ // Thin seams follow the anatomy. Coordinates refer to a 200-unit square.
+ const seams={
+  1:'M64 70 Q54 107 73 114 M73 115 Q97 130 122 119',
+  6:'M69 121 Q85 128 104 125 M101 125 Q89 142 101 157',
+  16:'M96 155 Q92 134 107 138 M132 157 Q149 135 145 104',
+  18:'M60 116 Q100 136 143 115',
+  '4:4':'M50 146 Q54 95 94 86 M115 88 Q139 86 148 76',
+  '4:10':'M46 86 Q69 105 115 90 M78 130 Q100 119 105 131',
+  '4:23':'M52 136 Q66 110 104 103 M121 105 Q140 103 146 84',
+  '0:18':'M109 105 Q123 114 142 110',
+  '0:7':'M122 88 Q148 93 164 138',
+  '11:2':'M44 126 Q57 134 77 133 M107 133 Q131 134 146 126',
+  '0:10':'M66 109 Q93 124 132 108 M95 126 Q72 126 80 156'
+ };
+ const k=i-ids.length, seam=seams[k<0?i:Math.floor(k/21)+':'+(k%21+4)];
+ if(seam&&allowed(i)){
+  g.save();g.scale(size/200,size/200);g.lineWidth=1.65;g.lineCap='round';g.strokeStyle='#000';g.stroke(new Path2D(seam));g.restore();
+ }
  return c;
 }
 function tile(parent,i,label,action,tone){
@@ -68,7 +86,7 @@ function gallery(n){
  $('#gallery').scrollIntoView();
 }
 const ready=Promise.all([sheet.decode(),world.decode(),more.decode(),document.fonts.load('36px F')]);
-ready.then(()=>{
+ready.then(()=>access).then(()=>{
  tones.forEach((tone,n)=>tile($('#groups'),4*n,groups[n],()=>gallery(n),tone));
  $('#letters').onclick=()=>gallery(12);$('#numbers').onclick=()=>gallery(13);
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*available().length)]);

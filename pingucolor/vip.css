@@ -5,3 +5,7 @@
 body:has(#story){overflow:hidden}
 #story svg{width:min(100vw,98dvh,900px);max-height:100dvh}
 #skip{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:6%;border:2px solid #402258;border-radius:32px;padding:10px 24px;background:white}
+
+#preview[hidden]{display:none}
+footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px auto}
+footer a{color:inherit}

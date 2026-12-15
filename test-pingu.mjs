@@ -63,3 +63,13 @@ test('private dashboard without payment or storage credentials',async()=>{
  assert.equal((await run(shop,{action:'admin',key:'wrong'})).code,403);
  assert.deepEqual((await run(shop,{action:'admin',key})).data,{stats:{},ready:false});
 });
+test('private catalogue is distinct and never exposed by the public endpoint',async()=>{
+ for(const [stage,branch,n] of [['preview','pinti-vip',252],['production','pinti-vip',0],['preview','main',0]]){
+  const shop=createShop({VERCEL_ENV:stage,VERCEL_GIT_COMMIT_REF:branch});
+  let result;
+  await shop({method:'GET',headers:{},query:{}},{setHeader(){},status(){return this},json(v){result=v}});
+  assert.equal(result.plates.length,12);
+  assert.equal(new Set(result.plates.flat()).size,n);
+  assert.ok(result.plates.every(p=>p.length===n/12));
+ }
+});

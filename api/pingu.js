@@ -1,3 +1,4 @@
+import plates from './_pingu/index.js';
 import {metric,activity} from './_pingu/metrics.js';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {pattern} from './_pingu/pattern.js';
@@ -68,7 +69,9 @@ export function createShop(env,request=fetch){
      const id=Number(req.query.id);
      return allows(owned,id)?send(200,{svg:pattern(id)}):send(403,{locked:true});
     }
-    return send(200,{ready,recovery,owned});
+    const preview=env.VERCEL_ENV==='preview'&&!ready&&env.VERCEL_GIT_COMMIT_REF==='pinti-vip';
+    const count=preview||owned.includes('premium')?21:owned.includes('plus')?8:0;
+    return send(200,{ready,recovery,owned,preview,plates:plates.map(row=>row.slice(0,count))});
    }
 
    if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return send(403,{});
