@@ -1,5 +1,17 @@
 (()=>{
  const root=document.getElementById('capacidades');
+ const avatar=root.querySelector('.psc-avatar');
+ if(avatar){
+   const show=active=>avatar.setAttribute('aria-pressed',String(active));
+   avatar.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(true)});
+   avatar.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(false)});
+   avatar.addEventListener('click',()=>show(avatar.getAttribute('aria-pressed')!=='true'));
+   avatar.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
+   avatar.addEventListener('blur',()=>show(false));
+   const label=()=>avatar.setAttribute('aria-label','Pedro SC · '+({es:'Holograma',en:'Hologram',it:'Ologramma',de:'Hologramm',fr:'Hologramme'}[document.documentElement.lang]||'Holograma'));
+   label();
+   new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ }
  const belt=root.querySelector('#psc-belt');
  const control=root.querySelector('.psc-tools button');
  control.addEventListener('click',()=>{
