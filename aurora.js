@@ -194,3 +194,91 @@ if(Date.now()>=new Date('2027-02-01T00:00:00+01:00').getTime()){const offer=docu
  function translate(){const t=wording[(document.documentElement.lang||'es').slice(0,2)]||wording.es;shell.querySelectorAll('[data-fq]').forEach(el=>el.textContent=t[+el.dataset.fq]);shell.querySelectorAll('.fq-inline-link').forEach(a=>{a.textContent=t[13];});}
  translate();addEventListener('ydg-language-change',translate);
 })();
+
+/* Motion for the homepage. Native scroll, no changes to navigation or layout. */
+;(() => {
+  function start() {
+    const hero = document.querySelector('#aurora-home .aurora-visual');
+    if (!hero || !window.IntersectionObserver || !hero.animate) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+    const gallery = document.querySelector('#portfolio-mobile-carousel');
+    const seen = new WeakSet();
+    const running = new Set();
+    const observer = new IntersectionObserver(entries => {
+      let order = 0;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        observer.unobserve(el);
+        if (reduce.matches || seen.has(el)) continue;
+        seen.add(el);
+        if (el.contains(document.activeElement) || entry.boundingClientRect.top < 0) continue;
+        const delay = Math.min(order++, 3) * 55;
+        const distance = desktop.matches ? 24 : 12;
+        const animation = el.animate([
+          { opacity: .48, translate: '0 ' + distance + 'px' },
+          { opacity: 1, translate: '0 0' }
+        ], { delay, duration: desktop.matches ? 620 : 420,
+             easing: 'cubic-bezier(.2,.72,.24,1)', fill: 'backwards' });
+        running.add(animation);
+        animation.onfinish = animation.oncancel = () => running.delete(animation);
+      }
+    }, { rootMargin: '0px 0px -3% 0px' });
+    const targets = document.querySelectorAll(
+      '.aurora-benefit, #servicios-web h2, #config-title, #portfolio-title, ' +
+      '#portfolio .portfolio-card, #included-title, #incluye .included-item, ' +
+      '#como-funciona h2, #metodologia h2, #faq h2, .ydg-cap-head, #ydg-store-title'
+    );
+    let frame = 0;
+    function paint() {
+      frame = 0;
+      const rect = hero.getBoundingClientRect();
+      if (rect.top > innerHeight || rect.bottom < -40) return;
+      const progress = Math.min(1, Math.max(0, scrollY / innerHeight));
+      hero.style.translate = '0 ' + (progress * 32).toFixed(2) + 'px';
+      hero.style.scale = String(1 - progress * .048);
+    }
+    function scroll() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    const glow = document.createElement('span');
+    glow.setAttribute('aria-hidden', 'true');
+    glow.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;background:radial-gradient(230px circle at var(--x) var(--y),rgba(34,211,238,.18),transparent 100%)';
+    function highlight(event) {
+      const cover = event.target.closest('.portfolio-cover');
+      if (!cover || event.pointerType === 'touch') return glow.remove();
+      const bounds = cover.getBoundingClientRect();
+      glow.style.setProperty('--x', event.clientX - bounds.left + 'px');
+      glow.style.setProperty('--y', event.clientY - bounds.top + 'px');
+      if (glow.parentNode !== cover) cover.append(glow);
+    }
+    const clear = () => glow.remove();
+    function sync() {
+      observer.disconnect();
+      running.forEach(animation => animation.cancel());
+      cancelAnimationFrame(frame);
+      frame = 0;
+      removeEventListener('scroll', scroll);
+      removeEventListener('resize', scroll);
+      gallery?.removeEventListener('pointermove', highlight);
+      gallery?.removeEventListener('pointerleave', clear);
+      clear();
+      hero.style.removeProperty('translate');
+      hero.style.removeProperty('scale');
+      if (reduce.matches) return;
+      targets.forEach(el => { if (!seen.has(el)) observer.observe(el); });
+      if (!desktop.matches) return;
+      addEventListener('scroll', scroll, { passive: true });
+      addEventListener('resize', scroll);
+      gallery?.addEventListener('pointermove', highlight);
+      gallery?.addEventListener('pointerleave', clear);
+      scroll();
+    }
+    reduce.addEventListener?.('change', sync);
+    desktop.addEventListener?.('change', sync);
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();
