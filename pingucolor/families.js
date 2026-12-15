@@ -13,21 +13,12 @@ async function api(data,id){
 }
 function record(event,id){if(!account.ready)return;fetch('/api/pingu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'metric',event,id}),keepalive:true}).catch(()=>{})}
 function packs(){
- $('#packs').replaceChildren();
- titles.forEach((name,n)=>{
-  const b=document.createElement('button');
-  b.innerHTML='<b>'+['✿','✦','♥','◇','❄'][n]+'</b>'+name+'<small>'+(access(n)?'50':n===0?t('9 gratis','9 free'):'🔒')+'</small>';
-  b.onclick=()=>access(n)||!n?showPack(n):locked(n);
-  $('#packs').append(b);
- });
- $('.banner p').textContent=t('Elige hasta '+limit()+' láminas y descarga tu PDF para imprimir.','Choose up to '+limit()+' sheets and download your printable PDF.');
+ const button=document.createElement('button');
+ button.className='outline';
+ button.textContent=t('✿ Ver 9 fichas extra gratis','✿ See 9 free bonus sheets');
+ button.onclick=()=>showPack(0);
+ $('#packs').replaceChildren(button);
 }
-function locked(n){
- families();
- review(packKeys[n],titles[n],'1,99 €');
-}
-$('#plus').onclick=()=>{families();review('plus','Plus','3,99 €')};
-$('#premium').onclick=()=>{families();review('premium','Premium','7,99 €')};
 async function loadGroup(n){
  const length=access(n)?50:n===0?9:0;
  if(!length)return [];
@@ -57,65 +48,44 @@ async function showPack(n){
 async function bookPatterns(){
  try{return await loadGroup(chosenPack)}catch{return []}
 }
+// The proposed catalogue is separate from the current free inventory.
+const rows=[
+ ['Dibujos infantiles','Drawings',48,144,300],
+ ['Categorías','Categories',12,12,12],
+ ['Por categoría','Per category',4,12,25],
+ ['Colores','Colours',12,36,60],
+ ['Páginas por cuaderno','Pages per book',10,20,50],
+ ['Pintar online','Colour online',true,true,true],
+ ['Guardar e imprimir','Save and print',true,true,true],
+ ['Diplomas','Certificates',true,true,true],
+ ['Favoritos','Favourites',true,true,true],
+ ['Pinceles especiales','Special brushes',false,true,true],
+ ['Personalización avanzada','Advanced customisation',false,true,true],
+ ['Purpurina','Glitter',false,false,true],
+ ['Descargar colecciones completas','Download full collections',false,false,true]
+];
+function feature(value){
+ if(typeof value==='number')return value;
+ return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
+}
+function comparison(){
+ const lines=rows.map(([es,eng,...values])=>'<tr><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
+ return `<div class="plan-summary">
+ <p class="plan-note">${t('Próxima versión · Precios previstos de pago único, sin suscripción. Plus y Premium todavía no están a la venta.','Upcoming release · Planned one-time prices, no subscription. Plus and Premium are not yet on sale.')}</p>
+ <table class="plan-grid" aria-label="${t('Comparativa prevista','Planned features')}">
+ <thead><tr><th scope="col">${t('Plan previsto','Planned tier')}</th>
+ <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
+ <tbody>${lines}</tbody></table>
+ <p>${t('Cada plan incluye el anterior. Por ejemplo, en Animales pasarás de 4 dibujos gratis a 12 con Plus o 25 con Premium.','Each plan includes the previous one. For example, Animals will have 4 drawings for free, 12 with Plus or 25 with Premium.')}</p></div>`;
+}
 function families(){
- const note=account.ready?t('Pruebas · Sin cargos reales','Testing · No real charges'):t('Próximamente · Las compras aún no están disponibles.','Coming soon · Purchases are not available yet.');
- openPanel(t('Zona de familias','Family area'),'<p class="notice">'+note+'</p>'+
- t('<p>El estudio gratuito incluye 32 ilustraciones, 9 mandalas, letras y números. Las colecciones añaden variantes geométricas en cinco estilos. Cada pago es único, sin renovación.</p>','<p>The free studio includes 32 illustrations, 9 mandalas, letters and numbers. Collections add geometric variations in five styles. One-time payments only.</p>')+
- '<div class="offers"></div><h3>'+t('Colecciones individuales · 50 variantes por estilo','Single collections · 50 variations per style')+'</h3><div id="single" class="row"></div><div id="review"></div><hr><div id="restore"></div><p role="status"></p>');
- const offer=(key,name,detail,price,container,owned)=>{
-  const div=document.createElement('div'),b=document.createElement('button');
-  div.innerHTML='<h3>'+name+'</h3>'+detail;
-  b.className='outline';b.disabled=owned;
-  b.textContent=owned?t('Incluido','Included'):price;
-  b.onclick=()=>review(key,name,price);div.append(b);$(container).append(div);
- };
- offer('free',t('Gratis','Free'),t('41 láminas · 12 colores · 10 páginas','41 sheets · 12 colours · 10 pages'),'0 €','.offers',true);
- offer('plus','Plus',t('Flores y estrellas · 100 mandalas · 36 colores · 15 páginas','Flowers and stars · 100 mandalas · 36 colours · 15 pages'),'3,99 €','.offers',has('plus')||has('premium'));
- offer('premium','Premium',t('Las cinco colecciones · 250 mandalas · 60 colores · 50 páginas','All five collections · 250 mandalas · 60 colours · 50 pages'),'7,99 €','.offers',has('premium'));
- titles.forEach((name,n)=>offer(packKeys[n],name,'','1,99 €','#single',access(n)));
- if(account.recovery){
-  $('#restore').innerHTML='<form class="row"><input type="email" placeholder="Email" required><button class="outline">'+t('Recuperar acceso','Restore access')+'</button></form>';
-  $('#restore form').onsubmit=async e=>{
-   e.preventDefault();
-   try{await api({action:'recover',adult:true,email:$('#restore input').value});$('#body [role=status]').textContent=t('Si hay compras, recibirás un enlace válido durante 15 minutos.','If there are purchases you will receive a link valid for 15 minutes.')}catch{failure()}
-  };
- }
- if(account.owned.length){
-  const out=document.createElement('button');out.textContent=t('Cerrar sesión','Sign out');
-  out.onclick=async()=>{await api({action:'logout'});location.reload()};$('#restore').append(out);
- }
+ openPanel(t('Planes y precios','Plans and pricing'),comparison()+
+ '<details class="buy-info"><summary>'+t('¿Cómo funcionará el pago?','How will payment work?')+'</summary><p>'+
+ t('Cuando esté disponible, un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','When available, an adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
+ '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
+ $('#body .cta').onclick=()=>{modal.close();$('#dibujos').scrollIntoView()};
+ modal.scrollTop=0;
 }
-function failure(){const msg=$('#body [role=status]');if(msg)msg.textContent=t('No se ha podido verificar la operación.','Could not verify this operation.')}
-function review(plan,name,price){
- const review=$('#review');
- if(!account.ready){
-  const n=packKeys.indexOf(plan);
-  const detail=n>=0?t('50 mandalas de la colección '+name+'. También incluida en '+(n<2?'Plus y Premium':'Premium')+'.','50 '+name+' mandalas. Also included in '+(n<2?'Plus and Premium':'Premium')+'.'):plan==='plus'?t('Flores y estrellas · 100 mandalas · 36 colores · 15 páginas por cuaderno.','Flowers and stars · 100 mandalas · 36 colours · 15 pages per book.'):t('Flores, estrellas, corazones, diamantes y copos · 250 mandalas · 60 colores · 50 páginas por cuaderno.','Flowers, stars, hearts, diamonds and snowflakes · 250 mandalas · 60 colours · 50 pages per book.');
-  review.innerHTML='<h3>'+name+' · '+price+'</h3><p>'+detail+'</p>'+t('<b>Cómo funcionará la compra</b><ol><li>Un adulto elegirá el plan o la colección y revisará el importe.</li><li>Confirmará el pago único en Stripe con tarjeta o, en dispositivos compatibles, con Apple Pay o Google Pay.</li><li>Tras la confirmación se desbloqueará el contenido. El correo de compra servirá para recuperar el acceso.</li></ol><p>Próximamente. Hoy no se solicita ningún dato de pago.</p>','<b>How it will work</b><ol><li>An adult will select a collection or plan and review the price.</li><li>Confirm the one-time payment with Stripe using a card or, on compatible devices, Apple Pay or Google Pay.</li><li>After confirmation the content will unlock. Use your purchase email to restore access.</li></ol><p>Coming soon. No payment details are requested today.</p>')+'<button class="cta">'+t('Ver dibujos gratis','Browse free drawings')+'</button>';
-  review.parentElement.prepend(review);
-  review.querySelector('button').onclick=()=>{modal.close();$('#dibujos').scrollIntoView()};
-  modal.scrollTop=0;return;
- }
- review.innerHTML='<h3>'+name+' · '+price+'</h3><label class="consent"><input type="checkbox"> '+t('Soy adulto y quiero probar el pago único por el importe indicado.','I am an adult and want to test the one-time payment shown.')+'</label><button class="cta" disabled>'+t('Probar pago con Stripe','Test Stripe checkout')+'</button>';
- const b=$('#review button');
- $('#review input').onchange=e=>b.disabled=!e.target.checked||!account.ready;
- b.onclick=async()=>{
-  b.disabled=true;
-  try{const r=await api({action:'checkout',plan,adult:true,lang:en?'en':'es'});location.assign(r.url)}catch{failure();b.disabled=false}
- };
- review.scrollIntoView({block:'nearest'});
-}
+$('#comparison').innerHTML=comparison();
 $('#families').onclick=$('#parents').onclick=families;
-(async()=>{
- const hash=location.hash;
- if(/^#(paid=|access=|cancel)/.test(hash))history.replaceState(null,'',location.pathname+location.search);
- try{
-  account=await api();
-  if(hash.startsWith('#paid=')||hash.startsWith('#access=')){
-   const r=await api(hash.startsWith('#paid=')?{action:'confirm',session:hash.slice(6)}:{action:'restore',link:hash.slice(8)});
-   account.owned=r.owned;families();
-  }
-  if(hash==='#cancel')families();
- }catch{if(/^#(paid=|access=)/.test(hash)){families();failure()}}
- packs();record('visit');
-})();
+packs();
