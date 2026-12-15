@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 const SITE = 'https://yourdesigngpt.es';
 const RECIPIENT = 'iampetersc@gmail.com';
 const FIELD_LIMITS = {
+  Modalidad: 60,
+  Colores: 100,
   Nombre: 120,
   Email: 254,
   'Teléfono': 40,

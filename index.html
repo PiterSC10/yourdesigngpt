@@ -7528,6 +7528,7 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
 }
 </style>
 
+<link rel="stylesheet" href="sectors.css?v=1">
 </head>
 <body class="ydg-promo-on antialiased ydg-classic-hero">
 <script id="ydg-first-paint">
@@ -7781,51 +7782,14 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
             <h3 data-lang-key="cfg-type-title">¿Qué tipo de web necesitas?</h3>
           </div>
 
-          <div class="ydg-type-grid">
-            <button type="button" class="ydg-choice-card is-selected" data-type="Negocio / Empresa">
-              <span class="ydg-choice-icon">◎</span>
-              <b data-lang-key="cfg-type-business">Negocio / Empresa</b>
-              <small data-lang-key="cfg-type-business-desc">Web para empresas y profesionales</small>
-            </button>
-            <button type="button" class="ydg-choice-card" data-type="Restaurante / Bar">
-              <span class="ydg-choice-icon">🍴</span>
-              <b data-lang-key="cfg-type-restaurant">Restaurante / Bar</b>
-              <small data-lang-key="cfg-type-restaurant-desc">Carta, reservas y mucho más</small>
-            </button>
-            <button type="button" class="ydg-choice-card" data-type="Hotel / Alojamiento">
-              <span class="ydg-choice-icon">▣</span>
-              <b data-lang-key="cfg-type-hotel">Hotel / Alojamiento</b>
-              <small data-lang-key="cfg-type-hotel-desc">Habitaciones y reservas</small>
-            </button>
-            
-            <button type="button" class="ydg-choice-card" data-type="Web Personal">
-              <span class="ydg-choice-icon">◉</span>
-              <b data-lang-key="cfg-type-personal">Web Personal</b>
-              <small data-lang-key="cfg-type-personal-desc">Marca personal o portfolio</small>
-            </button>
-            <button type="button" class="ydg-choice-card" data-type="Blog">
-              <span class="ydg-choice-icon">✎</span>
-              <b data-lang-key="cfg-type-blog">Blog</b>
-              <small data-lang-key="cfg-type-blog-desc">Contenido y publicaciones</small>
-            </button>
-            <button type="button" class="ydg-choice-card" data-type="Landing Page">
-              <span class="ydg-choice-icon">↗</span>
-              <b data-lang-key="cfg-type-landing">Landing Page</b>
-              <small data-lang-key="cfg-type-landing-desc">Una página enfocada a convertir</small>
-            </button>
-            <button type="button" class="ydg-choice-card" data-type="Otro proyecto">
-              <span class="ydg-choice-icon">•••</span>
-              <b data-lang-key="cfg-type-other">Otro proyecto</b>
-              <small data-lang-key="cfg-type-other-desc">Cuéntanos tu idea</small>
-            </button>
-            <button type="button" class="ydg-choice-card ydg-academy-choice" data-type="Academia / Cuestionarios tipo test">
-              <span class="ydg-choice-icon" aria-hidden="true">▤</span>
-              <b>Academia · Test</b>
-              <small>Temario, cuestionarios y oposiciones</small>
-            </button>
-          </div>
-
-          <p class="ydg-academy-note" data-academy-note hidden>Creación: 99 €. Dominio, hosting y mantenimiento del primer año: 100 €. Ambos pagos son necesarios para publicar (199 € en total). Después puedes cancelar la renovación: la web seguirá activa hasta finalizar el año abonado.</p>
+          <input type="hidden" name="Modalidad">
+          <div class="sector-offer"><b>Oferta especial · 199 € el primer año</b><span>99 € de creación + 100 €/año</span></div>
+          <p class="sector-help">Una página con tus servicios, fotos y contacto. Incluye dominio, alojamiento y mantenimiento.</p>
+          <div class="sector-grid" id="basic-cards"></div>
+          <button type="button" class="ydg-choice-card" data-type="A medida" id="custom-entry" aria-controls="bespoke-cards">
+            <span><b>¿Necesitas una web a medida?</b><small>Hoteles, tiendas online, academias, aplicaciones y más. Presupuesto personalizado según tu idea.</small></span>
+            <span class="sector-cta">Explorar proyectos a medida →</span>
+          </button>
           <div class="ydg-step-actions">
             <button type="button" class="ydg-next-step"><span data-lang-key="cfg-continue">Continuar</span> <span>→</span></button>
           </div>
@@ -7837,13 +7801,12 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
             <h3 data-lang-key="cfg-functions-title">¿Qué funciones quieres?</h3>
           </div>
 
+          <p id="route-caption" class="sector-help"></p>
+          <div class="bespoke-only"><p class="sector-help">Elige un ejemplo o describe tu idea en el último paso.</p>
+            <div class="sector-grid" id="bespoke-cards"></div>
+            <h4>¿Qué necesitas integrar?</h4>
+          </div>
           <div class="ydg-functions-grid">
-            <button type="button" class="ydg-mini-choice" data-function="Reservas"><i>✓</i><span data-lang-key="cfg-bookings">Reservas</span></button>
-            <button type="button" class="ydg-mini-choice" data-function="Galería"><i>▧</i><span data-lang-key="cfg-gallery">Galería</span></button>
-            <button type="button" class="ydg-mini-choice is-selected" data-function="Contacto"><i>✉</i><span data-lang-key="cfg-contact">Contacto</span></button>
-            <button type="button" class="ydg-mini-choice" data-function="Reseñas"><i>★</i><span data-lang-key="cfg-reviews">Reseñas</span></button>
-            <button type="button" class="ydg-mini-choice" data-function="Blog"><i>▤</i><span data-lang-key="cfg-blog">Blog</span></button>
-            <button type="button" class="ydg-mini-choice" data-function="FAQ"><i>?</i><span>FAQ</span></button>
             <button type="button" class="ydg-mini-choice" data-function="Otros"><i>•••</i><span data-lang-key="cfg-other">Otros</span></button>
           
 </div>
@@ -7856,6 +7819,8 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
             </div>
           </div>
 
+          <label class="sector-color">Paleta de colores
+          <select name="Colores"><option>Aconsejadme</option><option>Colores de mi marca</option><option>Claros y neutros</option><option>Oscuros y elegantes</option><option>Naturales y cálidos</option><option>Vivos y contrastados</option></select></label>
           <div class="ydg-subgrid">
             <div>
               <h4 data-lang-key="cfg-language">Idioma</h4><p class="ydg-language-help" data-lang-key="cfg-language-help">Español incluido · máximo 1 idioma adicional</p>
@@ -7924,7 +7889,7 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
             </label>
             <label class="ydg-input-wrap ydg-input-wide">
               <span data-lang-key="cfg-idea-label">¿Qué necesitas que haga tu web?</span>
-              <textarea name="Idea" rows="3" placeholder="Ej.: mostrar mis servicios y recibir reservas por WhatsApp" data-lang-placeholder="cfg-idea-ph"></textarea>
+              <textarea maxlength="3000" name="Idea" rows="3" placeholder="Ej.: mostrar mis servicios y recibir reservas por WhatsApp" data-lang-placeholder="cfg-idea-ph"></textarea>
             </label>
           </div>
 
@@ -7933,14 +7898,15 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
               <span data-lang-key="cfg-summary">Tu configuración</span>
               <strong id="ydg-summary-text">Negocio / Empresa · Contacto · Español · Moderno</strong>
             </div>
+            <div class="bespoke-only sector-quote">Presupuesto personalizado</div>
             <div class="ydg-price-summary">
-              <small data-lang-key="cfg-launch-offer">OFERTA LANZAMIENTO</small>
+              <small>199 € el primer año</small>
               <b>99 €</b>
               <span data-lang-key="cfg-yearly">+100 €/año</span>
             </div>
           </div>
 
-          <p class="ydg-academy-note" data-academy-note hidden>Creación: 99 €. Dominio, hosting y mantenimiento del primer año: 100 €. Ambos pagos son necesarios para publicar (199 € en total). Después puedes cancelar la renovación: la web seguirá activa hasta finalizar el año abonado.</p>
+
           <div class="ydg-submit-row">
             <button type="button" class="ydg-prev-step">← <span data-lang-key="cfg-back">Volver</span></button>
             <button type="submit" class="ydg-submit-budget">
@@ -7948,7 +7914,7 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
               <i>→</i>
             </button>
           </div>
-          <p class="ydg-submit-note" data-lang-key="cfg-submit-note">Sin compromiso · Dominio .es o .com + hosting + SSL + mantenimiento técnico para mantener la web operativa + cambios menores ilimitados durante los 12 meses.</p>
+          <p class="bespoke-only sector-help">Cuéntanos qué necesitas. Estudiaremos tu idea y te enviaremos una propuesta sin compromiso.</p><p class="ydg-submit-note" data-lang-key="cfg-submit-note">Sin compromiso · Dominio .es o .com + hosting + SSL + mantenimiento técnico para mantener la web operativa + cambios menores ilimitados durante los 12 meses.</p>
           <div id="ydg-config-status" class="ydg-config-status" aria-live="polite"></div>
           <a id="ydg-config-email-fallback" class="ydg-submit-budget" href="mailto:iampetersc@gmail.com" hidden></a>
         </div>
@@ -7956,6 +7922,14 @@ html{scroll-padding-top:calc(var(--ydg-header-height) + 12px)}
     </div>
 
     <aside class="ydg-config-side">
+      <div class="custom-guide">
+        <span>PROYECTO A MEDIDA</span>
+        <h3>De tu idea a la propuesta</h3>
+        <img src="jetski-sunset.webp" loading="lazy" alt="">
+        <b>01 · Tu objetivo</b><p>Cuéntanos qué quieres conseguir y quién utilizará la web.</p>
+        <b>02 · Funciones</b><p>Elige las que necesitas o describe tu caso en el último paso.</p>
+        <b>03 · Presupuesto</b><p>Estudiaremos el alcance y te propondremos un precio y un plazo sin compromiso.</p>
+      </div>
       <div class="ydg-selling-head">
         <span data-lang-key="cfg-side-kicker">DISEÑO WEB PROFESIONAL</span>
         <h3 data-lang-key="cfg-side-title">Prepara tu <strong>presupuesto</strong></h3>
@@ -11154,11 +11128,12 @@ function initYDGConfigurator117(){
   let currentStep=1;
 
   function selectedType(){
+    if(sectorPicker.isCustom())return 'A medida · '+(sectorPicker.active()?.dataset.type || 'Proyecto personalizado');
     return form.querySelector('.ydg-choice-card.is-selected')?.dataset.type || 'Negocio / Empresa';
   }
 
   function selectedFunctions(){
-    return [...form.querySelectorAll('.ydg-mini-choice.is-selected')].map(btn=>{
+    return [...form.querySelectorAll('.ydg-mini-choice.is-selected:not([data-mode]),.ydg-mini-choice.is-selected[data-mode="'+form.dataset.mode+'"]')].map(btn=>{
       if(btn.dataset.function==='Otros' && otherInput?.value.trim()){
         return `Otros: ${otherInput.value.trim()}`;
       }
@@ -11171,6 +11146,7 @@ function initYDGConfigurator117(){
   }
 
   function syncHiddenFields(){
+    sectorPicker.sync();
     if(typeField)typeField.value=selectedType();
 
     const funcs=selectedFunctions();
@@ -11195,12 +11171,18 @@ function initYDGConfigurator117(){
       selectedType(),
       funcs.join(' + ') || 'Sin funciones extra',
       `Idiomas: ${languageField?.value || 'Español'}`,
-      selectedStyle()
+      selectedStyle(),form.elements.Colores.value
     ].join(' · ');
   }
 
   function renderStep(step,scroll=true){
     currentStep=Math.max(1,Math.min(3,Number(step)||1));
+    if(currentStep!==3){
+      status.textContent='';
+      emailFallback.hidden=true;
+      const send=form.querySelector('button.ydg-submit-budget span');
+      if(send.textContent==='Solicitud enviada')send.textContent='Solicitar presupuesto';
+    }
 
     panels.forEach(panel=>{
       panel.classList.toggle('is-active',Number(panel.dataset.step)===currentStep);
@@ -11259,12 +11241,23 @@ function initYDGConfigurator117(){
     });
   });
 
+  form.elements.Colores.addEventListener('change',updateSummary);
+  form.querySelectorAll('.bespoke-type').forEach(btn=>btn.addEventListener('click',()=>{
+    sectorPicker.select(btn===sectorPicker.active()?null:btn);
+    updateSummary();
+  }));
   // TYPE: single selection
   typeButtons.forEach(btn=>{
     btn.addEventListener('click',()=>{
+      if(sectorPicker.isCustom() !== (btn.id==='custom-entry')){
+        otherButton.classList.remove('is-selected');
+        otherInput.value='';
+        otherWrap.hidden=true;
+      }
       typeButtons.forEach(x=>x.classList.remove('is-selected'));
       btn.classList.add('is-selected');
       updateSummary();
+      if(btn.id==='custom-entry')renderStep(2);
     });
   });
 
@@ -11417,6 +11410,12 @@ function initYDGConfigurator117(){
     }
   });
 
+  const params=new URLSearchParams(location.search);
+  const academy=params.get('oferta')==='radiosas'||params.get('tipo')==='academia';
+  if(academy){
+    typeButtons.forEach(btn=>btn.classList.toggle('is-selected',btn.id==='custom-entry'));
+    sectorPicker.select(form.querySelector('[data-id="edu"]'));
+  }
   // INITIAL STATE
   if(!form.querySelector('.ydg-choice-card.is-selected') && typeButtons[0]){
     typeButtons[0].classList.add('is-selected');
@@ -11438,7 +11437,7 @@ function initYDGConfigurator117(){
     otherWrap.hidden=!(otherButton?.classList.contains('is-selected'));
   }
 
-  renderStep(1,false);
+  renderStep(academy?2:1,false);
   updateSummary();
 }
 
@@ -11820,15 +11819,12 @@ if(document.readyState==='loading'){
  if(document.readyState==='complete')play();else addEventListener('load',play,{once:true});
 })();
 </script>
-<script id="ydg-academy-choice-script">
-(()=>{function init(){const form=document.getElementById('ydg-visual-config-form');if(!form)return;
-const option=form.querySelector('.ydg-academy-choice');
-function sync(){const selected=option?.classList.contains('is-selected');form.querySelectorAll('[data-academy-note]').forEach(n=>n.hidden=!selected);}
-form.addEventListener('click',e=>{if(e.target.closest('[data-type]'))setTimeout(sync,0);});
-const params=new URLSearchParams(location.search);if(params.get('oferta')==='radiosas'||params.get('tipo')==='academia')option?.click();
-sync();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();</script><script src="aurora.js?v=139"></script><script src="ydg-header-v3.js?v=8"></script>
+<dialog id="sector-demo" aria-labelledby="demo-heading">
+ <div class="demo-header"><div><p class="demo-plan"></p><h2 id="demo-heading"></h2></div><button type="button" class="demo-close" aria-label="Cerrar ejemplo">×</button></div>
+ <div class="demo-screen"></div><p class="demo-detail"></p>
+ <div class="demo-actions"><button type="button" class="demo-size">Vista móvil</button><button type="button" class="demo-select">Elegir este ejemplo →</button></div>
+</dialog>
+<script src="sectors.js?v=1"></script><script src="aurora.js?v=140"></script><script src="ydg-header-v3.js?v=8"></script>
 <!-- Desktop: keep both navigation rows and reading progress visible on scroll. -->
 <style id="ydg-desktop-fixed-header-v138">
 @media (min-width:1024px) {
