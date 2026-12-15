@@ -8,13 +8,13 @@ if(en){
  $('#lang').textContent='EN ▾';$('#lang').ariaLabel='Español';$('#close').ariaLabel='Close';
 }
 $('#lang').onclick=()=>location.href=en?'./':'?lang=en';
-const groups=t('Animales|Dinosaurios|Fantasía|Espacio|Letras|Números','Animals|Dinosaurs|Fantasy|Space|Letters|Numbers').split('|');
-const labels=t('León|Elefante|Gatito|Pinti|Cuello largo|Triceratops|T. rex|Estegosaurio|Unicornio|Castillo|Hada|Dragón|Cohete|Saturno|Astronauta|Platillo volante','Lion|Elephant|Kitten|Pinti|Long neck|Triceratops|T. rex|Stegosaurus|Unicorn|Castle|Fairy|Dragon|Rocket|Saturn|Astronaut|Flying saucer').split('|');
+const groups=t('Animales|Dinosaurios|Fantasía|Espacio|Mar|Vehículos|Frutas|Navidad|Letras|Números','Animals|Dinosaurs|Fantasy|Space|Ocean|Vehicles|Fruit|Christmas|Letters|Numbers').split('|');
+const labels=t('León|Elefante|Gatito|Pinti|Cuello largo|Triceratops|T. rex|Estegosaurio|Unicornio|Castillo|Hada|Dragón|Cohete|Saturno|Astronauta|Platillo volante|Ballena|Tortuga|Pulpo|Pez|Coche|Tren|Avión|Velero|Fresa|Piña|Sandía|Manzana|Muñeco de nieve|Árbol de Navidad|Regalo|Manopla','Lion|Elephant|Kitten|Pinti|Long neck|Triceratops|T. rex|Stegosaurus|Unicorn|Castle|Fairy|Dragon|Rocket|Saturn|Astronaut|Flying saucer|Whale|Turtle|Octopus|Fish|Car|Train|Plane|Sailboat|Strawberry|Pineapple|Watermelon|Apple|Snowman|Christmas tree|Present|Mitten').split('|');
 const alpha=Array.from(t('ABCDEFGHIJKLMNÑOPQRSTUVWXYZ','ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
 const names=[...labels,...alpha,...'0123456789'];
-const ids=names.map((_,i)=>i), tones=['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c'];
+const ids=names.map((_,i)=>i), tones=['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599','#fad6ec','#a8f0da'];
 const modal=$('dialog'), body=$('#body'), sheet=new Image();
-sheet.src='hojas.webp';
+sheet.src='hojas.webp';const world=new Image();world.src='mundo.webp';
 function openPanel(heading,html){
  $('#heading').textContent=heading;body.innerHTML=html;modal.showModal();modal.scrollTop=0;
 }
@@ -26,7 +26,7 @@ function canvas(size){
 function picture(i,size){
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
- if(i<16){
+ if(i>=ids.length){g.drawImage(extras[i],0,0,size,size)}else if(i<16){
    // Individual white gutters on the original drawing sheet.
    const y=[0,319,624,939,1254],r=i>>2, x=[[0,302,628,940,1254],[0,295,624,925,1254],[0,295,623,928,1254],[0,299,625,922,1254]][r],j=i%4;
    const w=x[j+1]-x[j],h=y[r+1]-y[r],k=size*.94/Math.max(w,h);
@@ -38,6 +38,12 @@ function picture(i,size){
      g.moveTo(580,120);g.quadraticCurveTo(587,126,590,137);
      g.lineCap="round";g.lineWidth=11;g.strokeStyle="#000";g.stroke();g.restore();
    }
+ }else if(i<32){
+   const row=(i-16)>>2,col=i%4;
+   const x=[[0,321,630,937,1254],[0,310,620,951,1254],[0,315,617,949,1254],[0,315,617,949,1254]][row];
+   const y=[0,316,634,947,1254],w=x[col+1]-x[col],h=y[row+1]-y[row],k=size*.92/Math.max(w,h);
+   g.imageSmoothingQuality='high';
+   g.drawImage(world,x[col],y[row],w,h,(size-w*k)/2,(size-h*k)/2,w*k,h*k);
  }else{
    g.textAlign='center';g.textBaseline='middle';g.font=size*.84+'px F';g.lineWidth=size*.013;g.strokeText(names[i],size/2,size*.53,size*.9);
  }
@@ -51,14 +57,14 @@ function tile(parent,i,label,action,tone){
 }
 function gallery(n){
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];$('#pages').replaceChildren();
- ids.filter(i=>(i<16?i>>2:i<16+alpha.length?4:5)===n).forEach(i=>tile($('#pages'),i,names[i],()=>studio(i),tones[n]));
+ ids.filter(i=>(i<32?i>>2:i<32+alpha.length?8:9)===n).forEach(i=>tile($('#pages'),i,names[i],()=>studio(i),tones[n]));
  $('#gallery').scrollIntoView();
 }
-const ready=Promise.all([sheet.decode(),document.fonts.load('36px F')]);
+const ready=Promise.all([sheet.decode(),world.decode(),document.fonts.load('36px F')]);
 ready.then(()=>{
  tones.forEach((tone,n)=>tile($('#groups'),4*n,groups[n],()=>gallery(n),tone));
- $('#letters').onclick=()=>gallery(4);$('#numbers').onclick=()=>gallery(5);
- $('#dice').onclick=()=>studio(Math.floor(Math.random()*16));
+ $('#letters').onclick=()=>gallery(8);$('#numbers').onclick=()=>gallery(9);
+ $('#dice').onclick=()=>studio(Math.floor(Math.random()*32));
  $('#book').onclick=$('#make').onclick=book;
 }).catch(()=>$('#groups').textContent=t('Recarga para ver los dibujos.','Reload to view the drawings.'));
 let library;
@@ -89,24 +95,26 @@ async function pdf(button,items,title,cover=false,diploma=false){
    const img=typeof item==='number'?picture(item,1200):item;
    doc.addImage(img.toDataURL('image/jpeg',.98),'JPEG',15,66,180,180);
   });
-  doc.save('PinguColor.pdf');
+  doc.save('PinguColor.pdf');record('pdf');
  }catch{alert(t('No se pudo crear el PDF. Vuelve a intentarlo.','Could not create PDF. Please retry.'))}
  finally{button.disabled=false;button.textContent=old}
 }
 const input='<input id="title" maxlength="32" aria-label="'+t('Nombre opcional','Optional name')+'" placeholder="'+t('Nombre opcional','Optional name')+'">';
-function book(){
+async function book(){
+ const more=await bookPatterns();
  openPanel(t('Crea tu cuaderno','Create your book'),input+'<div class="grid bookgrid"></div><div class="sticky"><button class="cta" disabled></button></div>');
  const chosen=new Set(),save=$('.sticky button');
- function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/10'}
- ids.forEach(i=>tile($('.bookgrid'),i,names[i],b=>{
+ function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/'+limit()}
+ [...ids,...more].forEach(i=>tile($('.bookgrid'),i,names[i],b=>{
    if(chosen.has(i))chosen.delete(i);
-   else if(chosen.size<10)chosen.add(i);
-   else return alert(t('Elige hasta 10 láminas.','Choose up to 10 sheets.'));
+   else if(chosen.size<limit())chosen.add(i);
+   else return alert(t('Límite de láminas · ','Sheet limit · ')+limit());
    b.ariaPressed=String(chosen.has(i));update();
  }).ariaPressed='false');
  update();save.onclick=()=>pdf(save,[...chosen],$('#title').value,true);
 }
 function studio(i){
+ record('draw',i);
  openPanel(names[i],`<div class="studio"><canvas id="art"></canvas><div class="controls">
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
@@ -123,9 +131,10 @@ function studio(i){
  function select(button){for(const b of button.parentNode.children)b.ariaPressed=String(b===button)}
  modes.forEach((b,j)=>b.onclick=()=>{mode=j;select(b)});modes[0].click();
  const hues='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
+ for(let j=0;j<extraColors();j++){const v=j*2.39996; hues.push([0,2.1,4.2].map(a=>Math.round(125+105*Math.cos(v+a)).toString(16).padStart(2,'0')).join(''))}
  const colors=t('Rojo Naranja Amarillo Verde Turquesa Celeste Azul Morado Rosa Marrón Negro Blanco','Red Orange Yellow Green Turquoise Sky Blue Purple Pink Brown Black White').split(' ');
  hues.forEach((hex,j)=>{
-  const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j];$('.colors').append(b);
+  const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j]||'#'+hex;$('.colors').append(b);
   b.onclick=()=>{color=hex;select(b);if(mode===2)modes[1].click()};if(!j)b.click();
  });
  function fill(x,y){
@@ -170,7 +179,7 @@ function studio(i){
  };
  c.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
  c.onlostpointercapture=()=>active=null;
- $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click()};
+ $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();record('png')};
  $('#pdf').onclick=e=>pdf(e.target,[c],$('#title').value||names[i]);
  $('#award').onclick=e=>pdf(e.target,[],$('#title').value,false,true);
 }

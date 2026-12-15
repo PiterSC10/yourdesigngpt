@@ -1,0 +1,138 @@
+import {metric,activity} from './_pingu/metrics.js';
+import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
+import {pattern} from './_pingu/pattern.js';
+const plans={plus:399,premium:799,flowers:199,stars:199,hearts:199,gems:199,snow:199};
+const packs=Object.keys(plans).slice(2);
+const emailOf=s=>s.customer_details?.email?.trim().toLowerCase();
+export function valid(s){
+ return s.livemode===false && s.mode==='payment' && s.status==='complete' &&
+ s.payment_status==='paid' && s.currency==='eur' && s.metadata?.shop==='pingu-v1' &&
+ Object.hasOwn(plans,s.metadata.plan) && s.amount_total===plans[s.metadata.plan] &&
+ !!emailOf(s) && s.payment_intent?.status==='succeeded' && s.payment_intent.latest_charge?.refunded===false &&
+ !s.payment_intent.latest_charge.amount_refunded && !s.payment_intent.latest_charge.disputed;
+}
+export function allows(owned,id){
+ return Number.isInteger(id)&&id>=0&&id<250&&(id<9||owned.includes('premium')||
+ (owned.includes('plus')&&id<100)||owned.includes(packs[Math.floor(id/50)]));
+}
+export function createShop(env,request=fetch){
+ const key=env.PINGU_STRIPE_TEST_KEY||'',secret=env.PINGU_SESSION_SECRET||'';
+ const origin=env.PINGU_URL||(env.VERCEL_URL?'https://'+env.VERCEL_URL:'');
+ const ready=/^(sk|rk)_test_/.test(key)&&secret.length>=32&&/^https:\/\/[a-z0-9.-]+$/.test(origin)&&env.VERCEL_ENV!=='production';
+ const recovery=!!(ready&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM);
+ const sign=value=>createHmac('sha256',secret).update(value).digest('hex');
+ const token=(purpose,data,ttl)=>{
+  const body=Buffer.from(JSON.stringify({purpose,data,exp:Date.now()+ttl})).toString('base64url');
+  return body+'.'+sign(body);
+ };
+ function verify(purpose,str=''){
+  const [body,sig]=String(str).split('.');
+  if(!ready||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(sign(body))))return;
+  const t=JSON.parse(Buffer.from(body,'base64url'));
+  if(t.exp>Date.now()&&t.purpose===purpose)return t.data;
+ }
+ async function stripe(path,fields){
+  const r=await request('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers:{Authorization:'Bearer '+key},body:fields?new URLSearchParams(fields):undefined,signal:AbortSignal.timeout(9000)});
+  if(!r.ok)throw Error('Stripe unavailable');
+  return r.json();
+ }
+ async function purchases(email){
+  const customers=await stripe('customers?limit=100&email='+encodeURIComponent(email));
+  const result=[];
+  for(const customer of customers.data){
+   let after='';
+   do{
+    const batch=await stripe('checkout/sessions?limit=100&expand[]=data.payment_intent.latest_charge&customer='+encodeURIComponent(customer.id)+after);
+    result.push(...batch.data.filter(s=>valid(s)&&emailOf(s)===email));
+    after=batch.has_more?'&starting_after='+batch.data.at(-1).id:'';
+   }while(after);
+  }
+  return result;
+ }
+ return async(req,res)=>{
+  res.setHeader('Cache-Control','private, no-store');
+  const send=(status,body)=>res.status(status).json(body);
+  const cookie=(name,value,age)=>res.setHeader('Set-Cookie',name+'='+value+'; Path=/api/pingu; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax');
+  const read=name=>req.headers.cookie?.split(/; */).find(v=>v.startsWith(name+'='))?.slice(name.length+1);
+  const login=owned=>cookie('pc_access',token('access',owned,3600000),3600);
+  try{
+   const owned=verify('access',read('pc_access'))||[];
+   if(req.method==='GET'){
+    if(req.query.pack!==undefined){
+     const n=Number(req.query.pack);
+     if(!Number.isInteger(n)||n<0||n>4)return send(400,{});
+     const drawings=Array.from({length:50},(_,j)=>n*50+j).filter(i=>allows(owned,i)).map(pattern);
+     return drawings.length?send(200,{drawings}):send(403,{locked:true});
+    }
+    if(req.query.id!==undefined){
+     const id=Number(req.query.id);
+     return allows(owned,id)?send(200,{svg:pattern(id)}):send(403,{locked:true});
+    }
+    return send(200,{ready,recovery,owned});
+   }
+
+   if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return send(403,{});
+   const {action,plan,adult,session,link,lang}=req.body||{};
+   if(action==='metric'){
+    const {event,id}=req.body;
+    if(env.VERCEL_ENV!=='preview'||!env.PINGU_ADMIN_KEY||!env.BLOB_READ_WRITE_TOKEN||secret.length<32)return send(200,{enabled:false});
+    if(!['visit','png','pdf','draw'].includes(event)||(event==='draw'&&(!Number.isInteger(id)||id<0||id>319)))return send(400,{});
+    await metric(event,id,sign);return send(200,{enabled:true});
+   }
+   if(!ready&&action!=='admin')return send(503,{ready:false});
+   if(action==='logout'){cookie('pc_access','',0);return send(200,{})}
+   if(action==='checkout'){
+    if(!Object.hasOwn(plans,plan)||typeof plan!=='string'||adult!==true)return send(400,{});
+    const nonce=randomBytes(24).toString('hex');
+    const base=origin+'/pingucolor/'+(lang==='en'?'?lang=en':'');
+    const session=await stripe('checkout/sessions',{mode:'payment',customer_creation:'always',
+      'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
+      'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':plans[plan],
+      'line_items[0][price_data][product_data][name]':'PinguColor · '+plan,
+      'line_items[0][quantity]':1,success_url:base+'#paid={CHECKOUT_SESSION_ID}',cancel_url:base+'#cancel'});
+    if(session.livemode!==false||!session.url?.startsWith('https://checkout.stripe.com/'))throw Error();
+    cookie('pc_order',token('order',nonce,1800000),1800);return send(200,{url:session.url});
+   }
+   if(action==='confirm'){
+    const nonce=verify('order',read('pc_order'));
+    if(!nonce||!/^cs_test_[a-zA-Z0-9]+$/.test(session))return send(403,{});
+    const s=await stripe('checkout/sessions/'+session+'?expand[]=payment_intent.latest_charge');
+    if(!valid(s)||s.client_reference_id!==nonce)return send(403,{});
+    const rights=[...new Set([...owned,s.metadata.plan])];login(rights);return send(200,{owned:rights});
+   }
+   if(action==='recover'&&recovery&&adult===true){
+    const email=String(req.body.email).trim().toLowerCase();
+    if(email.length>180||!/^\S+@[^@\s]+\.\S+$/.test(email))return send(400,{});
+    const orders=await purchases(email);
+    if(orders.length){
+     const path=origin+'/pingucolor/#access='+token('recover',email,900000);
+     const mail=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign(email+Math.floor(Date.now()/900000))},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[email],subject:'PinguColor · Acceso de prueba',text:'Acceso de prueba · Test access (15 min) '+path})});
+     if(!mail.ok)throw Error();
+    }
+    return send(200,{});
+   }
+   if(action==='restore'){
+    const email=verify('recover',link);if(!email)return send(403,{});
+    const rights=[...new Set((await purchases(email)).map(s=>s.metadata.plan))];
+    login(rights);return send(200,{owned:rights});
+   }
+   if(action==='admin'&&env.VERCEL_ENV==='preview'&&env.PINGU_ADMIN_KEY?.length>=32&&sign(String(req.body.key))===sign(env.PINGU_ADMIN_KEY)){
+    const stats={};let cursor='';
+    if(ready)do{
+     const batch=await stripe('checkout/sessions?limit=100&expand[]=data.payment_intent.latest_charge'+cursor);
+     for(const s of batch.data){
+      if(s.metadata?.shop!=='pingu-v1'||s.livemode!==false)continue;
+      const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(s.created*1000);
+      const row=stats[day]??={opened:0,paid:0,cents:0};row.opened++;
+      if(valid(s)){row.paid++;row.cents+=s.amount_total}
+     }
+     cursor=batch.has_more?'&starting_after='+batch.data.at(-1).id:'';
+    }while(cursor);
+    if(env.VERCEL_ENV==='preview'&&env.BLOB_READ_WRITE_TOKEN)await activity(stats,sign);
+    return send(200,{stats,ready});
+   }
+   return send(403,{});
+  }catch{return send(502,{error:'service'})}
+ };
+}
+export default createShop(process.env);
