@@ -45,7 +45,7 @@ export function createShop(env,request=fetch){
  const origin=live?'https://yourdesigngpt.es':env.PINGU_URL||(env.VERCEL_URL?'https://'+env.VERCEL_URL:'');
  let catalogue;
  if(env.PINGU_V2_ART_KEY)try{catalogue=unlock(env.PINGU_V2_ART_KEY)}catch{console.error('PinguColor catalogue unavailable')}
- const configured=live?env.PINGU_SALES==='enabled'&&env.PINGU_WEBHOOK_SECRET&&/^(sk|rk)_live_/.test(key)&&catalogue&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM:/^(sk|rk)_test_/.test(key);
+ const configured=live?env.PINGU_SALES==='enabled'&&env.PINGU_TAX_CODE&&env.PINGU_WEBHOOK_SECRET&&/^(sk|rk)_live_/.test(key)&&catalogue&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM:/^(sk|rk)_test_/.test(key);
  const ready=Boolean(configured&&secret.length>=32&&/^https:\/\/[a-z0-9.-]+$/.test(origin));
  const recovery=!!(ready&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM);
  const sign=value=>createHmac('sha256',secret).update(value).digest('hex');
@@ -112,7 +112,7 @@ export function createShop(env,request=fetch){
     if(plan==='upgrade'&&(!purchase||purchase.metadata.plan!=='plus'||!purchase.customer))return send(403,{});
     const nonce=randomBytes(24).toString('hex');
     const base=origin+'/pingucolor/'+(lang==='en'?'?lang=en':'');
-    const session=await stripe('checkout/sessions',{'automatic_tax[enabled]':'true','billing_address_collection':'required','line_items[0][price_data][tax_behavior]':'inclusive','metadata[consent]':'adult-immediate-waiver-v2','payment_method_types[0]':'card',mode:'payment',...(plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
+    const session=await stripe('checkout/sessions',{'automatic_tax[enabled]':'true','billing_address_collection':'required','line_items[0][price_data][tax_behavior]':'inclusive','metadata[consent]':'adult-immediate-waiver-v2','line_items[0][price_data][product_data][tax_code]':env.PINGU_TAX_CODE||'txcd_10000000',mode:'payment',...(plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
       'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
       'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':plans[plan],
       'line_items[0][price_data][product_data][name]':'PinguColor · '+plan,

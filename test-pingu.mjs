@@ -63,7 +63,7 @@ test('private dashboard without payment or storage credentials',async()=>{
 });
 test('live mode needs the catalogue, sales switch and verified Stripe receipt',{skip:!process.env.PINGU_V2_ART_KEY},async()=>{
  const host='https://yourdesigngpt.es';
- const cfg={...env,VERCEL_ENV:'production',PINGU_V2_ART_KEY:process.env.PINGU_V2_ART_KEY,PINGU_STRIPE_LIVE_KEY:'sk_live_fake',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'fake',PINGU_SALES:'enabled',PINGU_WEBHOOK_SECRET:'fake'};
+ const cfg={...env,VERCEL_ENV:'production',PINGU_V2_ART_KEY:process.env.PINGU_V2_ART_KEY,PINGU_STRIPE_LIVE_KEY:'sk_live_fake',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'fake',PINGU_SALES:'enabled',PINGU_TAX_CODE:'txcd_10000000',PINGU_WEBHOOK_SECRET:'fake'};
  for(const k of ['PINGU_V2_ART_KEY','PINGU_SALES','PINGU_STRIPE_LIVE_KEY','RESEND_API_KEY']){
   assert.equal((await run(createShop({...cfg,[k]:''}),order,'',null,host)).code,503);
  }
@@ -98,4 +98,36 @@ test('webhook rejects altered payload, wrong key and expired timestamp',()=>{
 test('upgrade requires a signed Plus purchase and explicit consent',async()=>{
  const shop=createShop(env);
  for(const patch of [{plan:'upgrade'},{immediate:false},{waiver:false}])assert.equal((await run(shop,{...order,...patch})).code,400)
+});
+test('verified Plus upgrades at 400 cents with the original Stripe customer',async()=>{
+ let nonce,upgrading=false;
+ const shop=createShop(env,async(url,opt)=>{
+  if(opt.method==='POST'){
+   nonce=opt.body.get('client_reference_id');
+   if(upgrading){
+    assert.equal(opt.body.get('customer'),'cus_test');
+    assert.equal(opt.body.get('line_items[0][price_data][unit_amount]'),'400');
+    assert.equal(opt.body.get('metadata[plus]'),'cs_test_original');
+   }
+   return Response.json({livemode:false,url:'https://checkout.stripe.com/test'});
+  }
+  return Response.json({...paid,id:'cs_test_original',customer:'cus_test',client_reference_id:nonce});
+ });
+ const init=await run(shop,order);
+ const result=await run(shop,{action:'confirm',session:'cs_test_original'},init.cookie);
+ upgrading=true;
+ assert.equal((await run(shop,{...order,plan:'upgrade'},result.cookie)).code,200);
+ assert.equal((await run(shop,{...order,plan:'premium'},result.cookie)).code,400);
+});
+test('failed or expired Checkout sessions do not issue a cookie',async()=>{
+ for(const patch of [{status:'expired'},{payment_status:'unpaid'},{payment_intent:{status:'requires_payment_method'}}]){
+  let nonce;
+  const shop=createShop(env,async(url,opt)=>{
+   if(opt.method==='POST'){nonce=opt.body.get('client_reference_id');return Response.json({livemode:false,url:'https://checkout.stripe.com/test'})}
+   return Response.json({...paid,...patch,client_reference_id:nonce});
+  });
+  const start=await run(shop,order);
+  const end=await run(shop,{action:'confirm',session:'cs_test_fail'},start.cookie);
+  assert.equal(end.code,403);assert.equal(end.cookie,undefined);
+ }
 });
