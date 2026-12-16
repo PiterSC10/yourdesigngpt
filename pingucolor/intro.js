@@ -52,8 +52,9 @@
   const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),sin=Math.sin,cos=Math.cos;
   const arcs=layer.querySelectorAll('.arc'),stars=layer.querySelectorAll('#sparkles use');
   let frame,start;
+  const watchdog=setTimeout(()=>stop?.(),12500);
   function key(e){if(e.key==='Escape')stop()}
-  stop=()=>{cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null};
+  stop=()=>{clearTimeout(watchdog);cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null};
   document.addEventListener('keydown',key);el('skip').onclick=stop;
   function draw(now){
    start??=now;const t=(now-start)/1000;
@@ -86,5 +87,6 @@
   draw(performance.now());
  }
  document.getElementById('play').onclick=play;
- if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+ if(document.getElementById('pingu-start')&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+ document.getElementById('pingu-start')?.remove();
 })();

@@ -1,0 +1,43 @@
+(async()=>{
+ const panel=document.getElementById('pcStats');
+ const en=new URLSearchParams(location.search).get('lang')==='en';
+ const fmt=new Intl.NumberFormat(en?'en-GB':'es-ES');
+ const key='pingucolor.visit.v1';
+ let session;
+ try{
+   session=sessionStorage.getItem(key);
+   if(!/^[a-f0-9]{32}$/.test(session)){
+     const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+     sessionStorage.setItem(key,id);
+     session=id;
+   }
+ }catch{session=null}
+ const read=async write=>{
+   const r=await fetch('/api/pingucolor-visitas',{cache:'no-store',...(write?{
+     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session})
+   }:{})});
+   if(!r.ok)throw Error('stats');
+   return r.json();
+ };
+ try{
+   const d=await read(session).catch(()=>read(false));
+   const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
+   const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
+   panel.innerHTML='<b>PinguColor · '+(en?'Visits':'Visitas')+'</b><div class="metrics">'+
+     [d.hoy,d.mes,d.total].map((v,i)=>'<div><strong>'+fmt.format(v)+'</strong>'+labels[i]+'</div>').join('')+'</div>';
+   for(const n of [7,30]){
+     const days=Array.from({length:n},(_,i)=>{
+       const date=new Date(Date.parse(d.fecha+'T00:00:00Z')-(n-1-i)*86400000).toISOString().slice(0,10);
+       return [date.slice(5).split('-').reverse().join('/'),counts.get(date)||0];
+     });
+     const max=Math.max(1,...days.map(x=>x[1]));
+     const box=document.createElement('details');
+     box.innerHTML='<summary>'+(en?'Last '+n+' days':'Últimos '+n+' días')+' · '+fmt.format(days.reduce((a,x)=>a+x[1],0))+'</summary>'+
+       '<div class="bars" aria-hidden="true">'+days.map(([day,v])=>'<i title="'+day+' · '+v+'" style="height:'+(v?Math.max(3,100*v/max):0)+'%"></i>').join('')+'</div>'+
+       '<small>'+days[0][0]+' – '+days[n-1][0]+' · Europe/Madrid</small>'+
+       '<div class="data" tabindex="0"><table>'+days.reverse().map(([day,v])=>'<tr><th scope="row">'+day+'</th><td>'+fmt.format(v)+'</td></tr>').join('')+'</table></div>';
+     panel.append(box);
+   }
+   panel.hidden=false;
+ }catch{panel.hidden=true}
+})();
