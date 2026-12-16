@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {operation,view,split,digest} from './api/_finance/core.js';
+const date='2026-12-16',events=[];
+const p={brand:'PinguColor',name:'DEMO Cliente',nif:'DEMO-NIF',address:'DEMO Dirección',email:'client@example.invalid',reference:'DEMO-123'};
+function add(a,b){const e=operation(events,a,b,String(events.length+1),date);events.push(e);return e}
+assert.deepEqual(split(399,21),{base:330,tax:69,total:399,rate:21});
+assert.throws(()=>operation(events,'request',{...p,email:'real@gmail.com',link:'abc'},'x',date));
+assert.throws(()=>operation(events,'request',{...p,nif:'123456789',link:'abc'},'x',date));
+const r=add('request',{...p,link:'abc'});
+assert.throws(()=>add('request',{...p,link:'abc'}));
+const one=add('invoice',{requestId:r.id,total:399,rate:21,concept:'Plus'});
+assert.equal(one.data.number,'DEMO-F-2026-000001');
+assert.throws(()=>add('invoice',{requestId:r.id,total:399,rate:21,concept:'Plus'}));
+const two=add('invoice',{...p,reference:'DEMO-124',total:9900,rate:21,concept:'Diseño'});
+assert.equal(two.data.number,'DEMO-F-2026-000002');
+const rect=add('rectify',{original:one.id,reason:'Devolución'});
+assert.equal(rect.data.number,'DEMO-R-2026-000001');assert.equal(rect.data.total,-399);
+assert.throws(()=>add('rectify',{original:one.id,reason:'Duplicada'}));
+add('void',{original:two.id,reason:'Operación ficticia inexistente'});
+assert.throws(()=>add('void',{original:two.id,reason:'Otra'}));
+const three=add('invoice',{...p,reference:'DEMO-125',total:799,rate:21,concept:'Premium'});
+assert.equal(three.data.number,'DEMO-F-2026-000003');
+const state=view(events);assert.equal(state.invoices.filter(x=>x.status!=='anulada').reduce((s,x)=>s+x.total,0),799);
+assert.equal(state.requests[0].status,'emitida');assert.equal(digest(events[0]).length,64);
+add('expense',{total:121,rate:21,concept:'DEMO Hosting'});assert.equal(view(events).expenses[0].base,100);
+console.log('Finance: 17 comprobaciones correctas');
