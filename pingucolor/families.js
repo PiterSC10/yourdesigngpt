@@ -17,26 +17,56 @@ function comparison(){
  <tbody>${lines}</tbody></table>
  <p>${t('Gratis incluye 7 categorías y un mandala de muestra. De Plus a Premium por 4 € con tu compra recuperada.','Free includes 7 categories and a sample mandala. Restore Plus to upgrade for €4.')}</p></div>`;
 }
-function families(){
+const planRoutes={plus:'plus',premium:'premium',ampliacion:'upgrade',recuperar:'recover'};
+function families(selection){
+ let choice=typeof selection==='string'?selection:'';
+ if(tier===1&&choice==='premium')choice='upgrade';
+ const already=tier===2||tier===1&&choice==='plus';
+ const needsPlus=choice==='upgrade'&&tier===0;
+ const title=choice==='plus'?'Plus · 3,99 €':choice==='premium'?"Premium · 7,99 €":choice==='upgrade'?'Plus → Premium · 4 €':choice==='recover'?t('Recuperar acceso','Restore access'):'';
+
  openPanel(t('Planes y precios','Plans and pricing'),comparison()+
  '<details class="buy-info"><summary>'+t('¿Cómo funciona el pago?','How does payment work?')+'</summary><p>'+
  t('Un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','An adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
  '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
  $('#body .cta').onclick=()=>{modal.close();$('#samples').scrollIntoView()};
+ const note=document.createElement('section');note.className='pc-choice';
+ const label=document.createElement('strong');label.textContent=title||t('Elige tu plan','Choose your plan');
+ const msg=document.createElement('p');
+ msg.textContent=choice==='recover'?t('Usa el correo de la compra. El enlace caduca en 15 minutos.','Use your purchase email. The link expires in 15 minutes.'):
+ already?t('Ya tienes acceso a este plan.','You already have access.'):
+ needsPlus?t('Recupera primero tu compra de Plus para pagar solo la diferencia.','Restore Plus first to pay only the difference.'):
+ choice==='plus'?t('120 dibujos y 36 colores.','120 drawings and 36 colours.'):
+ choice?t('500 fichas, 120 colores y cuadernos de hasta 50 páginas.','500 sheets, 120 colours and books of up to 50 pages.'):
+ t('Compara las opciones en familia.','Compare options as a family.');
+ note.append(label,msg);
+ if(!shop.ready&&choice)msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
+ body.prepend(note);
  if(shop.ready){
   $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
   $('#testpay .row').insertAdjacentHTML('beforebegin','<label><input id=consent type=checkbox> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate delivery and acknowledge losing my withdrawal right once delivery starts.')+' <a href=info.html#terms target=_blank>'+t('Condiciones','Terms')+'</a></label>');const status=$('#testpay p'), check=$('#testpay input');
+  let busy=false;
+  const consent=$('#consent'),pay=$('#testpay');
+  if(choice)note.after(pay);
+  if(already||needsPlus||choice==='recover'){
+   pay.querySelectorAll('h3,label,.row').forEach(el=>el.hidden=true);
+  }
   for(const [plan,price] of tier===1?[['upgrade','4 €']]:[['plus','3,99 €'],['premium','7,99 €']]){
-   if(shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
+   if((choice&&choice!==plan)||shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
    const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan==='plus'?'Plus':'Premium')+' · '+price;btn.disabled=true;
-   const update=()=>btn.disabled=!check.checked||!$('#consent').checked;
+   const update=()=>btn.disabled=busy||!check.checked||!consent.checked;
    check.addEventListener('change',update);$('#consent').addEventListener('change',update);
-   btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked)return;btn.disabled=true;
-    try{location.assign((await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'})).url)}catch{status.textContent=t('Error al iniciar el pago.','Checkout failed.');btn.disabled=false}
+   btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked||busy)return;
+    busy=true;pay.querySelectorAll('.row button').forEach(b=>b.disabled=true);
+    status.textContent=t('Abriendo Stripe…','Opening Stripe…');
+    try{const session=await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'});
+     if(new URL(session.url).origin!=='https://checkout.stripe.com')throw Error();
+     location.assign(session.url)
+    }catch{status.textContent=t('No se pudo abrir Stripe. Vuelve a intentarlo.','Could not open Stripe. Try again.');busy=false;check.dispatchEvent(new Event('change'))}
    };
    $('#testpay .row').append(btn);
   }
-  if(shop.recovery){
+  if(shop.recovery&&(!choice||needsPlus||choice==='recover')){
    $('#testpay').insertAdjacentHTML('beforeend','<form><input type="email" placeholder="Email" required><button>'+t('Recuperar acceso','Restore access')+'</button></form>');
    $('#testpay form').onsubmit=async e=>{e.preventDefault();
     try{await request({action:'recover',adult:true,email:$('#testpay form input').value});status.textContent=t('Si hay compras, recibirás un enlace por correo.','If you have purchases, check your inbox.')}catch{status.textContent='Error'}
@@ -61,11 +91,14 @@ async function request(data){
  if(!r.ok)throw Error();
  return r.json();
 }
+let returnMessage='';
 async function loadAccess(){
  await Promise.all(thumbs.map(a=>a.decode()));
  const hash=location.hash;
  if(/^#(paid|access)=/.test(hash)){
-  await request(hash.startsWith('#paid=')?{action:'confirm',session:hash.slice(6)}:{action:'restore',link:hash.slice(8)});
+  try{const receipt=await request(hash.startsWith('#paid=')?{action:'confirm',session:hash.slice(6)}:{action:'restore',link:hash.slice(8)});
+   returnMessage=receipt.owned?.length?'ok':'failed';
+  }catch{returnMessage='failed'}
   history.replaceState(null,'',location.pathname+location.search);
  }
  shop=await request();
@@ -95,7 +128,7 @@ function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
  const open=allowed(i);
  const rank=Math.min(2,Math.floor((i<300?i%15:(i-300)%50)/(i<300?5:17)));const b=tile(wrap,i,names[i]+' · '+t(['4+ Fácil','6+ Medio','9+ Difícil'],['4+ Easy','6+ Medium','9+ Hard'])[rank],()=>studio(i));
- if(!open){b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
+ if(!open){b.onclick=()=>families(i<180&&i%15<10?'plus':'premium');b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
  const star=document.createElement('button');star.className='fav';star.ariaLabel=t('Favorito','Favourite');
  function paint(){star.ariaPressed=String(saved.has(i));star.textContent=saved.has(i)?'♥':'♡'}
  star.onclick=()=>{if(saved.has(i))saved.delete(i);else saved.add(i);store('saved',[...saved]);paint();favorites()};
@@ -157,6 +190,16 @@ async function start(){
  if(location.hash==='#cancel')$('#notice').textContent=t('Compra cancelada.','Purchase cancelled.');
  $('#inventory').textContent=[t('Gratis','Free'),'Plus','Premium'][tier]+' · '+art.size+' '+t('fichas','sheets');
  $('#comparison').innerHTML=comparison();
+ const nav=document.createElement('nav');nav.className='pc-links';
+ nav.ariaLabel=t('Detalles de los planes','Plan details');
+ const links=tier===2?[]:tier===1?[['ampliacion','Plus → Premium']]:[['plus','Plus'],['premium','Premium'],['ampliacion','Plus → Premium']];
+ if(shop.recovery)links.push(['recuperar',t('Recuperar acceso','Restore access')]);
+ for(const [path,label] of links){
+  const link=document.createElement('a');link.href='#'+path;link.textContent=label;
+  link.onclick=e=>{if(location.hash===link.hash){e.preventDefault();route()}};
+  nav.append(link);
+ }
+ if(links.length)$('#comparison').append(nav);
  $('.banner p').textContent=t('Plus · 20 páginas. Premium · 50 páginas.','Plus · 20 pages. Premium · 50 pages.');
  groups.forEach((name,n)=>{
  const seq=items(n),i=seq[0];
@@ -169,7 +212,19 @@ async function start(){
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
  $('#challenge').onclick=()=>{const w=Math.floor((Date.now()+259200000)/604800000);studio(available()[w%art.size]);$('#heading').textContent=t('Reto · ','Challenge · ')+t(['Usa solo tres colores','Pinta con tonos fríos','Inventa un animal dorado','Pinta al atardecer'],['Use three colours','Try cool colours','Imagine a golden animal','Paint at sunset'])[w%4]};
  $('#book').onclick=$('#make').onclick=book;
- const cat=new URLSearchParams(location.search).get('category');if(cat!==null&&groups[+cat])gallery(+cat);
+ function route(){
+  const key=location.hash.slice(1);
+  if(Object.hasOwn(planRoutes,key))families(planRoutes[key]);
+  else if(key==='cancel'||returnMessage){
+   const ok=returnMessage==='ok'&&tier>0;
+   const message=key==='cancel'?t('Compra cancelada','Purchase cancelled'):ok?t('Acceso confirmado','Access confirmed'):t('No se pudo verificar el acceso','Could not verify access');
+   openPanel(message,'<p>'+(ok?$('#inventory').textContent:key==='cancel'?t('Conservas tu plan actual.','You keep your current plan.'):t('Si ya pagaste, recupera tu acceso por correo antes de volver a comprar.','If you paid, restore access by email before buying again.'))+'</p><button class="cta">'+(ok?t('Ver dibujos','See drawings'):key==='cancel'?t('Volver a los planes','Back to plans'):t('Recuperar acceso','Restore access'))+'</button>');
+   $('#body .cta').onclick=()=>{if(ok){modal.close();$('#dibujos').scrollIntoView()}else families(key==='cancel'?'':'recover')};
+   returnMessage='';
+  }
+ }
+ window.addEventListener('hashchange',route);route();
+ const cat=new URLSearchParams(location.search).get('category');if(!modal.open&&cat!==null&&groups[+cat])gallery(+cat);
 }
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
