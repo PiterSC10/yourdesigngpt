@@ -23,7 +23,8 @@
    const d=await read(session).catch(()=>read(false));
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
-   panel.innerHTML='<b>PinguColor · '+(en?'Visits':'Visitas')+'</b><div class="metrics">'+
+   panel.innerHTML='<div class="welcome"><div class="portrait" aria-hidden="true"></div><div class="bubble">'+
+     (en?'Thanks for visiting!':'¡Gracias por venir!')+'<span>'+(en?'Visits to PinguColor':'Visitas a PinguColor')+'</span></div></div><div class="metrics">'+
      [d.hoy,d.mes,d.total].map((v,i)=>'<div><strong>'+fmt.format(v)+'</strong>'+labels[i]+'</div>').join('')+'</div>';
    for(const n of [7,30]){
      const days=Array.from({length:n},(_,i)=>{
