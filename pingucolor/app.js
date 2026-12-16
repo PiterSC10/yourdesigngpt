@@ -26,15 +26,17 @@ function picture(i,size){
  g.fillStyle='white';g.fillRect(0,0,size,size);
  const img=art.get(i);
  g.imageSmoothingQuality='high';
- if(img)g.drawImage(img,size*.04,size*.04,size*.92,size*.92);
- else g.drawImage(thumbs,i%25*64,Math.floor(i/25)*64,64,64,0,0,size,size);
+ if(img instanceof Path2D){
+  g.translate(size*.04,size*.04);g.scale(size*.92/600,size*.92/600);g.fillStyle='black';g.fill(img,'evenodd');g.resetTransform();
+ }else if(img)g.drawImage(img,size*.04,size*.04,size*.92,size*.92);
+ else g.drawImage(thumbs[Math.floor(i/100)],i%10*168,Math.floor(i%100/10)*168,168,168,0,0,size,size);
  return c;
 }
 function tile(parent,i,label,action,tone){
  const b=document.createElement('button');b.className='tile';
  if(tone)b.style.setProperty('--tone',tone);
  const text=document.createElement('span');text.textContent=label;
- b.append(picture(i,parent.matches(".bookgrid")?128:300),text);b.onclick=()=>action(b);parent.append(b);return b;
+ b.append(picture(i,parent.matches(".bookgrid")?160:440),text);b.onclick=()=>action(b);parent.append(b);return b;
 }
 let library;
 function loadPDF(){
@@ -61,7 +63,7 @@ async function pdf(button,items,title,cover=false,diploma=false){
   items.forEach((item,index)=>{
    if(index||cover)doc.addPage();
    page();caption(typeof item==='number'?names[item]:title,27);
-   const img=typeof item==='number'?picture(item,1200):item;
+   const img=typeof item==='number'?picture(item,1800):item;
    doc.addImage(img.toDataURL('image/jpeg',.98),'JPEG',15,66,180,180);
   });
   doc.save('PinguColor.pdf');
@@ -94,7 +96,7 @@ function studio(i){
   $('#title').placeholder=t('Título para imprimir','Print title');
   $('#title').insertAdjacentHTML('afterend','<select id="deco" aria-label="Decoración"><option value="">—</option><option>★</option><option>♥</option><option>✿</option></select>');
  }
- const size=800,c=picture(i,size);c.id='art';$('#art').replaceWith(c);
+ const size=1100,c=picture(i,size);c.id='art';$('#art').replaceWith(c);
  const g=c.getContext('2d'),snap=()=>g.getImageData(0,0,size,size),base=snap();
  const back=[],forward=[],undo=$('#undo'),redo=$('#redo');
  function sync(){undo.disabled=!back.length;redo.disabled=!forward.length}
@@ -155,7 +157,7 @@ function studio(i){
  }
  c.onpointerdown=e=>{
   if(active!==null||e.button!==0)return;
-  back.push(snap());if(back.length>12)back.shift();forward.length=0;sync();
+  back.push(snap());if(back.length>9)back.shift();forward.length=0;sync();
   last=point(e);if(!mode)return fill(...last);
   active=e.pointerId;c.setPointerCapture(active);stroke(last);
  };

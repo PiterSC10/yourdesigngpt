@@ -54,15 +54,14 @@ let tier=0;
 const saved=new Set(read('saved',[])),limit=()=>[0,20,50][tier],extraColors=()=>[0,24,108][tier];
 const items=n=>Array.from({length:n<20?15:50},(_,j)=>(n<20?n*15:300+(n-20)*50)+j);
 const allowed=i=>art.has(i),available=()=>Array.from(art.keys()).sort((a,b)=>a-b);
-const thumbs=new Image(),art=new Map();
-thumbs.src='v2.webp';
+const thumbs=Array.from({length:5},(_,i)=>{const a=new Image();a.src='preview'+i+'.webp';return a}),art=new Map();
 async function request(data){
  const r=await fetch('/api/pingu',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  if(!r.ok)throw Error();
  return r.json();
 }
 async function loadAccess(){
- await thumbs.decode();
+ await Promise.all(thumbs.map(a=>a.decode()));
  const hash=location.hash;
  if(/^#(paid|access)=/.test(hash)){
   await request(hash.startsWith('#paid=')?{action:'confirm',session:hash.slice(6)}:{action:'restore',link:hash.slice(8)});
@@ -75,9 +74,21 @@ async function loadAccess(){
  await decode(shop.plates);
 }
 async function decode(rows){
- await Promise.all(rows.flatMap((row,n)=>row.map(async(src,j)=>{
- const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();art.set(items(n)[j],img)
- })));
+ const jobs=rows.flatMap((row,n)=>row.map((src,j)=>[items(n)[j],src]));
+ async function next(){
+  while(jobs.length){
+   const [id,src]=jobs.pop();
+   const bytes=Uint8Array.from(atob(src.slice(1)),c=>c.charCodeAt(0));
+   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   const raw=await new Response(stream).text();
+   if(src.startsWith('!'))art.set(id,new Path2D(raw));
+   else{
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw);
+    await img.decode();art.set(id,img)
+   }
+  }
+ }
+ await Promise.all(Array.from({length:6},next));
 }
 function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
@@ -139,7 +150,7 @@ $('#music').onclick=async()=>{
  note();timer=setInterval(note,950);$('#music').ariaPressed='true'
 };
 async function start(){
- await thumbs.decode();
+ await Promise.all(thumbs.map(a=>a.decode()));
  try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
  if(tier)document.querySelector('.hero .cta').textContent=t('Ver mis dibujos','My drawings');
  if(location.hash==='#cancel')$('#notice').textContent=t('Compra cancelada.','Purchase cancelled.');
