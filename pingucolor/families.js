@@ -54,19 +54,19 @@ function families(selection){
  choice?t('500 fichas, 120 colores y cuadernos de hasta 50 páginas.','500 sheets, 120 colours and books of up to 50 pages.'):
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
- if(!shop.ready&&choice)msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
+ if(!shop.ready&&choice&&!(shop.recovery&&choice==="recover"))msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
  body.prepend(note);
- if(shop.ready){
+ if(shop.ready||shop.recovery){
   $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
   $('#testpay .row').insertAdjacentHTML('beforebegin','<label><input id=consent type=checkbox> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate delivery and acknowledge losing my withdrawal right once delivery starts.')+' <a href=info.html#terms target=_blank>'+t('Condiciones','Terms')+'</a></label>');const status=$('#testpay p'), check=$('#testpay input');
   let busy=false;
   const consent=$('#consent'),pay=$('#testpay');
   if(choice)note.after(pay);
-  if(already||needsPlus||choice==='recover'){
+  if(!shop.ready||already||needsPlus||choice==='recover'){
    pay.querySelectorAll('h3,label,.row').forEach(el=>el.hidden=true);
   }
   for(const [plan,price] of tier===1?[['upgrade','4 €']]:[['plus','3,99 €'],['premium','7,99 €']]){
-   if((choice&&choice!==plan)||shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
+   if(!shop.ready||(choice&&choice!==plan)||shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
    const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan==='plus'?'Plus':'Premium')+' · '+price;btn.disabled=true;
    const update=()=>btn.disabled=busy||!check.checked||!consent.checked;
    check.addEventListener('change',update);$('#consent').addEventListener('change',update);
@@ -77,7 +77,7 @@ function families(selection){
    };
    $('#testpay .row').append(btn);
   }
-  if(shop.recovery&&(!choice||needsPlus||choice==='recover')){
+  if(shop.recovery&&(!shop.ready||!choice||needsPlus||choice==='recover')){
    $('#testpay').insertAdjacentHTML('beforeend','<form><input type="email" placeholder="Email" required><button>'+t('Recuperar acceso','Restore access')+'</button></form>');
    $('#testpay form').onsubmit=async e=>{e.preventDefault();
     try{await request({action:'recover',adult:true,email:$('#testpay form input').value});status.textContent=t('Si hay compras, recibirás un enlace por correo.','If you have purchases, check your inbox.')}catch{status.textContent='Error'}

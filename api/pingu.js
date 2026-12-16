@@ -58,17 +58,18 @@ export function createShop(env,request=fetch){
  const origin=live?'https://yourdesigngpt.es':env.PINGU_URL||(env.VERCEL_URL?'https://'+env.VERCEL_URL:'');
  let catalogue;
  if(env.PINGU_V2_ART_KEY)try{catalogue=unlock(env.PINGU_V2_ART_KEY)}catch{console.error('PinguColor catalogue unavailable')}
- const configured=live?env.PINGU_SALES==='enabled'&&env.PINGU_TAX_CODE&&env.PINGU_WEBHOOK_SECRET&&/^(sk|rk)_live_/.test(key)&&catalogue&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM:/^(sk|rk)_test_/.test(key);
- const ready=Boolean(configured&&secret.length>=32&&/^https:\/\/[a-z0-9.-]+$/.test(origin));
- const recovery=!!(ready&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM);
+ const hasKey=live?/^(sk|rk)_live_/.test(key):/^(sk|rk)_test_/.test(key);
+ const access=!!(hasKey&&(!live||catalogue)&&secret.length>=32&&/^https:\/\/[a-z0-9.-]+$/.test(origin));
+ const recovery=!!(access&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM);
+ const ready=!!(access&&(live?env.PINGU_SALES==='enabled'&&env.PINGU_TAX_CODE==='txcd_10000000'&&env.PINGU_WEBHOOK_SECRET&&recovery:env.PINGU_SALES!=='disabled'));
  const sign=value=>createHmac('sha256',secret).update(value).digest('hex');
  const token=(purpose,data,ttl)=>{
   const body=Buffer.from(JSON.stringify({purpose,data,exp:Date.now()+ttl})).toString('base64url');
   return body+'.'+sign(body);
  };
  function verify(purpose,str=''){
-  const [body,sig]=String(str).split('.');
-  if(!ready||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(sign(body))))return;
+  const [body,sig,extra]=String(str).split('.');
+  if(!access||extra!==undefined||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(sign(body))))return;
   const t=JSON.parse(Buffer.from(body,'base64url'));
   if(t.exp>Date.now()&&t.purpose===purpose)return t.data;
  }
@@ -76,6 +77,15 @@ export function createShop(env,request=fetch){
   const r=await request('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers:{Authorization:'Bearer '+key},body:fields?new URLSearchParams(fields):undefined,signal:AbortSignal.timeout(9000)});
   if(!r.ok)throw Error('Stripe unavailable');
   return r.json();
+ }
+ const receipt=id=>stripe('checkout/sessions/'+encodeURIComponent(id)+'?expand[]=payment_intent.latest_charge');
+ async function verifiedPlan(order){
+  if(!valid(order,live))return;
+  const {plan,plus}=order.metadata;
+  if(plan!=='upgrade')return plan;
+  if(!order.customer||!/^cs_(test|live)_[a-zA-Z0-9_]+$/.test(plus))return;
+  const original=await receipt(plus);
+  if(valid(original,live)&&original.metadata.plan==='plus'&&original.customer===order.customer)return 'premium';
  }
  async function purchases(email){
   const customers=await stripe('customers?limit=100&email='+encodeURIComponent(email));
@@ -100,8 +110,9 @@ export function createShop(env,request=fetch){
    const sessionData=verify('access-v2',read('pc_access'));
    let owned=sessionData?.owned||[],purchase;
    if(sessionData?.purchase&&(req.method==='GET'||req.body?.action==='checkout')){
-    purchase=await stripe('checkout/sessions/'+encodeURIComponent(sessionData.purchase)+'?expand[]=payment_intent.latest_charge');
-    if(!valid(purchase,live))owned=[];
+    purchase=await receipt(sessionData.purchase);
+    const current=await verifiedPlan(purchase);
+    owned=current?[current]:[];
    }
    if(req.method==='GET'){
     const level=owned.includes('premium')?2:owned.includes('plus')?1:0;
@@ -118,7 +129,7 @@ export function createShop(env,request=fetch){
     if(!['visit','png','pdf','draw'].includes(event)||(event==='draw'&&(!Number.isInteger(id)||id<0||id>319)))return send(400,{});
     await metric(event,id,sign);return send(200,{enabled:true});
    }
-   if(!ready&&action!=='admin')return send(503,{ready:false});
+   if(action!=='admin'&&(!access||(!ready&&action==='checkout')))return send(503,{ready:false});
    if(action==='logout'){cookie('pc_access','',0);return send(200,{})}
    if(action==='checkout'){
     if(req.body.immediate!==true||req.body.waiver!==true||!['plus','premium','upgrade'].includes(plan)||(plan==='upgrade'&&!owned.includes('plus'))||(plan==='premium'&&owned.includes('plus'))||owned.includes('premium')||owned.includes(plan)||!Object.hasOwn(plans,plan)||typeof plan!=='string'||adult!==true)return send(400,{});
@@ -136,14 +147,16 @@ export function createShop(env,request=fetch){
       'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
       'line_items[0][quantity]':1,success_url:base+'#paid={CHECKOUT_SESSION_ID}',cancel_url:base+'#cancel'});
     if(session.livemode!==live||!session.url?.startsWith('https://checkout.stripe.com/'))throw Error();
-    cookie('pc_order',token('order',nonce,1800000),1800);return send(200,{url:session.url});
+    cookie('pc_order',token('order',nonce,86400000),86400);return send(200,{url:session.url});
    }
    if(action==='confirm'){
     const nonce=verify('order',read('pc_order'));
     if(!nonce||!(live?/^cs_live_[a-zA-Z0-9]+$/:/^cs_test_[a-zA-Z0-9]+$/).test(session))return send(403,{});
-    const s=await stripe('checkout/sessions/'+session+'?expand[]=payment_intent.latest_charge');
-    if(!valid(s,live)||s.client_reference_id!==nonce)return send(403,{});
-    const rights=[...new Set([...owned,s.metadata.plan==='upgrade'?'premium':s.metadata.plan])];login(rights,s.id||session);return send(200,{owned:rights});
+    const s=await receipt(session);
+    if(s.client_reference_id!==nonce)return send(403,{});
+    const plan=await verifiedPlan(s);
+    if(!plan)return send(403,{});
+    const rights=[plan];login(rights,s.id||session);return send(200,{owned:rights});
    }
    if(action==='recover'&&recovery&&adult===true){
     const email=String(req.body.email).trim().toLowerCase();
@@ -159,8 +172,12 @@ export function createShop(env,request=fetch){
    if(action==='restore'){
     const email=verify('recover',link);if(!email)return send(403,{});
     const orders=await purchases(email);
-    const rights=[...new Set(orders.map(s=>s.metadata.plan==='upgrade'?'premium':s.metadata.plan))];
-    login(rights,(orders.find(o=>o.metadata.plan!=='plus')||orders[0])?.id);return send(200,{owned:rights});
+    for(const order of orders.sort((a,b)=>Number(a.metadata.plan==='plus')-Number(b.metadata.plan==='plus'))){
+     const plan=await verifiedPlan(order);
+     if(!['plus','premium'].includes(plan))continue;
+     login([plan],order.id);return send(200,{owned:[plan]});
+    }
+    return send(403,{});
    }
    if(action==='admin'&&env.VERCEL_ENV==='preview'&&env.PINGU_ADMIN_KEY?.length>=32&&sign(String(req.body.key))===sign(env.PINGU_ADMIN_KEY)){
     const stats={};let cursor='';

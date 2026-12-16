@@ -151,3 +151,39 @@ test('live catalogue uses only the three verified one-time prices',async()=>{
   await assert.rejects(cataloguePrice(plan,async()=>({...product,default_price:null})));
  }
 });
+test('paused sales preserve verified purchases and email recovery',async()=>{
+ let link;
+ const previous={...paid,id:'cs_test_previous',customer:'cus_1'};
+ const shop=createShop({...env,PINGU_SALES:'disabled',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'test@example.com'},async(url,opt)=>{
+  if(url.includes('resend')){link=JSON.parse(opt.body).text.split('#access=')[1];return Response.json({})}
+  if(url.includes('cs_test_previous'))return Response.json(previous);
+  return Response.json({data:url.includes('customers?')?[{id:'cus_1'}]:[previous]});
+ });
+ assert.equal((await run(shop,order)).code,503);
+ assert.equal((await run(shop,null)).data.recovery,true);
+ await run(shop,{action:'recover',adult:true,email:'test@example.com'});
+ const restored=await run(shop,{action:'restore',link});
+ assert.deepEqual((await run(shop,null,restored.cookie)).data.owned,['plus']);
+ assert.equal((await run(shop,{action:'restore',link:link+'.extra'})).code,403);
+});
+test('upgrades require a paid and unrefunded Plus receipt for the same customer',async()=>{
+ let nonce,customer='cus_1',refunded=false;
+ const shop=createShop(env,async(url,opt)=>{
+  if(opt.method==='POST'){
+   nonce=opt.body.get('client_reference_id');
+   return Response.json({livemode:false,url:'https://checkout.stripe.com/test'});
+  }
+  if(url.includes('cs_test_upgrade'))return Response.json({...paid,id:'cs_test_upgrade',amount_total:400,metadata:{shop:'pingu-v1',plan:'upgrade',plus:'cs_test_original'},customer:'cus_1',client_reference_id:nonce});
+  return Response.json({...paid,id:'cs_test_original',customer,client_reference_id:nonce,payment_intent:{status:'succeeded',latest_charge:{refunded,amount_refunded:refunded?399:0,disputed:false}}});
+ });
+ const init=await run(shop,order);
+ const plus=await run(shop,{action:'confirm',session:'cs_test_original'},init.cookie);
+ const upgrade=await run(shop,{...order,plan:'upgrade'},plus.cookie);
+ const confirm={action:'confirm',session:'cs_test_upgrade'};
+ const result=await run(shop,confirm,upgrade.cookie);
+ assert.deepEqual(result.data.owned,['premium']);
+ customer='cus_2';
+ assert.equal((await run(shop,confirm,upgrade.cookie)).code,403);
+ customer='cus_1';refunded=true;
+ assert.deepEqual((await run(shop,null,result.cookie)).data.owned,[]);
+});
