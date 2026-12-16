@@ -17,6 +17,20 @@ function comparison(){
  <tbody>${lines}</tbody></table>
  <p>${t('Gratis incluye 7 categorías y un mandala de muestra. De Plus a Premium por 4 € con tu compra recuperada.','Free includes 7 categories and a sample mandala. Restore Plus to upgrade for €4.')}</p></div>`;
 }
+let checkoutPending=false;
+async function redirectToStripe(plan){
+ if(checkoutPending||!shop.ready)throw Error('Checkout unavailable');
+ checkoutPending=true;
+ try{
+  const {url}=await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'});
+  const target=new URL(url);
+  if(target.origin!=='https://checkout.stripe.com'||target.username||target.password)throw Error('Invalid Checkout URL');
+  location.assign(target.href);
+ }catch(error){checkoutPending=false;throw error}
+}
+window.addEventListener('pageshow',e=>{
+ if(e.persisted&&checkoutPending)location.reload();
+});
 const planRoutes={plus:'plus',premium:'premium',ampliacion:'upgrade',recuperar:'recover'};
 function families(selection){
  let choice=typeof selection==='string'?selection:'';
@@ -59,10 +73,7 @@ function families(selection){
    btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked||busy)return;
     busy=true;pay.querySelectorAll('.row button').forEach(b=>b.disabled=true);
     status.textContent=t('Abriendo Stripe…','Opening Stripe…');
-    try{const session=await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'});
-     if(new URL(session.url).origin!=='https://checkout.stripe.com')throw Error();
-     location.assign(session.url)
-    }catch{status.textContent=t('No se pudo abrir Stripe. Vuelve a intentarlo.','Could not open Stripe. Try again.');busy=false;check.dispatchEvent(new Event('change'))}
+    try{await redirectToStripe(plan)}catch{status.textContent=t('No se pudo abrir Stripe. Vuelve a intentarlo.','Could not open Stripe. Try again.');busy=false;check.dispatchEvent(new Event('change'))}
    };
    $('#testpay .row').append(btn);
   }
@@ -188,12 +199,37 @@ async function start(){
  try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
  const heroPlans=$('#startPlans'),paidLive=shop.ready&&shop.live;
  heroPlans.replaceChildren();
+ let approval;
+ if(shop.ready&&tier<2){
+  approval=document.createElement('form');
+  approval.className='pc-adult';
+  approval.innerHTML='<label><input type="checkbox" required> '+t('Soy adulto y autorizo esta compra.','I am an adult and authorise this purchase.')+'</label>'+
+   '<label><input type="checkbox" required> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate access and acknowledge losing my withdrawal right once delivery starts.')+'</label>'+
+   '<a href="info.html#terms" target="_blank" rel="noopener">'+t('Condiciones','Terms')+'</a>';
+  approval.onsubmit=e=>e.preventDefault();
+  heroPlans.before(approval);
+ }
+
  function planLink(key,label){
   const a=document.createElement('a');a.href='#'+key;a.textContent=label;
   a.onclick=e=>{if(location.hash===a.hash){e.preventDefault();route()}};
+  if(approval&&key!=='recuperar'){
+   a.onclick=async e=>{
+    e.preventDefault();
+    if(checkoutPending||!approval.reportValidity())return;
+    const state=$('#shopState');
+    state.textContent=t('Abriendo Stripe…','Opening Stripe…');
+    heroPlans.setAttribute('aria-busy','true');
+    try{await redirectToStripe(planRoutes[key])}
+    catch{
+     state.textContent=t('No se pudo abrir Stripe. Vuelve a intentarlo.','Could not open Stripe. Try again.');
+     heroPlans.removeAttribute('aria-busy');
+    }
+   };
+  }
   heroPlans.append(a);
  }
- const pay=paidLive?t('Comprar ','Buy '):'';
+ const pay=paidLive?t('Pagar con Stripe · ','Pay with Stripe · '):'';
  if(!tier){
   planLink('plus',pay+'Plus · 3,99 €');
   planLink('premium',pay+'Premium · 7,99 €');
