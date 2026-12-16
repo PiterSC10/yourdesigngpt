@@ -72,6 +72,7 @@ test('live mode needs the catalogue, sales switch and verified Stripe receipt',{
   const shop=createShop(cfg,async(url,opt)=>{
    if(opt.method==='POST'){
     nonce=opt.body.get('client_reference_id');
+    assert.equal(opt.body.get('allowed_payment_method_types[0]'),'card');
     assert.equal(opt.body.get('automatic_tax[enabled]'),'true');assert.equal(opt.body.get('line_items[0][price_data][tax_behavior]'),'inclusive');
     assert.equal(+opt.body.get('line_items[0][price_data][unit_amount]'),price);
     return Response.json({livemode:true,url:'https://checkout.stripe.com/fake'});

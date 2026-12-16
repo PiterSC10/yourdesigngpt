@@ -1,5 +1,8 @@
 'use strict';
-const $=s=>document.querySelector(s), en=new URLSearchParams(location.search).get('lang')==='en', t=(es,eng)=>en?eng:es;
+const locales={es:{enabled:true},en:{enabled:true},pt:{enabled:false},fr:{enabled:false},de:{enabled:false},it:{enabled:false}};
+const requestedLanguage=new URLSearchParams(location.search).get('lang');
+const language=locales[requestedLanguage]?.enabled?requestedLanguage:'es';
+const $=s=>document.querySelector(s), en=language==='en', t=(es,eng,translations={})=>translations[language]??(en?eng:es);
 if(en){
  document.documentElement.lang='en';
  document.title='PinguColor · Colour online and print';
@@ -7,7 +10,7 @@ if(en){
  $('h1').innerHTML='Bring <span class="rainbow">colour</span><br>to your world!';
  $('#lang').textContent='EN ▾';$('#lang').ariaLabel='Español';$('#close').ariaLabel='Close';
 }
-$('#lang').onclick=()=>location.href=en?'./':'?lang=en';
+$('#lang').onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',en?'es':'en');location.href=url.href};
 const groups=t(["Animales", "Dinosaurios", "Veh\u00edculos", "Princesas", "Espacio", "Naturaleza", "Fantas\u00eda", "Mundo marino", "Deportes", "Profesiones", "Alimentos", "Robots", "Navidad", "Halloween", "Piratas", "Superh\u00e9roes", "Unicornios", "Dragones", "Mascotas", "Dibujos educativos", "Mandalas", "Kawaii", "Actividades educativas", "Temporadas"],["Animals", "Dinosaurs", "Vehicles", "Princesses", "Space", "Nature", "Fantasy", "Ocean", "Sports", "Jobs", "Food", "Robots", "Christmas", "Halloween", "Pirates", "Superheroes", "Unicorns", "Dragons", "Pets", "School", "Mandalas", "Kawaii", "Learning activities", "Seasons"]),names=[];
 const modal=$('dialog'), body=$('#body');
 function openPanel(heading,html){

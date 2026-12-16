@@ -1,5 +1,5 @@
 (()=>{
- const en=document.documentElement.lang==='en';
+ const en=new URLSearchParams(location.search).get('lang')==='en';
  const colors=['#f34457','#ff8a2c','#ffcc25','#84c73a','#15bbaf','#4576ed','#a03bcc'];
  let stop;
  function play(){

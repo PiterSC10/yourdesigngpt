@@ -1,5 +1,5 @@
 // The proposed catalogue is separate from the current free inventory.
-let shop={};
+let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
  ['Fichas','Sheets',8,120,500],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Purpurina y diplomas','Glitter and awards',false,false,true],['Colecciones completas','Full collections',false,false,true]];
