@@ -81,9 +81,9 @@ async function decode(rows){
    const bytes=Uint8Array.from(atob(src.slice(1)),c=>c.charCodeAt(0));
    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
    const raw=await new Response(stream).text();
-   if(src.startsWith('!'))art.set(id,new Path2D(raw));
+   if(src.startsWith('!'))art.set(id,raw);
    else{
-    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw);
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw.replaceAll('r="undefined"','r="14"').replace('stroke-width="4"','stroke-width="6"'));
     await img.decode();art.set(id,img)
    }
   }

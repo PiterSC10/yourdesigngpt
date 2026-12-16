@@ -21,13 +21,57 @@ $('#help').onclick=()=>openPanel(t('Cómo funciona','How it works'),t('<p>1. Eli
 function canvas(size){
  const c=document.createElement('canvas');c.width=c.height=size;return c;
 }
+// The catalogue uses closed, absolute M/L/C outlines in a 600-unit square.
+// Fit smooth loops at uniform arc intervals, retaining small facial details.
+function inkPath(d){
+ if(/[^MLC0-9., +\n-]/.test(d))return new Path2D(d);
+ const out=new Path2D();
+ for(const part of d.split('M').slice(1)){
+  const a=part.match(/[CL]|-?[\d.]+/g);
+  let x=+a[0],y=+a[1],length=0;
+  const points=[[x,y,0]];
+  function add(u,v){
+   length+=Math.hypot(u-x,v-y);x=u;y=v;points.push([x,y,length]);
+  }
+  for(let k=2,cmd='L';k<a.length;){
+   if(a[k]==='L'||a[k]==='C')cmd=a[k++];
+   if(cmd==='L'){add(+a[k++],+a[k++]);continue}
+   const X=x,Y=y,b=+a[k++],c=+a[k++],e=+a[k++],f=+a[k++],h=+a[k++],j=+a[k++];
+   const steps=Math.ceil((Math.hypot(b-X,c-Y)+Math.hypot(e-b,f-c)+Math.hypot(h-e,j-f))/2);
+   for(let l=1;l<=steps;l++){
+    const t=l/steps,s=1-t;
+    add(s*s*s*X+3*s*s*t*b+3*s*t*t*e+t*t*t*h,s*s*s*Y+3*s*s*t*c+3*s*t*t*f+t*t*t*j);
+   }
+  }
+  if(!Number.isFinite(length)||length>60000)return new Path2D(d);
+  add(points[0][0],points[0][1]);
+  if(length<45){out.addPath(new Path2D('M'+part+' Z'));continue}
+  const n=Math.ceil(length/3.6),loop=[];
+  for(let i=0,k=1;i<n;i++){
+   const dist=i*length/n;
+   while(points[k][2]<=dist)k++;
+   const p=points[k-1],q=points[k],t=(dist-p[2])/(q[2]-p[2]);
+   loop.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+  }
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  out.moveTo(...mid(loop[n-1],loop[0]));
+  loop.forEach((p,i)=>out.quadraticCurveTo(...p,...mid(p,loop[(i+1)%n])));
+  out.closePath();
+ }
+ return out;
+}
+
+const contours=new Map();
 function picture(i,size){
+
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
  const img=art.get(i);
  g.imageSmoothingQuality='high';
- if(img instanceof Path2D){
-  g.translate(size*.04,size*.04);g.scale(size*.92/600,size*.92/600);g.fillStyle='black';g.fill(img,'evenodd');g.resetTransform();
+ if(typeof img==='string'){
+  if(!contours.has(i))contours.set(i,inkPath(img));
+  const path=contours.get(i);
+  g.translate(size*.04,size*.04);g.scale(size*.92/600,size*.92/600);g.fillStyle='black';g.fill(path,'evenodd');g.lineJoin='round';g.lineWidth=1.15;g.stroke(path);g.resetTransform();
  }else if(img)g.drawImage(img,size*.04,size*.04,size*.92,size*.92);
  else g.drawImage(thumbs[Math.floor(i/100)],i%10*168,Math.floor(i%100/10)*168,168,168,0,0,size,size);
  return c;
@@ -96,11 +140,20 @@ function studio(i){
   $('#title').placeholder=t('Título para imprimir','Print title');
   $('#title').insertAdjacentHTML('afterend','<select id="deco" aria-label="Decoración"><option value="">—</option><option>★</option><option>♥</option><option>✿</option></select>');
  }
- const size=1100,c=picture(i,size);c.id='art';$('#art').replaceWith(c);
+ const size=1440,c=picture(i,size),view=canvas(640);
+ view.id='art';$('#art').replaceWith(view);
+ function render(){
+  const target=Math.min(size,Math.max(1,Math.round(view.getBoundingClientRect().width*devicePixelRatio)));
+  if(target!==view.width)view.width=view.height=target;
+  const ctx=view.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(c,0,0,target,target);
+ }
+ const observer=new ResizeObserver(render);observer.observe(view);
+ modal.addEventListener('close',()=>observer.disconnect(),{once:true});
+ render();
  const g=c.getContext('2d'),snap=()=>g.getImageData(0,0,size,size),base=snap();
  const back=[],forward=[],undo=$('#undo'),redo=$('#redo');
  function sync(){undo.disabled=!back.length;redo.disabled=!forward.length}
- function restore(from,to){if(from.length){to.push(snap());g.putImageData(from.pop(),0,0);sync()}}
+ function restore(from,to){if(from.length){to.push(snap());g.putImageData(from.pop(),0,0);render();sync()}}
  undo.onclick=()=>restore(back,forward);redo.onclick=()=>restore(forward,back);sync();
  let mode=0,color,active=null;
  const modes=[...body.querySelectorAll('.modes button')];
@@ -130,13 +183,13 @@ function studio(i){
     if(j>=size)stack.push(j-size);
     if(j<size*(size-1))stack.push(j+size);
   }
-  g.putImageData(img,0,0);
+  g.putImageData(img,0,0);render();
  }
  function point(e){
-  const r=c.getBoundingClientRect(),at=n=>Math.min(size-1,Math.max(0,Math.floor(n*size)));
+  const r=view.getBoundingClientRect(),at=n=>Math.min(size-1,Math.max(0,Math.floor(n*size)));
   return [at((e.clientX-r.left)/r.width),at((e.clientY-r.top)/r.height)];
  }
- let last;
+ let last,frame;
  function stroke(pos){
   g.lineWidth=+$('.controls input[type=range]').value;g.lineCap=mode===3?'square':'round';g.strokeStyle=mode===2?'white':'#'+color;
   g.beginPath();g.moveTo(...last);g.lineTo(pos[0]+.01,pos[1]);g.stroke();
@@ -153,16 +206,16 @@ function studio(i){
    const k=((y+Math.floor(n/area.width))*size+x+n%area.width)*4;
    if(base.data[k]<150)area.data.set(base.data.subarray(k,k+3),4*n);
   }
-  g.putImageData(area,x,y);last=pos;
+  g.putImageData(area,x,y);last=pos;if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()});
  }
- c.onpointerdown=e=>{
+ view.onpointerdown=e=>{
   if(active!==null||e.button!==0)return;
   back.push(snap());if(back.length>9)back.shift();forward.length=0;sync();
   last=point(e);if(!mode)return fill(...last);
-  active=e.pointerId;c.setPointerCapture(active);stroke(last);
+  active=e.pointerId;view.setPointerCapture(active);stroke(last);
  };
- c.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
- c.onlostpointercapture=()=>active=null;
+ view.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
+ view.onlostpointercapture=()=>active=null;
  $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
  $('#pdf').onclick=e=>pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]);
  extras(c,i);$('#award').hidden=tier!==2;$('#award').onclick=e=>pdf(e.target,[],$('#title').value,false,true);
