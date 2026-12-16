@@ -26,6 +26,19 @@ import {metric,activity} from './_pingu/metrics.js';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {pattern} from './_pingu/pattern.js';
 const plans={plus:399,premium:799,upgrade:400,flowers:199,stars:199,hearts:199,gems:199,snow:199};
+// YourDesignGPT web catalogue. Never take a product or price ID from the browser.
+const products={plus:'prod_VorTCPIYn4LWC6',premium:'prod_VorThrahKIact6',upgrade:'prod_VorTdr9C3GonDk'};
+export async function cataloguePrice(plan,stripe){
+ if(!Object.hasOwn(products,plan))throw Error('Unknown plan');
+ const id=products[plan];
+ const product=await stripe('products/'+id+'?expand[]=default_price');
+ const price=product.default_price;
+ if(product.id!==id||!product.active||!product.livemode||product.tax_code!=='txcd_10000000'||
+    !price?.active||!price.livemode||price.product!==id||!/^price_[A-Za-z0-9]+$/.test(price.id)||
+    price.type!=='one_time'||price.currency!=='eur'||price.tax_behavior!=='inclusive'||
+    price.unit_amount!==plans[plan])throw Error('Invalid PinguColor price');
+ return price.id;
+}
 const packs=Object.keys(plans).slice(3);
 const emailOf=s=>s.customer_details?.email?.trim().toLowerCase();
 export function valid(s,live=false){
@@ -112,10 +125,15 @@ export function createShop(env,request=fetch){
     if(plan==='upgrade'&&(!purchase||purchase.metadata.plan!=='plus'||!purchase.customer))return send(403,{});
     const nonce=randomBytes(24).toString('hex');
     const base=origin+'/pingucolor/'+(lang==='en'?'?lang=en':'');
-    const session=await stripe('checkout/sessions',{'allowed_payment_method_types[0]':'card','automatic_tax[enabled]':'true','billing_address_collection':'required','line_items[0][price_data][tax_behavior]':'inclusive','metadata[consent]':'adult-immediate-waiver-v2','line_items[0][price_data][product_data][tax_code]':env.PINGU_TAX_CODE||'txcd_10000000',mode:'payment',...(plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
-      'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
+    const item=live?{'line_items[0][price]':await cataloguePrice(plan,stripe)}:{
+      'line_items[0][price_data][tax_behavior]':'inclusive',
+      'line_items[0][price_data][product_data][tax_code]':env.PINGU_TAX_CODE||'txcd_10000000',
       'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':plans[plan],
-      'line_items[0][price_data][product_data][name]':'PinguColor · '+plan,
+      'line_items[0][price_data][product_data][name]':'PinguColor · '+plan};
+    const session=await stripe('checkout/sessions',{...item,'allowed_payment_method_types[0]':'card',
+      'automatic_tax[enabled]':'true','billing_address_collection':'required','metadata[consent]':'adult-immediate-waiver-v2',
+      mode:'payment',...(plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
+      'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
       'line_items[0][quantity]':1,success_url:base+'#paid={CHECKOUT_SESSION_ID}',cancel_url:base+'#cancel'});
     if(session.livemode!==live||!session.url?.startsWith('https://checkout.stripe.com/'))throw Error();
     cookie('pc_order',token('order',nonce,1800000),1800);return send(200,{url:session.url});

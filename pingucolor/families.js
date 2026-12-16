@@ -10,8 +10,8 @@ function feature(value){
 function comparison(){
  const lines=rows.map(([es,eng,...values])=>'<tr><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
- <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Próxima versión · Precios previstos de pago único, sin suscripción. Plus y Premium todavía no están a la venta.','Upcoming release · Planned one-time prices, no subscription. Plus and Premium are not yet on sale.')}</p>
- <table class="plan-grid" aria-label="${t('Comparativa prevista','Planned features')}">
+ <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Pago único, sin suscripción. Las compras aún no están disponibles. Puedes probar 8 fichas gratis.','One-time payment, no subscription. Purchases are not available yet. Try 8 sheets for free.')}</p>
+ <table class="plan-grid" aria-label="${t('Comparar planes','Compare plans')}">
  <thead><tr><th scope="col">${t('Plan','Plan')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
  <tbody>${lines}</tbody></table>
@@ -19,8 +19,8 @@ function comparison(){
 }
 function families(){
  openPanel(t('Planes y precios','Plans and pricing'),comparison()+
- '<details class="buy-info"><summary>'+t('¿Cómo funcionará el pago?','How will payment work?')+'</summary><p>'+
- t('Cuando esté disponible, un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','When available, an adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
+ '<details class="buy-info"><summary>'+t('¿Cómo funciona el pago?','How does payment work?')+'</summary><p>'+
+ t('Un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','An adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
  '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
  $('#body .cta').onclick=()=>{modal.close();$('#samples').scrollIntoView()};
  if(shop.ready){
@@ -28,8 +28,9 @@ function families(){
   $('#testpay .row').insertAdjacentHTML('beforebegin','<label><input id=consent type=checkbox> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate delivery and acknowledge losing my withdrawal right once delivery starts.')+' <a href=info.html#terms target=_blank>'+t('Condiciones','Terms')+'</a></label>');const status=$('#testpay p'), check=$('#testpay input');
   for(const [plan,price] of tier===1?[['upgrade','4 €']]:[['plus','3,99 €'],['premium','7,99 €']]){
    if(shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
-   const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan)+' · '+price;btn.disabled=true;
-   check.addEventListener('change',()=>btn.disabled=!check.checked);
+   const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan==='plus'?'Plus':'Premium')+' · '+price;btn.disabled=true;
+   const update=()=>btn.disabled=!check.checked||!$('#consent').checked;
+   check.addEventListener('change',update);$('#consent').addEventListener('change',update);
    btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked)return;btn.disabled=true;
     try{location.assign((await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'})).url)}catch{status.textContent=t('Error al iniciar el pago.','Checkout failed.');btn.disabled=false}
    };

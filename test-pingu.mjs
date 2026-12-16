@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allows,valid,createShop} from './api/pingu.js';
+import {cataloguePrice,allows,valid,createShop} from './api/pingu.js';
 import {pattern} from './api/_pingu/pattern.js';
 const origin='https://test.example';
 const env={PINGU_URL:origin,PINGU_STRIPE_TEST_KEY:'sk_test_fake',PINGU_SESSION_SECRET:'1'.repeat(40),VERCEL_ENV:'preview'};
@@ -70,11 +70,12 @@ test('live mode needs the catalogue, sales switch and verified Stripe receipt',{
  for(const [plan,price,count] of [['plus',399,120],['premium',799,500]]){
   let nonce;
   const shop=createShop(cfg,async(url,opt)=>{
+   if(url.includes('/products/'))return Response.json(mockProduct(plan));
    if(opt.method==='POST'){
     nonce=opt.body.get('client_reference_id');
     assert.equal(opt.body.get('allowed_payment_method_types[0]'),'card');
-    assert.equal(opt.body.get('automatic_tax[enabled]'),'true');assert.equal(opt.body.get('line_items[0][price_data][tax_behavior]'),'inclusive');
-    assert.equal(+opt.body.get('line_items[0][price_data][unit_amount]'),price);
+    assert.equal(opt.body.get('automatic_tax[enabled]'),'true');
+    assert.equal(opt.body.get('line_items[0][price]'),'price_'+plan);
     return Response.json({livemode:true,url:'https://checkout.stripe.com/fake'});
    }
    return Response.json({...paid,metadata:{...paid.metadata,plan},amount_total:price,client_reference_id:nonce,livemode:true});
@@ -130,5 +131,23 @@ test('failed or expired Checkout sessions do not issue a cookie',async()=>{
   const start=await run(shop,order);
   const end=await run(shop,{action:'confirm',session:'cs_test_fail'},start.cookie);
   assert.equal(end.code,403);assert.equal(end.cookie,undefined);
+ }
+});
+
+function mockProduct(plan){
+ const [id,unit_amount]={plus:['prod_VorTCPIYn4LWC6',399],premium:['prod_VorThrahKIact6',799],upgrade:['prod_VorTdr9C3GonDk',400]}[plan];
+ return {id,active:true,livemode:true,tax_code:'txcd_10000000',default_price:{
+  id:'price_'+plan,active:true,livemode:true,type:'one_time',product:id,currency:'eur',tax_behavior:'inclusive',unit_amount}};
+}
+test('live catalogue uses only the three verified one-time prices',async()=>{
+ for(const plan of ['plus','premium','upgrade']){
+  const product=mockProduct(plan);
+  assert.equal(await cataloguePrice(plan,async path=>{
+   assert.equal(path,'products/'+product.id+'?expand[]=default_price');return product;
+  }),'price_'+plan);
+  for(const patch of [{type:'recurring'},{unit_amount:1},{currency:'usd'},{active:false},{livemode:false},{product:'other'},{tax_behavior:'exclusive'}]){
+   await assert.rejects(cataloguePrice(plan,async()=>({...product,default_price:{...product.default_price,...patch}})));
+  }
+  await assert.rejects(cataloguePrice(plan,async()=>({...product,default_price:null})));
  }
 });
