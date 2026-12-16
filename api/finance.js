@@ -1,7 +1,7 @@
 import {createHmac,randomBytes,randomUUID,timingSafeEqual,createCipheriv,createDecipheriv} from 'node:crypto';
 import {put,list} from '@vercel/blob';
 import {view,operation,digest} from './_finance/core.js';
-const SITE='https://yourdesigngpt.es', ADMIN='iampetersc@gmail.com';
+const SITE='https://yourdesigngpt.es', ADMIN='pedrosorianocalderon@gmail.com';
 const secret=process.env.YDG_FINANCE_SECRET||'';
 const ready=()=>/^[a-f0-9]{64}$/.test(secret)&&!!process.env.BLOB_READ_WRITE_TOKEN&&!!process.env.RESEND_API_KEY&&!!process.env.YDG_BUDGET_FROM;
 const mac=s=>createHmac('sha256',Buffer.from(secret,'hex')).update(s).digest('hex');
@@ -30,10 +30,10 @@ async function append(action,p){
  throw Error('Registro ocupado. Inténtalo otra vez.');
 }
 const cookie=(res,value,age)=>res.setHeader('Set-Cookie','ydg_finance='+value+'; Path=/api/finance; Max-Age='+age+'; Secure; HttpOnly; SameSite=Strict');
-const session=req=>verify(req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith('ydg_finance='))?.slice(12),'admin');
+const session=req=>verify(req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith('ydg_finance='))?.slice(12),'admin-v2');
 async function mailLink(){
- const bucket=Math.floor(Date.now()/600000),token=issue('login',{nonce:mac('login-'+bucket)},600000);
- const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'finance-login-'+bucket},body:JSON.stringify({from:process.env.YDG_BUDGET_FROM,to:[ADMIN],subject:'Acceso privado · YourDesignGPT Finance',text:'Solicitado un acceso privado de prueba. Caduca en 10 minutos y solo se usa una vez. '+SITE+'/admin/facturacion/#login='+token}),signal:AbortSignal.timeout(7000)});
+ const bucket=Math.floor(Date.now()/600000),token=issue('login-v2',{nonce:mac('login-v2-'+bucket)},600000);
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'finance-login-v2-'+bucket},body:JSON.stringify({from:process.env.YDG_BUDGET_FROM,to:[ADMIN],subject:'Acceso privado · YourDesignGPT Finance',text:'Solicitado un acceso privado de prueba. Caduca en 10 minutos y solo se usa una vez. '+SITE+'/admin/facturacion/#login='+token}),signal:AbortSignal.timeout(7000)});
  if(!r.ok&&r.status!==409)throw Error('No se pudo enviar el acceso');
 }
 export default async function handler(req,res){
@@ -46,9 +46,9 @@ export default async function handler(req,res){
  try{
   if(p.action==='login'){await mailLink();return send(200,{ok:true})}
   if(p.action==='authenticate'){
-   const t=verify(p.token,'login');if(!t)return send(401,{error:'Enlace caducado o no válido'});
+   const t=verify(p.token,'login-v2');if(!t)return send(401,{error:'Enlace caducado o no válido'});
    try{await put(prefix()+'login-used-'+t.nonce,'used',{access:'public',addRandomSuffix:false,allowOverwrite:false})}catch{return send(401,{error:'Enlace utilizado o no disponible'})}
-   cookie(res,issue('admin',{nonce:randomUUID()},3600000),3600);return send(200,{ok:true});
+   cookie(res,issue('admin-v2',{nonce:randomUUID()},3600000),3600);return send(200,{ok:true});
   }
   if(p.action==='request'){
    const t=verify(p.token,'request');if(!t||t.reference!==p.reference||t.brand!==p.brand)return send(403,{error:'Enlace de solicitud no válido'});
