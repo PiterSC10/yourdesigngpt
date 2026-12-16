@@ -9,3 +9,6 @@ body:has(#story){overflow:hidden}
 #preview[hidden]{display:none}
 footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px auto}
 footer a{color:inherit}
+.launch{text-align:center;background:linear-gradient(116deg,#432086,#763dc6 60%,#a32a85);padding:30px 14px;border-radius:32px;color:#fff;margin:12px auto 28px}.launch h2{color:white;font-size:clamp(24px,4vw,48px);margin:12px}.launch small{font-weight:bold;letter-spacing:1.6px;color:#ffdf80}.launch .cta{display:inline-block;background:#ffdd65;color:#392060;text-decoration:none}.plan-grid tr>:last-child{background:#ffefb8;color:#452462}#music[aria-pressed=true]{background:#baf3df}.colors{max-height:180px;overflow:auto;padding:6px}.controls{min-width:0}.relax{background:#dcf4ea}.relax::backdrop{background:#132d30ed}#testpay label{display:block;margin:14px auto}.grid>*{min-width:0}.tile span{overflow-wrap:anywhere}#pages button{overflow-wrap:anywhere}footer nav{display:flex!important;flex-wrap:wrap}
+
+#samples{scroll-margin:130px}#free .tile canvas{max-width:145px}#free .tile span{font-size:16px}

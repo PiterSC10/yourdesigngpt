@@ -1,20 +1,8 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};
 const rows=[
- ['Dibujos infantiles','Drawings',48,144,300],
- ['Categorías','Categories',12,12,12],
- ['Por categoría','Per category',4,12,25],
- ['Colores','Colours',12,36,60],
- ['Páginas por cuaderno','Pages per book',10,20,50],
- ['Pintar online','Colour online',true,true,true],
- ['Guardar e imprimir','Save and print',true,true,true],
- ['Diplomas','Certificates',true,true,true],
- ['Favoritos','Favourites',true,true,true],
- ['Pinceles especiales','Special brushes',false,true,true],
- ['Título personalizado','Custom title',false,true,true],
- ['Purpurina','Glitter',false,false,true],
- ['Descargar colecciones completas','Download full collections',false,false,true]
-];
+ ['Fichas','Sheets',8,120,500],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Purpurina y diplomas','Glitter and awards',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
@@ -24,26 +12,26 @@ function comparison(){
  return `<div class="plan-summary">
  <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Próxima versión · Precios previstos de pago único, sin suscripción. Plus y Premium todavía no están a la venta.','Upcoming release · Planned one-time prices, no subscription. Plus and Premium are not yet on sale.')}</p>
  <table class="plan-grid" aria-label="${t('Comparativa prevista','Planned features')}">
- <thead><tr><th scope="col">${t('Plan previsto','Planned tier')}</th>
+ <thead><tr><th scope="col">${t('Plan','Plan')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
  <tbody>${lines}</tbody></table>
- <p>${t('Cada plan incluye el anterior. Por ejemplo, en Animales pasarás de 4 dibujos gratis a 12 con Plus o 25 con Premium.','Each plan includes the previous one. For example, Animals will have 4 drawings for free, 12 with Plus or 25 with Premium.')}</p></div>`;
+ <p>${t('Gratis incluye 7 categorías y un mandala de muestra. De Plus a Premium por 4 € con tu compra recuperada.','Free includes 7 categories and a sample mandala. Restore Plus to upgrade for €4.')}</p></div>`;
 }
 function families(){
  openPanel(t('Planes y precios','Plans and pricing'),comparison()+
  '<details class="buy-info"><summary>'+t('¿Cómo funcionará el pago?','How will payment work?')+'</summary><p>'+
  t('Cuando esté disponible, un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','When available, an adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
  '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
- $('#body .cta').onclick=()=>{modal.close();$('#dibujos').scrollIntoView()};
+ $('#body .cta').onclick=()=>{modal.close();$('#samples').scrollIntoView()};
  if(shop.ready){
   $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
-  const status=$('#testpay p'), check=$('#testpay input');
-  for(const [plan,price] of [['plus','3,99 €'],['premium','7,99 €']]){
+  $('#testpay .row').insertAdjacentHTML('beforebegin','<label><input id=consent type=checkbox> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate delivery and acknowledge losing my withdrawal right once delivery starts.')+' <a href=info.html#terms target=_blank>'+t('Condiciones','Terms')+'</a></label>');const status=$('#testpay p'), check=$('#testpay input');
+  for(const [plan,price] of tier===1?[['upgrade','4 €']]:[['plus','3,99 €'],['premium','7,99 €']]){
    if(shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
-   const btn=document.createElement('button');btn.className='outline';btn.textContent=plan+' · '+price;btn.disabled=true;
+   const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan)+' · '+price;btn.disabled=true;
    check.addEventListener('change',()=>btn.disabled=!check.checked);
-   btn.onclick=async()=>{if(!check.checked)return;btn.disabled=true;
-    try{location.assign((await request({action:'checkout',adult:true,plan,lang:en?'en':'es'})).url)}catch{status.textContent=t('Error al iniciar el pago.','Checkout failed.');btn.disabled=false}
+   btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked)return;btn.disabled=true;
+    try{location.assign((await request({action:'checkout',immediate:true,waiver:true,adult:true,plan,lang:en?'en':'es'})).url)}catch{status.textContent=t('Error al iniciar el pago.','Checkout failed.');btn.disabled=false}
    };
    $('#testpay .row').append(btn);
   }
@@ -59,18 +47,15 @@ function families(){
 $('#comparison').innerHTML=comparison();
 $('#families').onclick=$('#parents').onclick=families;
 
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('pc-vip-'+k)??JSON.stringify(f))}catch{return f}};
-function store(k,v){try{localStorage.setItem('pc-vip-'+k,JSON.stringify(v))}catch{}}
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('pc2-'+k)??JSON.stringify(f))}catch{return f}};
+function store(k,v){try{localStorage.setItem('pc2-'+k,JSON.stringify(v))}catch{}}
 let tier=0;
 
-const saved=new Set(read('saved',[])), count=()=>[4,12,25][tier],limit=()=>[10,20,50][tier],extraColors=()=>24*tier;
-const items=n=>Array.from({length:25},(_,k)=>k<4?n*4+k:ids.length+n*21+k-4);
-const allowed=i=>i<ids.length||(i-ids.length)%21<count()-4;
-const available=()=>Array.from({length:12},(_,n)=>items(n).slice(0,count())).flat();
-
+const saved=new Set(read('saved',[])),limit=()=>[0,20,50][tier],extraColors=()=>[0,24,108][tier];
+const items=n=>Array.from({length:n<20?15:50},(_,j)=>(n<20?n*15:300+(n-20)*50)+j);
+const allowed=i=>art.has(i),available=()=>Array.from(art.keys()).sort((a,b)=>a-b);
 const thumbs=new Image(),art=new Map();
-thumbs.src='thumbs.webp';
-
+thumbs.src='v2.webp';
 async function request(data){
  const r=await fetch('/api/pingu',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  if(!r.ok)throw Error();
@@ -84,29 +69,21 @@ async function loadAccess(){
   history.replaceState(null,'',location.pathname+location.search);
  }
  shop=await request();
- const level=shop.preview?read('plan',2):shop.owned.includes('premium')?2:shop.owned.includes('plus')?1:0;
- if((level||shop.preview)&&shop.plates){
-  await Promise.all(shop.plates.flatMap((row,n)=>row.map(async(src,j)=>{
-   const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();art.set(n*21+j,img);
-  })));
- }
- tier=shop.plates&&[0,1,2].includes(level)?level:0;
- $('#preview').hidden=!shop.preview;
- $('#comparison').innerHTML=comparison();
+
+ tier=shop.owned.includes('premium')?2:shop.owned.includes('plus')?1:0;
+ if(!shop.plates||shop.plates.flat().length!==[8,120,500][tier])throw Error();
+ await decode(shop.plates);
 }
-const access=loadAccess().catch(()=>{$('#inventory').after(document.createTextNode(t('No se pudo verificar el acceso. Recarga para reintentar.','Unable to check access. Reload to retry.')))}).then(refresh);
-for(let n=0;n<12;n++)items(n).slice(4).forEach((i,j)=>names[i]=groups[n]+' · '+(j+5));
-function scene(g,i,size){
- const k=i-ids.length,img=art.get(k);
- g.imageSmoothingQuality='high';
- if(img&&allowed(i))g.drawImage(img,size*.045,size*.045,size*.91,size*.91);
- else g.drawImage(thumbs,k%21*64,Math.floor(k/21)*64,64,64,0,0,size,size);
+async function decode(rows){
+ await Promise.all(rows.flatMap((row,n)=>row.map(async(src,j)=>{
+ const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();art.set(items(n)[j],img)
+ })));
 }
 function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
  const open=allowed(i);
- const b=tile(wrap,i,names[i],()=>studio(i));
- if(!open){b.classList.add('locked');b.lastChild.textContent='🔒 '+((i-ids.length)%21<8?'Plus':'Premium');return}
+ const rank=Math.min(2,Math.floor((i<300?i%15:(i-300)%50)/(i<300?5:17)));const b=tile(wrap,i,names[i]+' · '+t(['4+ Fácil','6+ Medio','9+ Difícil'],['4+ Easy','6+ Medium','9+ Hard'])[rank],()=>studio(i));
+ if(!open){b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
  const star=document.createElement('button');star.className='fav';star.ariaLabel=t('Favorito','Favourite');
  function paint(){star.ariaPressed=String(saved.has(i));star.textContent=saved.has(i)?'♥':'♡'}
  star.onclick=()=>{if(saved.has(i))saved.delete(i);else saved.add(i);store('saved',[...saved]);paint();favorites()};
@@ -120,20 +97,67 @@ function favorites(){
 function showChildren(n){
  const parent=$('#pages');
  if(tier===2){
-  const download=document.createElement('button');download.className='outline';download.textContent='↓ PDF · 25';
-  download.onclick=()=>pdf(download,items(n),groups[n],true);parent.append(download);
+  const download=document.createElement('button');download.className='outline';download.textContent='↓ PDF · ';
+  download.textContent+=items(n).length;download.onclick=()=>pdf(download,items(n),groups[n],true);parent.append(download);
  }
  items(n).forEach(i=>card(parent,i));
 }
-function refresh(){
- const plan=[t('Gratis','Free'),'Plus','Premium'][tier];
- document.querySelectorAll('[data-tier]').forEach(b=>b.ariaPressed=String(Number(b.dataset.tier)===tier));
- $('#inventory').textContent=plan+' · '+available().length+' '+t('láminas','sheets');
- $('.banner p').textContent=t('Hasta '+limit()+' páginas por cuaderno.','Up to '+limit()+' pages per book.');
- favorites();
-}
-document.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{
- if(!shop.preview)return;
- tier=Number(b.dataset.tier);store('plan',tier);refresh();
- if(!$('#gallery').hidden)gallery(groups.indexOf($('#gallery h2').textContent));
+const special=Array.from({length:84},(_,i)=>{
+ const c=canvas(1).getContext('2d');c.fillStyle='hsl('+i*137.5+' '+(i<28?'100% 52%':i<56?'86% 82%':'27% 56%')+')';return c.fillStyle.slice(1)
 });
+function gallery(n){
+ $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];
+ const pages=$('#pages');pages.replaceChildren();
+ const share=document.createElement('button');share.className='outline';share.textContent=t('Compartir colección','Share collection');
+ share.onclick=async()=>{const url=location.origin+location.pathname+'?category='+n+(en?'&lang=en':'');try{if(navigator.share)await navigator.share({title:groups[n],url});else{await navigator.clipboard.writeText(url);share.textContent=t('Enlace copiado','Link copied')}}catch{share.textContent=url}};
+ pages.append(share);showChildren(n);$('#gallery').scrollIntoView()
+}
+function extras(c,i){
+ const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
+ add(t('Guardar en este dispositivo','Save on device'),e=>{
+ try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
+ add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
+ const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'Pinti',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click()});
+ add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({files})}catch{}}else $('#png').click()}));
+ if(i>=300&&i<350)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
+ if(tier===2){$('.colors').insertAdjacentHTML('beforebegin','<small>'+t('Básicos · Neón · Pastel · Metalizados','Basic · Neon · Pastel · Metallic')+'</small>');$('.colors').querySelectorAll('button').forEach((b,j)=>{if(j>=92)b.style.backgroundImage='linear-gradient(130deg,#0005,transparent,#fff9,transparent,#0005)'})}
+}
+modal.addEventListener('close',()=>modal.classList.remove('relax'));
+$('#museum').onclick=()=>{
+ openPanel(t('Mis obras · visibles en este navegador','My art · visible in this browser'),'<div id="works" class="grid"></div>');
+ for(const i of available()){
+ const src=localStorage.getItem('pc2-work-'+i);if(!src)continue;
+ const wrap=document.createElement('div'),a=document.createElement('a'),img=new Image(),del=document.createElement('button');img.src=src;img.style.width='100%';a.href=src;a.download='PinguColor.webp';a.append(img);del.textContent=t('Eliminar','Delete');del.onclick=()=>{if(confirm(t('¿Borrar la obra?','Delete artwork?'))){localStorage.removeItem('pc2-work-'+i);wrap.remove()}};wrap.append(a,del);$('#works').append(wrap)
+ }
+ if(!$('#works').children.length)$('#works').textContent=t('Guarda tu primera obra desde el estudio.','Save your first picture in the studio.')
+};
+let music,timer;
+$('#music').onclick=async()=>{
+ if(timer){clearInterval(timer);timer=null;await music.close();$('#music').ariaPressed='false';return}
+ music=new AudioContext();await music.resume();let j=0;
+ function note(){const o=music.createOscillator(),v=music.createGain(),now=music.currentTime;o.frequency.value=[261.63,392,329.63,493.88,440,329.63,293.66,392][j++%8];v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(.047,now+.22);v.gain.exponentialRampToValueAtTime(.0001,now+3);o.connect(v).connect(music.destination);o.start();o.stop(now+3)}
+ note();timer=setInterval(note,950);$('#music').ariaPressed='true'
+};
+async function start(){
+ await thumbs.decode();
+ try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
+ if(tier)document.querySelector('.hero .cta').textContent=t('Ver mis dibujos','My drawings');
+ if(location.hash==='#cancel')$('#notice').textContent=t('Compra cancelada.','Purchase cancelled.');
+ $('#inventory').textContent=[t('Gratis','Free'),'Plus','Premium'][tier]+' · '+art.size+' '+t('fichas','sheets');
+ $('#comparison').innerHTML=comparison();
+ $('.banner p').textContent=t('Plus · 20 páginas. Premium · 50 páginas.','Plus · 20 pages. Premium · 50 pages.');
+ groups.forEach((name,n)=>{
+ const seq=items(n),i=seq[0];
+ seq.forEach((id,j)=>names[id]=(n===22?[t('Laberinto','Maze'),t('Laberinto','Maze'),t('Calcula','Calculate'),t('Cuenta','Count'),t('Completa','Complete')][Math.floor(j/10)]:name)+' · '+(j+1));
+ tile($('#groups'),i,(allowed(i)?'':'🔒 ')+name+' · '+seq.filter(allowed).length+'/'+seq.length,()=>gallery(n),['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599'][n%6])
+ });
+ const first=available().filter(i=>i%15===0).slice(0,8);
+ first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
+ favorites();
+ $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
+ $('#challenge').onclick=()=>{const w=Math.floor((Date.now()+259200000)/604800000);studio(available()[w%art.size]);$('#heading').textContent=t('Reto · ','Challenge · ')+t(['Usa solo tres colores','Pinta con tonos fríos','Inventa un animal dorado','Pinta al atardecer'],['Use three colours','Try cool colours','Imagine a golden animal','Paint at sunset'])[w%4]};
+ $('#book').onclick=$('#make').onclick=book;
+ const cat=new URLSearchParams(location.search).get('category');if(cat!==null&&groups[+cat])gallery(+cat);
+}
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

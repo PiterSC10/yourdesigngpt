@@ -20,7 +20,7 @@ async function run(shop,body,cookie='',id,host=origin){
  await shop({method:body?'POST':'GET',headers:{origin:host,cookie,'content-type':'application/json'},body,query:{id}},res);
  return res;
 }
-const order={action:'checkout',plan:'plus',adult:true};
+const order={immediate:true,waiver:true,action:'checkout',plan:'plus',adult:true};
 test('no live keys, no production, no unauthorised purchases',async()=>{
  for(const patch of [{VERCEL_ENV:'production'},{PINGU_STRIPE_TEST_KEY:'sk_live_fake'},{PINGU_STRIPE_TEST_KEY:''}])assert.equal((await run(createShop({...env,...patch}),order,'',null,patch.VERCEL_ENV==='production'?'https://yourdesigngpt.es':origin)).code,503);
  const shop=createShop(env);
@@ -44,9 +44,7 @@ test('mock Stripe checkout binds browser, price and verified rights',async()=>{
  assert.equal((await run(shop,confirm)).code,403);
  const result=await run(shop,confirm,init.cookie);
  assert.equal(result.code,200);
- assert.equal((await run(shop,null,result.cookie,70)).code,200);
- assert.equal((await run(shop,null,result.cookie,110)).code,403);
- assert.equal((await run(shop,null,result.cookie+'x',70)).code,403);
+ assert.deepEqual((await run(shop,null,result.cookie+"x")).data.owned,[]);
 });
 test('simulated mail recovery',async()=>{
  let link;
@@ -63,26 +61,41 @@ test('private dashboard without payment or storage credentials',async()=>{
  assert.equal((await run(shop,{action:'admin',key:'wrong'})).code,403);
  assert.deepEqual((await run(shop,{action:'admin',key})).data,{stats:{},ready:false});
 });
-test('live mode needs the catalogue, sales switch and verified Stripe receipt',{skip:!process.env.PINGU_ART_KEY},async()=>{
+test('live mode needs the catalogue, sales switch and verified Stripe receipt',{skip:!process.env.PINGU_V2_ART_KEY},async()=>{
  const host='https://yourdesigngpt.es';
- const cfg={...env,VERCEL_ENV:'production',PINGU_ART_KEY:process.env.PINGU_ART_KEY,PINGU_STRIPE_LIVE_KEY:'sk_live_fake',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'fake',PINGU_SALES:'enabled'};
- for(const k of ['PINGU_ART_KEY','PINGU_SALES','PINGU_STRIPE_LIVE_KEY','RESEND_API_KEY']){
+ const cfg={...env,VERCEL_ENV:'production',PINGU_V2_ART_KEY:process.env.PINGU_V2_ART_KEY,PINGU_STRIPE_LIVE_KEY:'sk_live_fake',RESEND_API_KEY:'fake',YDG_BUDGET_FROM:'fake',PINGU_SALES:'enabled',PINGU_WEBHOOK_SECRET:'fake'};
+ for(const k of ['PINGU_V2_ART_KEY','PINGU_SALES','PINGU_STRIPE_LIVE_KEY','RESEND_API_KEY']){
   assert.equal((await run(createShop({...cfg,[k]:''}),order,'',null,host)).code,503);
  }
- for(const [plan,price,count] of [['plus',399,96],['premium',799,252]]){
+ for(const [plan,price,count] of [['plus',399,120],['premium',799,500]]){
   let nonce;
   const shop=createShop(cfg,async(url,opt)=>{
    if(opt.method==='POST'){
     nonce=opt.body.get('client_reference_id');
+    assert.equal(opt.body.get('automatic_tax[enabled]'),'true');assert.equal(opt.body.get('line_items[0][price_data][tax_behavior]'),'inclusive');
     assert.equal(+opt.body.get('line_items[0][price_data][unit_amount]'),price);
     return Response.json({livemode:true,url:'https://checkout.stripe.com/fake'});
    }
    return Response.json({...paid,metadata:{...paid.metadata,plan},amount_total:price,client_reference_id:nonce,livemode:true});
   });
-  assert.equal((await run(shop,null)).data.plates.length,0);
+  assert.equal((await run(shop,null)).data.plates.flat().length,8);
   const init=await run(shop,{...order,plan},'',null,host);
   const result=await run(shop,{action:'confirm',session:'cs_live_fake'},init.cookie,null,host);
   assert.equal(result.code,200);
+ assert.deepEqual((await run(shop,null,result.cookie+"x")).data.owned,[]);
   assert.equal(new Set((await run(shop,null,result.cookie)).data.plates.flat()).size,count);
  }
+});
+import {signed} from './api/pingu-hook.js';
+import {createHmac} from 'node:crypto';
+test('webhook rejects altered payload, wrong key and expired timestamp',()=>{
+ const t=Math.floor(Date.now()/1000),body='{"ok":1}',sig=v=>'t='+v+',v1='+createHmac('sha256','test').update(v+'.'+body).digest('hex');
+ assert.ok(signed(body,sig(t),'test'));
+ assert.ok(!signed(body+' ',sig(t),'test'));
+ assert.ok(!signed(body,sig(t),'bad'));
+ assert.ok(!signed(body,sig(t-400),'test'));
+});
+test('upgrade requires a signed Plus purchase and explicit consent',async()=>{
+ const shop=createShop(env);
+ for(const patch of [{plan:'upgrade'},{immediate:false},{waiver:false}])assert.equal((await run(shop,{...order,...patch})).code,400)
 });
