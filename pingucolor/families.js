@@ -186,7 +186,27 @@ $('#music').onclick=async()=>{
 async function start(){
  await Promise.all(thumbs.map(a=>a.decode()));
  try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
- if(tier)document.querySelector('.hero .cta').textContent=t('Ver mis dibujos','My drawings');
+ const heroPlans=$('#startPlans'),paidLive=shop.ready&&shop.live;
+ heroPlans.replaceChildren();
+ function planLink(key,label){
+  const a=document.createElement('a');a.href='#'+key;a.textContent=label;
+  a.onclick=e=>{if(location.hash===a.hash){e.preventDefault();route()}};
+  heroPlans.append(a);
+ }
+ const pay=paidLive?t('Comprar ','Buy '):'';
+ if(!tier){
+  planLink('plus',pay+'Plus · 3,99 €');
+  planLink('premium',pay+'Premium · 7,99 €');
+ }else{
+  const open=document.querySelector('.hero .cta');
+  open.textContent=t('Ver mis dibujos','My drawings');open.href='#dibujos';
+  if(tier===1)planLink('ampliacion',t('Pasar a Premium · 4 €','Upgrade to Premium · €4'));
+ }
+ if(shop.recovery)planLink('recuperar',t('Recuperar compra','Restore purchase'));
+ $('#shopState').textContent=tier===2?t('Premium activo','Premium active'):
+  paidLive?t('Pago único para adultos · Sin suscripción','One-time payment for adults · No subscription'):
+  shop.ready?t('Entorno de pruebas · Sin cargos','Test environment · No charges'):
+  t('Puedes pintar gratis. Los planes de pago aún no están a la venta.','Colour for free. Paid plans are not on sale yet.');
  if(location.hash==='#cancel')$('#notice').textContent=t('Compra cancelada.','Purchase cancelled.');
  $('#inventory').textContent=[t('Gratis','Free'),'Plus','Premium'][tier]+' · '+art.size+' '+t('fichas','sheets');
  $('#comparison').innerHTML=comparison();
