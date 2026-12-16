@@ -61,6 +61,28 @@ function inkPath(d){
  return out;
 }
 
+// Additional ink in artwork coordinates. These paths also print and export.
+const seams={
+ 0:'M323 148 Q328 126 345 112 M410 182 Q387 195 395 213 M349 97 Q359 90 373 90 M389 90 Q406 85 424 91 M165 405 Q186 434 228 464 M285 452 Q308 455 330 429',
+ 15:'M341 192 Q347 184 360 183 M346 274 Q361 282 378 285 M405 250 Q423 216 484 194 M351 427 L361 423 M269 442 Q263 433 249 429',
+ 45:'M248 256 Q250 272 263 283 M195 213 Q182 212 179 221 M246 225 Q239 235 242 248 M491 470 L504 475',
+ 60:'M128 260 L156 269 M127 353 L152 345 M172 435 L190 418 M251 482 L257 456 M348 481 L345 457 M431 440 L410 424 M476 359 L455 351 M483 263 L455 271 M436 179 L410 192 M357 137 L349 159 M260 136 L266 157 M176 180 L197 193',
+
+ 75:'M260 274 Q288 249 324 268',
+ 90:'M251 227 Q244 218 244 206 M174 392 L171 410 M421 342 L425 356'
+};
+// A narrow guard around ink blocks small breaks during flood fill.
+// Grow colour back to the original contour without changing the printed line.
+function fillGuard(base,size){
+ const dist=new Uint8Array(size*size);
+ for(let k=0;k<dist.length;k++){
+  dist[k]=base.data[4*k]<150?0:Math.min(7,k%size?dist[k-1]+1:7,k>=size?dist[k-size]+1:7);
+ }
+ for(let k=dist.length-1;k>=0;k--){
+  dist[k]=Math.min(dist[k],k%size<size-1?dist[k+1]+1:7,k+size<dist.length?dist[k+size]+1:7);
+ }
+ return dist;
+}
 const contours=new Map();
 function picture(i,size){
 
@@ -74,6 +96,10 @@ function picture(i,size){
   g.translate(size*.04,size*.04);g.scale(size*.92/600,size*.92/600);g.fillStyle='black';g.fill(path,'evenodd');g.lineJoin='round';g.lineWidth=1.15;g.stroke(path);g.resetTransform();
  }else if(img)g.drawImage(img,size*.04,size*.04,size*.92,size*.92);
  else g.drawImage(thumbs[Math.floor(i/100)],i%10*168,Math.floor(i%100/10)*168,168,168,0,0,size,size);
+ if(img&&seams[i]){
+  g.setTransform(size/600,0,0,size/600,0,0);g.lineCap='round';g.lineWidth=4.5;
+  g.stroke(new Path2D(seams[i]));g.resetTransform();
+ }
  return c;
 }
 function tile(parent,i,label,action,tone){
@@ -166,18 +192,29 @@ function studio(i){
   const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j]||'#'+hex;$('.colors').append(b);
   b.onclick=()=>{color=hex;select(b);if(mode===2)modes[1].click()};if(!j)b.click();
  });
+ let guard;
  function fill(x,y){
   const img=snap(),a=img.data,p=y*size+x;
-  if(base.data[p*4]<150)return;
+  guard??=fillGuard(base,size);
+  if(!guard[p])return;
+  const radius=Math.min(5,guard[p]-1);
   const rgb=color.match(/../g).map(v=>parseInt(v,16)),orig=a.slice(p*4,p*4+3);
   const metallic=tier===2&&special.indexOf(color)>=56;const stack=[p],seen=new Uint8Array(size*size);
   while(stack.length){
     const j=stack.pop(),k=j*4;
-    if(seen[j]||base.data[k]<150)continue;
+    if(seen[j]||!guard[j])continue;
     seen[j]=1;
     if(Math.abs(a[k]-orig[0])+Math.abs(a[k+1]-orig[1])+Math.abs(a[k+2]-orig[2])>85)continue;
     const glint=metallic?Math.round(40*Math.cos((j%size+Math.floor(j/size))*.035)):0;
     a[k]=rgb[0]+glint;a[k+1]=rgb[1]+glint;a[k+2]=rgb[2]+glint;
+    if(guard[j]<=radius){
+     // Only travel towards ink when inside the guard.
+     if(guard[j-1]<guard[j])stack.push(j-1);
+     if(guard[j+1]<guard[j])stack.push(j+1);
+     if(guard[j-size]<guard[j])stack.push(j-size);
+     if(guard[j+size]<guard[j])stack.push(j+size);
+     continue;
+    }
     if(j%size)stack.push(j-1);
     if(j%size<size-1)stack.push(j+1);
     if(j>=size)stack.push(j-size);
