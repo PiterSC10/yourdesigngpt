@@ -255,5 +255,5 @@ function studio(i){
  view.onlostpointercapture=()=>active=null;
  $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
  $('#pdf').onclick=e=>pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]);
- extras(c,i);$('#award').hidden=tier!==2;$('#award').onclick=e=>pdf(e.target,[],$('#title').value,false,true);
+ extras(c,i);$('#award').remove();masterStudio(c,i,base,render);
 }

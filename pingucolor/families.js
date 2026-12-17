@@ -1,13 +1,14 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
- ['Fichas','Sheets',8,120,500],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Fichas','Sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Purpurina y diplomas','Glitter and awards',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
 function comparison(){
+ rows[0][4]=shop.masterAvailable?520:500;rows[1][4]=shop.masterAvailable?20:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
  const plus=tier>=1?`<span class="pc-plan-owned">${t("Incluido","Included")}</span>`:action("plus",t("Elegir Plus","Choose Plus"));
  const premium=tier===2?`<span class="pc-plan-owned">${t("Activo","Active")}</span>`:tier===1?action("upgrade",t("Mejorar · 4 €","Upgrade · €4")):action("premium",t("Elegir Premium","Choose Premium"));
@@ -60,7 +61,7 @@ function families(selection){
  already?t('Ya tienes acceso a este plan.','You already have access.'):
  needsPlus?t('Recupera primero tu compra de Plus para pagar solo la diferencia.','Restore Plus first to pay only the difference.'):
  choice==='plus'?t('120 dibujos y 36 colores.','120 drawings and 36 colours.'):
- choice?t('500 fichas, 120 colores y cuadernos de hasta 50 páginas.','500 sheets, 120 colours and books of up to 50 pages.'):
+ choice?t((shop.masterAvailable?'520':'500')+' fichas, 120 colores y cuadernos de hasta 50 páginas.',(shop.masterAvailable?'520':'500')+' sheets, 120 colours and books of up to 50 pages.'):
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
  if(!shop.ready&&choice&&!(shop.recovery&&choice==="recover"))msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
@@ -124,7 +125,8 @@ async function loadAccess(){
 
  tier=shop.owned.includes('premium')?2:shop.owned.includes('plus')?1:0;
  if(!shop.plates||shop.plates.flat().length!==[8,120,500][tier])throw Error();
- await decode(shop.plates);
+ if(tier===2&&shop.masterAvailable&&(!Array.isArray(shop.master)||shop.master.length!==20))throw Error('Master Artist unavailable');
+ await decode([...shop.plates,...(tier===2&&shop.masterAvailable?[shop.master]:[])]);
 }
 async function decode(rows){
  const jobs=rows.flatMap((row,n)=>row.map((src,j)=>[items(n)[j],src]));
@@ -225,6 +227,10 @@ async function start(){
  seq.forEach((id,j)=>names[id]=(n===22?[t('Laberinto','Maze'),t('Laberinto','Maze'),t('Calcula','Calculate'),t('Cuenta','Count'),t('Completa','Complete')][Math.floor(j/10)]:name)+' · '+(j+1));
  tile($('#groups'),i,(allowed(i)?'':'🔒 ')+name+' · '+seq.filter(allowed).length+'/'+seq.length,()=>gallery(n),['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599'][n%6])
  });
+ masterInit();
+ $('#giftRedeemButton').hidden=!shop.giftReady;
+ $('#giftRedeemButton').onclick=giftDialog;
+ if(shop.masterAvailable){$('.launch h2').textContent=t('520 fichas creativas por descubrir','520 creative sheets to discover');$('.launch p').textContent=t('500 fichas originales y 20 retos Master Artist. Descubre las colecciones de Pinti.','500 original sheets and 20 Master Artist challenges. Discover Pinti’s collections.');}
  const first=available().filter(i=>i%15===0).slice(0,8);
  first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
  favorites();
