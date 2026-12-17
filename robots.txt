@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://yourdesigngpt.es/sitemap.xml
+Sitemap: https://yourdesigngpt.es/pingucolor/sitemap.xml
