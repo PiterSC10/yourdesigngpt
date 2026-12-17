@@ -26,6 +26,8 @@
    panel.innerHTML='<div class="welcome"><div class="portrait" aria-hidden="true"></div><div class="bubble">'+
      (en?'Thanks for visiting!':'¡Gracias por venir!')+'<span>'+(en?'Visits to PinguColor':'Visitas a PinguColor')+'</span></div></div><div class="metrics">'+
      [d.hoy,d.mes,d.total].map((v,i)=>'<div><strong>'+fmt.format(v)+'</strong>'+labels[i]+'</div>').join('')+'</div>';
+   const metrics=panel.querySelector('.metrics');
+   const charts=document.createElement('div');charts.className='pc-charts';panel.append(charts);
    for(const n of [7,30]){
      const days=Array.from({length:n},(_,i)=>{
        const date=new Date(Date.parse(d.fecha+'T00:00:00Z')-(n-1-i)*86400000).toISOString().slice(0,10);
@@ -37,7 +39,15 @@
        '<div class="bars" aria-hidden="true">'+days.map(([day,v])=>'<i title="'+day+' · '+v+'" style="height:'+(v?Math.max(3,100*v/max):0)+'%"></i>').join('')+'</div>'+
        '<small>'+days[0][0]+' – '+days[n-1][0]+' · Europe/Madrid</small>'+
        '<div class="data" tabindex="0"><table>'+days.reverse().map(([day,v])=>'<tr><th scope="row">'+day+'</th><td>'+fmt.format(v)+'</td></tr>').join('')+'</table></div>';
-     panel.append(box);
+     const metric=document.createElement('div');
+     const value=document.createElement('strong');
+     value.textContent=fmt.format(days.reduce((a,x)=>a+x[1],0));
+     metric.append(value,n+(en?' days':' días'));
+     metrics.insertBefore(metric,metrics.lastElementChild);
+     box.open=true;
+     const rows=box.querySelector('.data'),more=document.createElement('details');
+     more.innerHTML='<summary>'+(en?'Daily breakdown':'Ver por día')+'</summary>';more.append(rows);box.append(more);
+     charts.append(box);
    }
    panel.hidden=false;
  }catch{panel.hidden=true}
