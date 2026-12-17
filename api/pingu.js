@@ -96,8 +96,7 @@ export function createShop(env,request=fetch,blobLoader){
   const {plan,plus}=order.metadata;
   if(plan!=='upgrade')return plan;
   if(order.metadata.gift){
-   const email=emailOf(order);
-   if(!giftReady||gifts.emailHash(email)!==order.metadata.gift||!await gifts.rights(order.metadata.gift))return;
+   if(!giftReady||!await gifts.rights(order.metadata.gift))return;
    return 'premium';
   }
   if(!order.customer||!/^cs_(test|live)_[a-zA-Z0-9_]+$/.test(plus))return;
