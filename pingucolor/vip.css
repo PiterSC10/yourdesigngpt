@@ -48,3 +48,9 @@ footer a{color:inherit}
 #advancedMandalas progress{width:100%}.educator-seo p{max-width:76ch}.educator-seo a{color:#52277b;text-decoration:underline}
 
 [hidden]{display:none!important}
+
+/* Completion badge is separate from favourites and book selection. */
+.tile[data-artwork-id]{position:relative}
+.tile.artwork-done::before{content:'✓';position:absolute;top:7px;left:7px;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1674cb;color:#fff;font:bold 22px/1 system-ui,sans-serif;box-shadow:0 2px 6px #173a6460;border:2px solid #fff;pointer-events:none}
+.work-entry{display:grid;gap:8px;align-content:start;min-width:0}.work-entry .tile{width:100%}.work-entry img{width:100%;aspect-ratio:1;object-fit:contain;background:white;border-radius:10px}.work-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px}.work-actions a{color:#176bb3;text-decoration:underline}.work-actions button{font-size:13px;padding:5px 9px}.works-note{font-size:14px}
+@media(max-width:440px){.tile.artwork-done::before{width:29px;height:29px;font-size:19px;top:5px;left:5px}}

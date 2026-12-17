@@ -23,7 +23,7 @@ function masterInit(){
    const preview=new Image();preview.src=masterPreviews[j];preview.alt='';preview.className='master-preview';card.classList.add('locked');
    card.append(preview);card.onclick=()=>families();
   }
-  const label=document.createElement('span');label.textContent=(tier!==2?'🔒 ':masterDone.has(id)?'✓ ':'')+names[id];card.append(label);list.append(card);
+  const label=document.createElement('span');label.textContent=(tier!==2?'🔒 ':'')+names[id];card.append(label);list.append(card);artworkBadge(card,id);
  });
  $('#masterProgressWrap').hidden=tier!==2;
  $('#masterToggle').hidden=tier===2;
@@ -69,14 +69,12 @@ function masterStudio(c,i,base,render){
   const result=masterCoverage(base,c.getContext('2d').getImageData(0,0,c.width,c.height),c.width,i<300?1:8);
   if(!result.qualified){status.textContent=t('¡Sigue coloreando! Progreso: ','Keep colouring! Progress: ')+result.percent+'% · '+result.complete+'/'+result.regions+' '+t('zonas','regions');return}
   try{
-   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);
+   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);refreshArtworkBadges(i);
    // Progress is independent of saved artwork, so hundreds of completions do not exhaust storage.
    if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{categoryAwardsInit();categoryProgress(Math.floor(i/15));}
    status.textContent=t('¡Obra completada! Progreso guardado en este dispositivo.','Artwork completed! Progress saved on this device.');button.textContent='✓ '+t('Completada','Completed');
   }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.')}
  };
- const saved=localStorage.getItem('pc2-work-'+i);
- if(saved){const im=new Image();im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);render()};im.src=saved}
 }
 async function masterDiploma(button,name,count,award=null){
  if(tier!==2||count<15&&!award)return;
@@ -161,7 +159,7 @@ function advancedInit(){
  const b=document.createElement('button');b.className='tile master-card';b.type='button';
  if(tier===2&&allowed(id)){b.append(picture(id,320));b.onclick=()=>studio(id);}
  else{const im=new Image();im.src=mandalaPreviews[j];im.alt='';im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families();}
- const label=document.createElement('span');label.textContent=(allowed(id)?mandalaDone.has(id)?'✓ ':'':'🔒 ')+names[id];b.append(label);list.append(b);
+ const label=document.createElement('span');label.textContent=(allowed(id)?'':'🔒 ')+names[id];b.append(label);list.append(b);artworkBadge(b,id);
  });
  $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families();advancedProgress();
 }

@@ -102,11 +102,38 @@ function picture(i,size){
  }
  return c;
 }
+// Completion is independent of the stored image and of award eligibility.
+const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<570):[]}catch{return []}})());
+function savedArtwork(i){try{return localStorage.getItem('pc2-work-'+i)}catch{return null}}
+function awardDrawing(i){return tier===2&&(i<300||i>=500)}
+function artworkDone(i){
+ if(awardDrawing(i))return i<300?categoryDone.has(i):i<520?masterDone.has(i):mandalaDone.has(i);
+ return casualDone.has(i)||!!savedArtwork(i)||categoryDone.has(i)||masterDone.has(i)||mandalaDone.has(i);
+}
+function artworkBadge(el,i){
+ if(!allowed(i))return;
+ el.dataset.artworkId=String(i);
+ const done=artworkDone(i);
+ el.classList.toggle('artwork-done',done);
+ const label=el.querySelector('span')?.textContent||names[i]||'';
+ if(done)el.setAttribute('aria-label',label+' · '+t('Obra terminada','Artwork completed'));
+ else el.removeAttribute('aria-label');
+}
+function refreshArtworkBadges(i){
+ document.querySelectorAll('[data-artwork-id="'+i+'"]').forEach(el=>artworkBadge(el,i));
+}
+function markCasualDone(i){
+ // Saving a challenge must not bypass the 60% rule.
+ if(!allowed(i)||awardDrawing(i))return;
+ casualDone.add(i);
+ try{localStorage.setItem('pc2-casual-done',JSON.stringify([...casualDone]))}catch{}
+ refreshArtworkBadges(i);
+}
 function tile(parent,i,label,action,tone){
  const b=document.createElement('button');b.className='tile';
  if(tone)b.style.setProperty('--tone',tone);
  const text=document.createElement('span');text.textContent=label;
- b.append(picture(i,parent.matches(".bookgrid")?160:440),text);b.onclick=()=>action(b);parent.append(b);return b;
+ b.append(picture(i,parent.matches(".bookgrid")?160:440),text);b.onclick=()=>action(b);parent.append(b);if(parent.id!=='groups'&&!parent.matches('.bookgrid'))artworkBadge(b,i);return b;
 }
 let library;
 function loadPDF(){
@@ -136,8 +163,8 @@ async function pdf(button,items,title,cover=false,diploma=false){
    const img=typeof item==='number'?picture(item,1800):item;
    doc.addImage(img.toDataURL('image/jpeg',.98),'JPEG',15,66,180,180);
   });
-  doc.save('PinguColor.pdf');
- }catch{alert(t('No se pudo crear el PDF. Vuelve a intentarlo.','Could not create PDF. Please retry.'))}
+  doc.save('PinguColor.pdf');return true;
+ }catch{alert(t('No se pudo crear el PDF. Vuelve a intentarlo.','Could not create PDF. Please retry.'));return false}
  finally{button.disabled=false;button.textContent=old}
 }
 const input='<input id="title" maxlength="32" aria-label="'+t('Nombre opcional','Optional name')+'" placeholder="'+t('Nombre opcional','Optional name')+'">';
@@ -259,7 +286,13 @@ function studio(i){
  };
  view.onpointermove=e=>{if(active===e.pointerId)stroke(point(e))};
  view.onlostpointercapture=()=>active=null;
- $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
- $('#pdf').onclick=e=>pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]);
+ $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();markCasualDone(i);};
+ $('#pdf').onclick=async e=>{if(await pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]))markCasualDone(i);};
  extras(c,i);$('#award').remove();masterStudio(c,i,base,render);
+ // Reopen saved artwork on every plan; reset is deliberately non-destructive.
+ let restored=true;const original=savedArtwork(i);
+ if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length){g.drawImage(im,0,0,size,size);render()}};im.src=original}
+ const reset=document.createElement('button');reset.type='button';reset.textContent=t('Volver a colorear desde cero','Colour again from scratch');
+ reset.onclick=()=>{restored=false;back.push(snap());if(back.length>9)back.shift();forward.length=0;g.putImageData(base,0,0);sync();render()};
+ $('.controls').append(reset);
 }

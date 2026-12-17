@@ -186,21 +186,34 @@ function gallery(n){
 function extras(c,i){
  const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
  add(t('Guardar en este dispositivo','Save on device'),e=>{
- try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
+ try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));markCasualDone(i);e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
- const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'Pinti',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click()});
- add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({files})}catch{}}else $('#png').click()}));
+ const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'Pinti',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click();markCasualDone(i)});
+ add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({files});markCasualDone(i)}catch{}}else $('#png').click()}));
  if(i>=300&&i<350||i>=520)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
  
 }
 modal.addEventListener('close',()=>modal.classList.remove('relax'));
 $('#museum').onclick=()=>{
- openPanel(t('Mis obras · visibles en este navegador','My art · visible in this browser'),'<div id="works" class="grid"></div>');
+ openPanel(t('Mis obras · visibles en este navegador','My art · visible in this browser'),'<p class="works-note">'+t('El tick azul identifica las fichas terminadas. Si no guardaste una copia, verás la ficha original y podrás volver a colorearla.','A blue check identifies finished sheets. If you did not save a copy, you will see the original sheet and can colour it again.')+'</p><div id="works" class="grid"></div>');
+ const list=$('#works');
  for(const i of available()){
- const src=localStorage.getItem('pc2-work-'+i);if(!src)continue;
- const wrap=document.createElement('div'),a=document.createElement('a'),img=new Image(),del=document.createElement('button');img.src=src;img.style.width='100%';a.href=src;a.download='PinguColor.webp';a.append(img);del.textContent=t('Eliminar','Delete');del.onclick=()=>{if(confirm(t('¿Borrar la obra?','Delete artwork?'))){localStorage.removeItem('pc2-work-'+i);wrap.remove()}};wrap.append(a,del);$('#works').append(wrap)
+  const src=savedArtwork(i);if(!src&&!artworkDone(i))continue;
+  const wrap=document.createElement('div');wrap.className='work-entry';
+  const card=document.createElement('button');card.className='tile';card.type='button';
+  if(src){const img=new Image();img.src=src;img.alt='';img.loading='lazy';card.append(img)}
+  else card.append(picture(i,220));
+  const label=document.createElement('span');label.textContent=names[i]+(!src?' · '+t('Ficha terminada','Finished sheet'):'');card.append(label);card.onclick=()=>studio(i);wrap.append(card);artworkBadge(card,i);
+  if(src){
+   const actions=document.createElement('div');actions.className='work-actions';
+   const a=document.createElement('a');a.href=src;a.download='PinguColor.webp';a.textContent=t('Descargar','Download');
+   const del=document.createElement('button');del.type='button';del.textContent=t('Eliminar copia','Delete copy');
+   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{if(!awardDrawing(i))markCasualDone(i);localStorage.removeItem('pc2-work-'+i);$('#museum').click()}catch{}}};
+   actions.append(a,del);wrap.append(actions);
+  }
+  list.append(wrap);
  }
- if(!$('#works').children.length)$('#works').textContent=t('Guarda tu primera obra desde el estudio.','Save your first picture in the studio.')
+ if(!list.children.length)list.textContent=t('Guarda o termina tu primera obra desde el estudio.','Save or finish your first picture in the studio.');
 };
 let music,timer;
 $('#music').onclick=async()=>{
