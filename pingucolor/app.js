@@ -185,8 +185,74 @@ function colourGuide(source,id){
  const n=900,out=canvas(n),ctx=out.getContext('2d');
  ctx.drawImage(source,0,0,n,n);
  const im=ctx.getImageData(0,0,n,n),a=im.data,seen=new Uint8Array(n*n),q=new Int32Array(n*n);
- const hues=['ff877c','63d5c1','ffce52','9b91f5','67bef5','fa92c6','9bda69','ff9951'].map(h=>h.match(/../g).map(x=>parseInt(x,16)));
- let count=id*3,end;
+ // One palette per subject, indexed in catalogue order. Primary, shade, highlight.
+ const palettes={
+  gold:'f6bf55 b46a30 ffe5a0',tan:'d5a272 945c39 fbe1b9',grey:'a8b7c8 667991 e9f3fa',
+  ink:'494456 272938 fffaf3',snow:'f7fbff b2cde1 e4f3fc',leaf:'77b953 398c55 c3df77',
+  sea:'59b6d4 347ea6 b6edf1',red:'ef5349 b83239 ffa166',pink:'fa92b4 d85489 ffd4e0',
+  plum:'967ad7 584198 cfb9fc',orange:'ff9840 c55f2f ffce78',sun:'ffdc54 ffa232 fff19c',
+  skin:'ffdab3 b87444 fff1cd',navy:'557bc1 304681 afdbfa',mint:'63c4aa 25877b b4eed5'
+ };
+ const subjects=[
+ 'gold snow ink grey leaf tan grey tan grey orange',
+ 'tan tan orange tan snow mint leaf leaf leaf grey',
+ 'grey grey mint leaf tan leaf gold sea leaf orange',
+ 'red sea gold red navy mint sea orange gold red',
+ 'snow gold tan mint gold pink gold pink leaf pink',
+ 'red pink sea navy gold pink gold snow pink plum',
+ 'sun gold sea grey navy grey mint orange sun grey',
+ 'snow grey navy grey tan leaf sun leaf grey red',
+ 'pink leaf sea sea red tan leaf leaf sun pink',
+ 'navy red orange snow red gold plum plum snow tan',
+ 'tan snow mint leaf leaf sea gold orange pink grey',
+ 'orange snow mint sea gold pink sea red navy orange',
+ 'leaf tan tan snow red navy pink gold snow navy',
+ 'sea red gold snow tan red snow navy red navy',
+ 'navy leaf mint snow orange tan navy snow red navy',
+ 'sun leaf plum orange orange red leaf orange tan pink',
+ 'leaf orange gold sun red grey leaf sea grey tan',
+ 'navy grey snow navy tan navy gold red mint grey',
+ 'red tan red red tan leaf red gold tan leaf',
+ 'red sea red snow gold orange plum snow plum leaf',
+ 'tan plum tan snow plum orange plum plum grey plum',
+ 'tan red tan gold ink grey red tan leaf navy',
+ 'grey mint tan tan gold red navy gold plum pink',
+ 'navy pink red sea orange plum mint sea red navy',
+ 'snow pink plum pink snow snow pink tan snow pink',
+ 'tan snow pink plum mint leaf mint plum leaf red',
+ 'leaf orange mint red plum mint tan navy leaf gold',
+ 'snow orange tan gold tan leaf tan leaf mint tan',
+ 'grey tan grey leaf snow sea gold navy red tan',
+ 'orange sea navy grey grey red gold mint navy sea'
+ ].map(row=>row.split(' '));
+ const extras=[
+ 'pink tan orange tan skin sea tan pink gold orange',
+ 'sea pink orange red gold tan pink pink sea gold',
+ 'tan gold tan pink navy grey pink gold navy grey',
+ 'red orange pink mint sea plum tan snow ink snow',
+ 'sun navy plum orange red pink sea leaf snow red',
+ 'gold tan pink sea sun orange sea gold pink sea',
+ 'orange pink skin sea leaf mint orange leaf tan navy',
+ 'navy tan red gold sea snow navy tan red grey',
+ 'pink orange tan leaf gold sea red leaf tan pink',
+ 'orange sea pink tan leaf red pink leaf sea sun'
+ ].map(row=>row.split(' '));
+ const key=id<300?subjects[Math.floor(id/10)][id%10]:id>=350&&id<400?extras[Math.floor((id-350)/10)][id%10]:id>=450&&id<500?extras[5+Math.floor((id-450)/10)][id%10]:'navy';
+ const radial=id>=520||id>=300&&id<350;
+ const hues=palettes[key].split(' ');
+ const rings=['315699','42b9be','ffcc68','ea728e','8b70cf','86d8d1'];
+ // Landmarks on the 168-unit preview. Match the actual enclosed region.
+ const seeds={
+  0:[[110,45,'ffc654'],[124,57,'ffe2a2'],[94,85,'ffc654'],[72,115,'ffc654'],[51,146,'ffc654'],[99,145,'ffc654'],[78,145,'ffc654'],[80,26,'ffe0ae'],[138,20,'ffe0ae']],
+  15:[[81,96,'72bda3'],[39,76,'c2e6ae'],[58,95,'c2e6ae'],[125,114,'c2e6ae'],[114,61,'e3b266']],
+  30:[[43,79,'c5ebfa'],[82,74,'c5ebfa'],[41,125,'a1b2c4'],[90,111,'394759'],[140,111,'394759'],[90,126,'bbc8d3'],[140,126,'bbc8d3'],[130,90,'acb9c9'],[43,36,'ffbc32']],
+  45:[[101,75,'ffdbba'],[82,48,'d88a40'],[41,107,'d88a40'],[96,18,'ffce50'],[96,116,'fff1d2'],[127,111,'fff1d2'],[71,124,'ffdbba']],
+  60:[[82,77,'ffdd49'],[85,23,'ffa72e'],[93,104,'d66a61']],
+  75:[[83,127,'a56738'],[45,120,'bd773e'],[128,110,'bd773e'],[44,109,'84502f'],[126,94,'84502f']],
+  90:[[89,58,'ffdab3'],[90,85,'f5faff'],[75,24,'ffd044'],[143,98,'995833'],[141,36,'60dce7'],[26,92,'ffdab3'],[138,86,'ffdab3']]
+ };
+ const marks=new Map((seeds[id]||[]).map(([x,y,h])=>[Math.floor(y*n/168)*n+Math.floor(x*n/168),h]));
+ let end;
  function add(k){if(!seen[k]&&a[k*4]>170){seen[k]=1;q[end++]=k}}
  for(let p=0;p<seen.length;p++){
   end=0;add(p);if(!end)continue;
@@ -196,9 +262,32 @@ function colourGuide(source,id){
    if(k>=n)add(k-n);if(k<n*n-n)add(k+n);
   }
   if(!p||end<7)continue;
-  const rgb=hues[count++%hues.length];
+  let sx=0,sy=0,mark;
+  for(let j=0;j<end;j++){
+   const k=q[j];sx+=k%n;sy+=Math.floor(k/n);
+   if(marks.size&&!mark)mark=marks.get(k);
+  }
+  const x=sx/end/n,y=sy/end/n,area=end/n/n;
+  let hex=hues[area>.014?0:area>.003?1:2];
+  if(radial)hex=rings[Math.round(Math.hypot(x-.5,y-.5)*24)%rings.length];
+  else if(id>=400&&id<450)hex='fffdf6';
+  else if(id===0)hex=area>.018?'ffc654':area>.0007?'ae6933':'fff4d6';
+  else if(id===2)hex=area>.02?'f9fafb':'373640';
+  else if(id===75)hex=y>.61&&Math.abs(x-.5)<.12?'985d39':y>.58?'ab6939':y<.38?'89c958':'54a145';
+  else if(id>=30&&id<45&&y>.65&&area>.004)hex='485261';
+  else if((id>=45&&id<60||id>=135&&id<150||id>=225&&id<240)&&y>.22&&y<.5&&Math.abs(x-.5)<.17&&area>.022)hex='ffd6ae';
+  else if(id>=500&&id<520)hex=y<.29?'aeddf3':y>.74?'7fb77a':area>.04?'d4a674':'a57854';
+  if((area<.00035||id===60&&area<.004)&&!radial)hex='fffaf2';
+  const rgb=(mark||hex).match(/../g).map(h=>parseInt(h,16));
+  const crown=id===75&&area>.12;
   for(let j=0;j<end;j++){
    const k=q[j]*4;
+   if(crown){
+    const u=q[j]%n/n,v=Math.floor(q[j]/n)/n;
+    const trunk=v>.51&&Math.abs(u-.49)<.07+Math.max(0,v-.75)*.5;
+    const leaf=v<.36?[131,197,72]:[79,162,72];
+    if(!trunk){for(let b=0;b<3;b++)a[k+b]*=leaf[b]/255;continue}
+   }
    for(let b=0;b<3;b++)a[k+b]*=rgb[b]/255;
   }
  }
