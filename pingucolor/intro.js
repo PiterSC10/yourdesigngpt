@@ -4,6 +4,7 @@
  let stop;
  function play(){
   if(stop)stop();
+  document.documentElement.classList.add('pinti-first');
   const layer=document.createElement('div');
   layer.id='story';
   layer.innerHTML=`<svg viewBox="0 0 640 610" role="img" aria-label="${en?'Pinti paints a rainbow':'Pinti pinta un arcoíris'}">
@@ -51,13 +52,23 @@
   const el=id=>layer.querySelector('#'+id),tx=(id,s)=>el(id).setAttribute('transform',s),opacity=(id,v)=>el(id).setAttribute('opacity',v);
   const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),sin=Math.sin,cos=Math.cos;
   const arcs=layer.querySelectorAll('.arc'),stars=layer.querySelectorAll('#sparkles use');
-  let frame,start;
-  const watchdog=setTimeout(()=>stop?.(),12500);
+  let frame,start,elapsed=0,watchdog;
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  function resume(){
+   clearTimeout(watchdog);cancelAnimationFrame(frame);start=undefined;
+   if(document.hidden)return;
+   watchdog=setTimeout(()=>stop?.(),12500);
+   frame=requestAnimationFrame(draw);
+  }
   function key(e){if(e.key==='Escape')stop()}
-  stop=()=>{clearTimeout(watchdog);cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null};
+  stop=()=>{clearTimeout(watchdog);cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null;document.removeEventListener('visibilitychange',resume);window.pintiEnter()};
   document.addEventListener('keydown',key);el('skip').onclick=stop;
   function draw(now){
-   start??=now;const t=(now-start)/1000;
+   if(document.hidden)return;
+   if(start!==undefined)elapsed+=Math.min(100,Math.max(0,now-start));
+   start=now;
+   if(reduced&&elapsed>=2400)return stop();
+   const t=reduced?9.2:elapsed/1000;
    if(t>=10)return stop();
    const walk=ease(t/2.1),open=ease((t-2.2)/.72),raise=ease((t-2.85)/.62),paint=ease((t-3.5)/3.45),back=ease((t-6.95)/1.12);
    const wobble=sin(t*12)*(1-walk**8);
@@ -81,12 +92,15 @@
    tx('brand',`translate(0 ${18*(1-reveal)})`);
    stars.forEach((s,i)=>{const u=clamp((t-6.8-(i%5)*.11)/2.5),angle=i*2.4,r=170+130*u;
     s.setAttribute('transform',`translate(${320+r*cos(angle)} ${233+r*.57*sin(angle)+88*u*u}) rotate(${u*180}) scale(${sin(Math.PI*u)*.85})`)});
-   layer.style.opacity=1-ease((t-9.36)/.64);
+   layer.style.opacity=1;
    frame=requestAnimationFrame(draw);
   }
-  draw(performance.now());
+  document.addEventListener('visibilitychange',resume);
+  draw(performance.now());resume();
+  clearTimeout(window.pintiBackup);
+  document.getElementById('pingu-start')?.remove();
  }
- document.getElementById('play').onclick=play;
- if(document.getElementById('pingu-start')&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
- document.getElementById('pingu-start')?.remove();
+ document.addEventListener('DOMContentLoaded',()=>{document.getElementById('play').onclick=play},{once:true});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!document.querySelector('dialog[open]'))play()});
+ try{play()}catch(e){if(stop)stop();document.getElementById('story')?.remove();window.pintiEnter()}
 })();
