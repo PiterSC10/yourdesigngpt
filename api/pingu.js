@@ -183,7 +183,7 @@ export function createShop(env,request=fetch,blobLoader){
     if(!email||!owner||!['plus','premium'].includes(plan))return send(400,{});
     const data={email,plan,nonce:randomBytes(16).toString('hex')};
     const link=token('gift-invite',data,315360000000),code=inviteCode(data),url=origin+'/pingucolor/#gift='+link;
-    const message=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('invite-mail:'+data.nonce)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[owner],subject:'PinguColor · Invitación '+plan,text:'Invitación personal para '+email+'\nPlan: '+plan+'\nEnlace: '+url+'\nCódigo fijo de esta invitación: '+code+'\nEnvíale ambos al destinatario. Deberá verificar su correo. Guarda esta invitación para recuperar el acceso en otros dispositivos.'})});
+    const message=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('invite-mail:'+data.nonce)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[owner],subject:'PinguColor · Invitación '+plan,text:'Invitación personal para '+email+'\nPlan: '+plan+'\nEnlace: '+url+'\nCódigo fijo de esta invitación: '+code+'\nEnvíale ambos al destinatario. Deberá verificar su correo. Guarda esta invitación para recuperar el acceso en otros dispositivos.'})}).catch(()=>({ok:false}));
     return send(200,{code,url,emailed:message.ok});
    }
    if(action==='gift-invite-claim'){

@@ -46,3 +46,5 @@ footer a{color:inherit}
 #categoryAwards,#advancedMandalas,.educator-seo{margin:28px 0;background:#faf3ff;border:2px solid #d5bbea;border-radius:26px;padding:clamp(14px,3vw,30px)}
 #categoryAwardList{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#categoryAwardList button{font-size:.87rem}
 #advancedMandalas progress{width:100%}.educator-seo p{max-width:76ch}.educator-seo a{color:#52277b;text-decoration:underline}
+
+[hidden]{display:none!important}
