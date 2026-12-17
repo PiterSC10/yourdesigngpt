@@ -25,7 +25,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PinguColor","url":"https://yourdesigngpt.es/pingucolor/","operatingSystem":"Web","applicationCategory":"EducationalApplication","inLanguage":["es","en"],"offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Gratis"},{"@type":"Offer","price":"3.99","priceCurrency":"EUR","name":"Plus"},{"@type":"Offer","price":"7.99","priceCurrency":"EUR","name":"Premium"}],"description":"Fichas para colorear, rellenar e imprimir en PDF A4. Dibujos educativos para Infantil y Primaria, mandalas y 570 láminas creativas. Prueba 8 gratis sin registro.","image":"https://yourdesigngpt.es/pingucolor/pinti-mascota.jpg","thumbnailUrl":"https://yourdesigngpt.es/pingucolor/pinti.png","isFamilyFriendly":true,"featureList":["Dibujos para colorear online","Fichas imprimibles A4","Recursos para Infantil y Primaria","Mandalas avanzados","Diplomas de artista"]}</script>
 
 
-<link rel="stylesheet" href="style.css?v=20"><script defer src="app.js?v=40"></script><script defer src="master-preview.js?v=1"></script><script defer src="mandala-preview.js?v=1"></script><script defer src="master-client.js?v=4"></script><script defer src="families.js?v=40"></script><script defer src="visitas.js?v=32"></script>
+<link rel="stylesheet" href="style.css?v=20"><script defer src="app.js?v=41"></script><script defer src="master-preview.js?v=1"></script><script defer src="mandala-preview.js?v=1"></script><script defer src="master-client.js?v=4"></script><script defer src="families.js?v=40"></script><script defer src="visitas.js?v=41"></script>
 <style>
 #story{z-index:2147483647!important;touch-action:none}
 #story svg{width:min(100vw,98vh,900px);max-height:100vh;height:auto}
@@ -54,6 +54,22 @@
 #pcStats .data{max-height:140px;overflow:auto;margin:8px 0}
 @media(max-width:440px){#pcStats .bubble{padding:7px 8px}#pcStats .bubble span{font-size:12px}}
 @media print{#pcStats,#story,#pingu-start{display:none!important}}
+#pcStats{width:min(100%,1080px);box-sizing:border-box;text-align:center}
+#pcStats .metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,12px)}
+#pcStats .metrics div:nth-child(3){background:#c9eaff}
+#pcStats .metrics div:nth-child(4){background:#ffd8e4}
+#pcStats .pc-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#pcStats .pc-charts>details{min-width:0;border:1px solid #ded1ea;border-radius:16px;padding:5px;background:white}
+#pcStats .pc-charts summary{padding:7px 2px;font-size:clamp(12px,2vw,16px)}
+#pcStats .pc-charts small{font-size:11px}
+@media(max-width:600px){
+ #pcStats{padding-inline:6px}
+ #pcStats .metrics div{font-size:clamp(10px,2.7vw,13px);padding:8px 0;border-radius:11px;border-width:1px}
+ #pcStats strong{font-size:clamp(13px,3.8vw,22px)}
+ #pcStats .pc-charts{gap:5px}
+ #pcStats .bars{gap:1px}
+ #pcStats .bars i{min-width:0}
+}
 </style></head>
 <body><div id="pingu-start" style="position:fixed;inset:0;z-index:2147483646;background:#fff9ed;display:grid;place-items:center;color:#432086;font:bold 28px system-ui">PinguColor</div><script>setTimeout(function(){document.getElementById("pingu-start")?.remove()},12000)</script><noscript><style>#pingu-start{display:none!important}</style></noscript><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><button id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button><button id="families" data-en="Plans and prices">Planes y precios</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
 <main><section class="hero"><div><h1>¡Dale <span class="rainbow">color</span><br>a tu mundo!</h1>
