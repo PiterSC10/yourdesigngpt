@@ -183,18 +183,35 @@ async function book(){
 }
 function studio(i){
  if(!allowed(i))return families();
- openPanel(names[i],`<div class="studio"><canvas id="art"></canvas><div class="controls">
+ openPanel(names[i],`<div class="studio"><div class="pc-art-area" style="min-width:0"><div id="pc-art-scroll" style="overflow:auto;max-height:75vh"><canvas id="art"></canvas></div></div><div class="controls">
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
  <div class="row"><button id="undo">↶ ${t('Deshacer','Undo')}</button><button id="redo">↷ ${t('Rehacer','Redo')}</button></div>
  ${input}<div class="row"><button class="cta" id="png">${t('Guardar','Save')} PNG</button><button id="pdf">${t('Imprimir','Print')} PDF</button><button id="award">${t('Diploma','Award')}</button></div></div></div>`);
  if(tier>0){
-  $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+t('Purpurina','Glitter')+'</button>':''));
+  $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+t('Spray','Spray')+'</button>':''));
   $('#title').placeholder=t('Título para imprimir','Print title');
   $('#title').insertAdjacentHTML('afterend','<select id="deco" aria-label="Decoración"><option value="">—</option><option>★</option><option>♥</option><option>✿</option></select>');
  }
  const size=1440,c=picture(i,size),view=canvas(640);
  view.id='art';$('#art').replaceWith(view);
+ const ref=picture(i,440),rg=ref.getContext('2d'),ri=rg.getImageData(0,0,440,440),ra=ri.data;
+ const visited=new Uint8Array(440*440),queue=new Int32Array(440*440),tones=[[255,191,110],[130,211,242],[175,226,160],[247,164,193],[195,174,244],[255,224,130]];
+ let region=0;
+ for(let p=0;p<visited.length;p++){
+  if(visited[p]||ra[p*4]<200)continue;
+  let head=0,tail=1,edge=false;queue[0]=p;visited[p]=1;
+  while(head<tail){const q=queue[head++],x=q%440,y=Math.floor(q/440);if(!x||x===439||!y||y===439)edge=true;
+   for(const n of [x?q-1:-1,x<439?q+1:-1,y?q-440:-1,y<439?q+440:-1])if(n>=0&&!visited[n]&&ra[n*4]>=200){visited[n]=1;queue[tail++]=n}
+  }
+  if(!edge&&tail>12){const rgb=tones[region++%tones.length];for(let j=0;j<tail;j++){const k=queue[j]*4;ra[k]=rgb[0];ra[k+1]=rgb[1];ra[k+2]=rgb[2]}}
+ }
+ rg.putImageData(ri,0,0);
+ const reference=document.createElement('details');reference.open=true;reference.style.cssText='min-width:0;margin:8px 0;text-align:center';
+ const summary=document.createElement('summary');summary.textContent=t('Ejemplo de color','Colour example');reference.append(summary,ref);ref.style.cssText='width:100%;max-width:180px;height:auto;display:block;margin:auto';
+ const area=$('.pc-art-area');area.style.cssText='min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,24%);gap:8px;align-items:start';area.append(reference);
+ if(tier===2){const label=document.createElement('label');label.textContent=t('Zoom de precisión','Precision zoom')+' ';const z=document.createElement('input');z.type='range';z.min=100;z.max=300;z.step=25;z.value=100;z.setAttribute('aria-label',t('Zoom','Zoom'));const output=document.createElement('span');output.textContent='100%';label.append(z,output);area.before(label);label.style.gridColumn='1/-1';z.oninput=()=>{view.style.setProperty('width',z.value+'%','important');view.style.setProperty('max-width','none','important');output.textContent=z.value+'%';render()}}
+
  function render(){
   const target=Math.min(size,Math.max(1,Math.round(view.getBoundingClientRect().width*devicePixelRatio)));
   if(target!==view.width)view.width=view.height=target;
@@ -225,7 +242,8 @@ function studio(i){
    b.onclick=()=>{color=hex;colorsRoot.querySelectorAll('button').forEach(x=>x.ariaPressed=String(x===b));if(mode===2)modes[1].click()};if(!group&&!j)b.click();
   });
  });
- let guard;
+ let guard,pattern='solid';
+ if(tier===2){const select=document.createElement('select');select.setAttribute('aria-label',t('Patrón de relleno','Fill pattern'));for(const [v,es,eng] of [['solid','Liso','Solid'],['lines','Líneas','Lines'],['dots','Lunares','Dots'],['gradient','Difuminado','Gradient']]){const o=document.createElement('option');o.value=v;o.textContent=t(es,eng);select.append(o)}select.onchange=()=>{pattern=select.value;modes[0].click()};colorsRoot.after(select)}
  function fill(x,y){
   const img=snap(),a=img.data,p=y*size+x;
   guard??=fillGuard(base,size);
@@ -239,7 +257,8 @@ function studio(i){
     seen[j]=1;
     if(Math.abs(a[k]-orig[0])+Math.abs(a[k+1]-orig[1])+Math.abs(a[k+2]-orig[2])>85)continue;
     const glint=metallic?Math.round(40*Math.cos((j%size+Math.floor(j/size))*.035)):0;
-    a[k]=rgb[0]+glint;a[k+1]=rgb[1]+glint;a[k+2]=rgb[2]+glint;
+    const px=j%size,py=Math.floor(j/size),mix=pattern==='lines'?((px+py)%32<9?.55:0):pattern==='dots'?(Math.hypot(px%36-18,py%36-18)<6?.65:0):pattern==='gradient'?.65*py/size:0;
+    for(let ch=0;ch<3;ch++)a[k+ch]=(rgb[ch]+glint)*(1-mix)+255*mix;
     if(guard[j]<=radius){
      // Only travel towards ink when inside the guard.
      if(guard[j-1]<guard[j])stack.push(j-1);
@@ -262,10 +281,10 @@ function studio(i){
  let last,frame;
  function stroke(pos){
   g.lineWidth=+$('.controls input[type=range]').value;g.lineCap=mode===3?'square':'round';g.strokeStyle=mode===2?'white':'#'+color;
-  g.beginPath();g.moveTo(...last);g.lineTo(pos[0]+.01,pos[1]);g.stroke();
+  if(mode!==4){g.beginPath();g.moveTo(...last);g.lineTo(pos[0]+.01,pos[1]);g.stroke();}
   if(mode===4){
-   g.fillStyle='white';
-   for(let j=0;j<7;j++){
+   g.fillStyle='#'+color;
+   for(let j=0;j<55;j++){
     const a=Math.random()*6.28,r=Math.random()*g.lineWidth*.44;
     g.fillRect(pos[0]+Math.cos(a)*r,pos[1]+Math.sin(a)*r,2,2);
    }
