@@ -563,11 +563,31 @@ function studio(i){
  $('.controls').append(reset);
 }
 const lessons=t(['Abecedario','Números del 1 al 100','Colorea por números','Banderas del mundo','Sistema solar','Cuerpo humano','Aprende inglés','Emociones','Señales de tráfico','Animales y hábitats','Une los puntos','Busca las diferencias'],['Spanish alphabet','Numbers 1–100','Colour by number','World flags','Solar system','Human body','Learn Spanish','Emotions','Road signs','Animals and habitats','Connect the dots','Spot the differences']);
+function lessonSticker(k){
+ const path=(d,c='none')=>'<path d="'+d+'" fill="'+c+'"/>',dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>',label=(x,y,s,n,c)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-family="F,sans-serif" font-weight="bold" font-size="'+n+'" stroke="none">'+s+'</text>';
+ const w='#fffdf5',y='#ffda47',p='#fd7396',b='#59cfff',m='#4ce0b1',v='#ac89ff',d='#301a56';
+ const art=[
+ '<g transform="rotate(-12 36 42)"><rect x="10" y="13" width="52" height="55" rx="10" fill="'+y+'"/>'+label(36,56,'A',42,d)+'</g><g transform="rotate(10 75 54)"><rect x="54" y="31" width="47" height="47" rx="10" fill="'+p+'"/>'+label(78,66,'B',34,w)+'</g>',
+ path('M17 76V25Q17 12 30 12H82Q95 12 95 25V76',w)+path('M18 29H94M18 48H94M18 67H94')+[0,1,2].map(j=>Array.from({length:j+1},(_,i)=>dot(31+i*20,29+j*19,8,[p,b,y][j])).join('')).join(''),
+ path('M19 54A36 35 0 1 1 87 49Q84 58 71 55Q54 51 59 66Q62 82 43 77Q24 72 19 54',w)+dot(33,50,6,m)+dot(35,30,6,p)+dot(53,21,6,y)+dot(71,30,6,b)+path('M60 69L94 21Q105 14 103 27L72 74Z',y)+path('M72 74Q68 85 48 81L60 66Z',v),
+ path('M26 80V12M15 80H40')+path('M26 17C54 -2 65 34 96 13V60C65 81 54 46 26 64Z',p)+path('M26 29C54 10 65 46 96 25V48C65 69 54 34 26 52Z',y)+dot(26,10,5,y),
+ dot(56,44,32,v)+path('M33 25Q54 47 86 37M29 56Q48 72 76 63')+path('M24 42C-34 96 134 34 88 31C154 29 -15 114 24 42Z',y)+dot(81,11,6,p)+dot(20,25,4,b),
+ path('M37 74V51L22 59Q9 64 10 51L32 32Q55 25 80 32L102 51Q103 64 90 59L75 51V74Z',b)+dot(56,21,16,'#ffcb94')+path('M56 64C20 39 52 35 56 48C60 35 92 39 56 64Z',p),
+ path('M12 12H74Q82 12 82 21V45Q82 53 73 53H39L22 67V53H12Q5 53 5 45V21Q5 12 12 12Z',w)+label(43,42,'Hi!',28,d)+path('M59 40H96Q106 40 106 51V64Q106 73 96 73V83L81 73H59Q50 73 50 64V51Q50 40 59 40Z',m)+label(78,63,'¡Hola!',16,d),
+ dot(56,44,36,y)+path('M34 40Q39 29 44 40M68 40Q73 29 78 40')+path('M40 51H72Q57 81 40 51Z',p)+dot(29,48,3,p)+dot(83,48,3,p),
+ path('M56 62V82M42 82H70')+'<rect x="35" y="5" width="42" height="66" rx="10" fill="'+d+'"/>'+[p,y,m].map((c,i)=>dot(56,18+20*i,9,c)).join('')+path('M26 17H16L25 28M86 17H96L87 28',y),
+ path('M29 57Q56 16 83 57Q97 87 57 75Q15 87 29 57Z',w)+[[18,36],[40,18],[70,18],[94,36]].map(([x,z])=>dot(x,z,10,w)).join(''),
+ path('M17 61L39 16L70 43L97 12L84 71L17 61')+[[17,61],[39,16],[70,43],[97,12],[84,71]].map(([x,z],i)=>dot(x,z,8,[y,p,w,m,b][i])).join(''),
+ path('M61 52L74 43L103 70Q106 82 93 82Z',p)+dot(48,36,31,w)+dot(48,36,23,b)+path('M34 34Q36 24 46 22')+dot(53,43,5,y)
+ ];
+ return '<svg class="lesson-art" aria-hidden="true" viewBox="0 0 112 90" fill="none" stroke="'+d+'" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">'+art[k]+'</svg>'
+}
 function school(){
  const root=$('#school');if(!root)return;
  const unlocked=tier===2&&shop.school?.length===12;
+ const badge=document.createElement('span');badge.className='learn-badge';badge.textContent='✦  PREMIUM  ✦';root.append(badge);
  const head=document.createElement('h2');head.textContent=t('Aprende con Pinti','Learn with Pinti');root.append(head);
- const note=document.createElement('p');note.textContent=t('12 colecciones educativas · 256 fichas · Premium','12 educational collections · 256 sheets · Premium');root.append(note);
+ const note=document.createElement('p');note.textContent=t('12 colecciones educativas · 256 fichas','12 educational collections · 256 sheets');root.append(note);
  const list=document.createElement('div'),pages=document.createElement('div');root.append(list,pages);
  list.className='learn-list';pages.className='grid';let id=570;
  lessons.forEach((name,k)=>{
@@ -578,9 +598,16 @@ function school(){
    art.set(id,{lesson:k,j,fields,title});ids.push(id++);
   });
   const button=document.createElement('button');list.append(button);
-  button.textContent=['Aa','123','🎨','🌍','🪐','🧍','🇬🇧','😊','🚦','🐾','✏️','🔎'][k]+'  '+name+(unlocked?' · '+ids.length:' 🔒');
+  const hue=[332,191,43,264,218,162,28,315,178,38,351,202][k];
+  button.style.setProperty('--h',hue);
+  const number=unlocked?ids.length:[27,100,12,18,9,10,24,10,10,12,12,12][k];
+  const count=number+t(' fichas',' sheets');
+  button.setAttribute('aria-label',name+' · '+count+(unlocked?'':t(' · Premium bloqueado',' · Premium locked')));
+  button.innerHTML='<span class="lesson-sky">'+lessonSticker(k)+'<span class="lesson-state" aria-hidden="true">'+(unlocked?'→':'<svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10V7a5 5 0 0110 0v3"/><rect x="2" y="9" width="16" height="11" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#38205a"/></svg>')+'</span></span><span class="lesson-name">'+name+'</span><span class="lesson-count">'+count+'</span>';
+  if(unlocked)button.setAttribute('aria-pressed','false');
   button.onclick=()=>{
    if(!unlocked)return families(tier?'upgrade':'premium');
+   for(const card of list.children)card.setAttribute('aria-pressed',String(card===button));
    pages.replaceChildren();let next=0;
    const more=document.createElement('button');more.className='outline';more.textContent=t('Ver más','Show more');
    function batch(){more.remove();ids.slice(next,next+12).forEach(i=>tile(pages,i,names[i],()=>studio(i)));next+=12;if(next<ids.length)pages.append(more)}
