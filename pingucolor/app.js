@@ -185,12 +185,18 @@ function studio(i){
  const modes=[...body.querySelectorAll('.modes button')];
  function select(button){for(const b of button.parentNode.children)b.ariaPressed=String(b===button)}
  modes.forEach((b,j)=>b.onclick=()=>{mode=j;select(b)});modes[0].click();
- const hues='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
- for(let j=0;j<extraColors();j++){if(j>=24){hues.push(special[j-24]);continue}const v=j*2.39996; hues.push([0,2.1,4.2].map(a=>Math.round(125+105*Math.cos(v+a)).toString(16).padStart(2,'0')).join(''))}
- const colors=t('Rojo Naranja Amarillo Verde Turquesa Celeste Azul Morado Rosa Marrón Negro Blanco','Red Orange Yellow Green Turquoise Sky Blue Purple Pink Brown Black White').split(' ');
- hues.forEach((hex,j)=>{
-  const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=colors[j]||'#'+hex;$('.colors').append(b);
-  b.onclick=()=>{color=hex;select(b);if(mode===2)modes[1].click()};if(!j)b.click();
+ const free='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
+ const basic=['ef4444','b91c1c','ff8989','ff913b','d65d13','ffc58b','ffda32','e0ac00','fff0a1','85cc42','358a34','c5e99b','19b797','00796c','9ce7d7','29b9fc','087fbc','b5e9ff','3167df','193d9c','a6baf8','9848cd','64228a','dbb7fa','f65ab0','bd256a','ffc0dd','955332','6e361e','d3a484','303040','15151c','777787','b9b9c5','e4e4eb','ffffff'];
+ const palettes=tier===0?[[null,free]]:tier===1?[[null,basic]]:[[t('Básicos · 36','Basic · 36'),basic],[t('Neón · 28','Neon · 28'),special.slice(0,28)],[t('Pastel · 28','Pastel · 28'),special.slice(28,56)],[t('Metalizados · 28','Metallic · 28'),special.slice(56)]];
+ const colorsRoot=$('.colors');colorsRoot.classList.add('tone-palette');
+ palettes.forEach(([label,hues],group)=>{
+  if(label){const h=document.createElement('strong');h.className='palette-title';h.textContent=label;colorsRoot.append(h)}
+  const grid=document.createElement('div');grid.className='palette-swatches';colorsRoot.append(grid);
+  hues.forEach((hex,j)=>{
+   const b=document.createElement('button');b.style.background='#'+hex;b.ariaLabel=(label?label+' · ':'')+'#'+hex;b.title=b.ariaLabel;grid.append(b);
+   if(group===3)b.classList.add('metallic-swatch');
+   b.onclick=()=>{color=hex;colorsRoot.querySelectorAll('button').forEach(x=>x.ariaPressed=String(x===b));if(mode===2)modes[1].click()};if(!group&&!j)b.click();
+  });
  });
  let guard;
  function fill(x,y){

@@ -1,14 +1,15 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
- ['Fichas','Sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Fichas','Sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Purpurina y diplomas','Glitter and awards',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
+const premiumTotal=()=>500+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
 function comparison(){
- rows[0][4]=shop.masterAvailable?520:500;rows[1][4]=shop.masterAvailable?20:0;
+ rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
  const plus=tier>=1?`<span class="pc-plan-owned">${t("Incluido","Included")}</span>`:action("plus",t("Elegir Plus","Choose Plus"));
  const premium=tier===2?`<span class="pc-plan-owned">${t("Activo","Active")}</span>`:tier===1?action("upgrade",t("Mejorar · 4 €","Upgrade · €4")):action("premium",t("Elegir Premium","Choose Premium"));
@@ -61,7 +62,7 @@ function families(selection){
  already?t('Ya tienes acceso a este plan.','You already have access.'):
  needsPlus?t('Recupera primero tu compra de Plus para pagar solo la diferencia.','Restore Plus first to pay only the difference.'):
  choice==='plus'?t('120 dibujos y 36 colores.','120 drawings and 36 colours.'):
- choice?t((shop.masterAvailable?'520':'500')+' fichas, 120 colores y cuadernos de hasta 50 páginas.',(shop.masterAvailable?'520':'500')+' sheets, 120 colours and books of up to 50 pages.'):
+ choice?t(premiumTotal()+' fichas, 120 colores y cuadernos de hasta 50 páginas.',premiumTotal()+' sheets, 120 colours and books of up to 50 pages.'):
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
  if(!shop.ready&&choice&&!(shop.recovery&&choice==="recover"))msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
@@ -127,9 +128,13 @@ async function loadAccess(){
  if(!shop.plates||shop.plates.flat().length!==[8,120,500][tier])throw Error();
  if(tier===2&&shop.masterAvailable&&(!Array.isArray(shop.master)||shop.master.length!==20))throw Error('Master Artist unavailable');
  await decode([...shop.plates,...(tier===2&&shop.masterAvailable?[shop.master]:[])]);
+ if(tier===2&&shop.mandalasAvailable){
+  try{const r=await fetch('/api/pingu?collection=mandalas',{cache:'no-store'});if(!r.ok)throw Error();const v=await r.json();if(v.mandalas?.length!==50)throw Error();await decode([v.mandalas],520);}
+  catch{ $('#notice').textContent=t('No se pudieron cargar los mandalas avanzados. Vuelve a cargar para intentarlo.','Advanced mandalas could not load. Reload to try again.');}
+ }
 }
-async function decode(rows){
- const jobs=rows.flatMap((row,n)=>row.map((src,j)=>[items(n)[j],src]));
+async function decode(rows,offset=null){
+ const jobs=rows.flatMap((row,n)=>row.map((src,j)=>[offset===null?items(n)[j]:offset+j,src]));
  async function next(){
   while(jobs.length){
    const [id,src]=jobs.pop();
@@ -169,14 +174,14 @@ function showChildren(n){
  items(n).forEach(i=>card(parent,i));
 }
 const special=Array.from({length:84},(_,i)=>{
- const c=canvas(1).getContext('2d');c.fillStyle='hsl('+i*137.5+' '+(i<28?'100% 52%':i<56?'86% 82%':'27% 56%')+')';return c.fillStyle.slice(1)
+ const c=canvas(1).getContext('2d');c.fillStyle='hsl('+(i%28)*360/28+' '+(i<28?'100% 52%':i<56?'86% 82%':'27% 56%')+')';return c.fillStyle.slice(1)
 });
 function gallery(n){
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];
  const pages=$('#pages');pages.replaceChildren();
  const share=document.createElement('button');share.className='outline';share.textContent=t('Compartir colección','Share collection');
  share.onclick=async()=>{const url=location.origin+location.pathname+'?category='+n+(en?'&lang=en':'');try{if(navigator.share)await navigator.share({title:groups[n],url});else{await navigator.clipboard.writeText(url);share.textContent=t('Enlace copiado','Link copied')}}catch{share.textContent=url}};
- pages.append(share);showChildren(n);$('#gallery').scrollIntoView()
+ pages.append(share);showChildren(n);categoryProgress(n);$('#gallery').scrollIntoView()
 }
 function extras(c,i){
  const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
@@ -185,8 +190,8 @@ function extras(c,i){
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
  const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'Pinti',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click()});
  add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({files})}catch{}}else $('#png').click()}));
- if(i>=300&&i<350)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
- if(tier===2){$('.colors').insertAdjacentHTML('beforebegin','<small>'+t('Básicos · Neón · Pastel · Metalizados','Basic · Neon · Pastel · Metallic')+'</small>');$('.colors').querySelectorAll('button').forEach((b,j)=>{if(j>=92)b.style.backgroundImage='linear-gradient(130deg,#0005,transparent,#fff9,transparent,#0005)'})}
+ if(i>=300&&i<350||i>=520)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
+ 
 }
 modal.addEventListener('close',()=>modal.classList.remove('relax'));
 $('#museum').onclick=()=>{
@@ -227,11 +232,11 @@ async function start(){
  seq.forEach((id,j)=>names[id]=(n===22?[t('Laberinto','Maze'),t('Laberinto','Maze'),t('Calcula','Calculate'),t('Cuenta','Count'),t('Completa','Complete')][Math.floor(j/10)]:name)+' · '+(j+1));
  tile($('#groups'),i,(allowed(i)?'':'🔒 ')+name+' · '+seq.filter(allowed).length+'/'+seq.length,()=>gallery(n),['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599'][n%6])
  });
- masterInit();
+ masterInit();advancedInit();categoryAwardsInit();
  $('#giftRedeemButton').hidden=!shop.giftReady;
  $('#giftRedeemButton').onclick=giftDialog;
- if(shop.masterAvailable){$('.launch h2').textContent=t('520 fichas creativas por descubrir','520 creative sheets to discover');$('.launch p').textContent=t('500 fichas originales y 20 retos Master Artist. Descubre las colecciones de Pinti.','500 original sheets and 20 Master Artist challenges. Discover Pinti’s collections.');}
- const first=available().filter(i=>i%15===0).slice(0,8);
+ $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 fichas originales'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
+ const first=[0,15,30,45,60,75,90,300].filter(allowed);
  first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
  favorites();
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
@@ -239,7 +244,8 @@ async function start(){
  $('#book').onclick=$('#make').onclick=book;
  function route(){
   const key=location.hash.slice(1);
-  if(Object.hasOwn(planRoutes,key))families(planRoutes[key]);
+  if(key.startsWith('gift='))giftDialog(key.slice(5));
+  else if(Object.hasOwn(planRoutes,key))families(planRoutes[key]);
   else if(key==='cancel'||returnMessage){
    const ok=returnMessage==='ok'&&tier>0;
    const message=key==='cancel'?t('Compra cancelada','Purchase cancelled'):ok?t('Acceso confirmado','Access confirmed'):t('No se pudo verificar el acceso','Could not verify access');

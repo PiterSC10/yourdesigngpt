@@ -38,3 +38,11 @@ footer a{color:inherit}
 .gift-link{background:transparent!important;color:inherit!important;text-decoration:underline;text-underline-offset:3px;padding:8px 13px;font-size:13px;border:1px solid currentColor;border-radius:18px;margin:12px auto;opacity:.85}
 .gift-form{display:grid;gap:12px;text-align:left;max-width:500px;margin:auto}.gift-form label{display:grid;gap:4px;font-weight:bold}.gift-form input:not([type=checkbox]){width:100%;min-width:0;padding:12px;border:1px solid #baa8d0;border-radius:10px;background:white}.gift-form .gift-adult{display:flex;align-items:start;gap:8px;font-size:14px;font-weight:normal}.gift-form input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#763dc6}
 @media(max-width:440px){.master-intro{align-items:flex-start}.master-medal{margin-top:12px}.master-intro h2{font-size:25px}.master-card span{font-size:13px}}
+#body .tone-palette{display:block;max-height:clamp(170px,32vh,310px);border:1px solid #e8def5;border-radius:14px;padding:8px;overflow:auto}
+.palette-title{display:block;font-size:.88rem;margin:10px 0 5px;color:#52277b}.palette-title:first-child{margin-top:0}
+.palette-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.palette-swatches button{width:100%;min-width:0;padding:0!important;border-radius:9px!important}
+.palette-swatches button[aria-pressed=true]{outline:3px solid #392052;outline-offset:1px}.metallic-swatch{background-image:linear-gradient(130deg,#0005,transparent,#fff9,transparent,#0005)!important}
+.category-progress{grid-column:1/-1;display:grid;gap:7px;padding:12px;background:#fff2cf;border-radius:14px}.category-progress progress{width:100%}
+#categoryAwards,#advancedMandalas,.educator-seo{margin:28px 0;background:#faf3ff;border:2px solid #d5bbea;border-radius:26px;padding:clamp(14px,3vw,30px)}
+#categoryAwardList{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#categoryAwardList button{font-size:.87rem}
+#advancedMandalas progress{width:100%}.educator-seo p{max-width:76ch}.educator-seo a{color:#52277b;text-decoration:underline}

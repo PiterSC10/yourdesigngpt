@@ -26,6 +26,7 @@ import {metric,activity} from './_pingu/metrics.js';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {pattern} from './_pingu/pattern.js';
 import {makeGifts} from './_pingu/gifts.js';
+import {mandalaArt} from './_pingu/mandala-master.js';
 import {masterArt} from './_pingu/master.js';
 const plans={plus:399,premium:799,upgrade:400,flowers:199,stars:199,hearts:199,gems:199,snow:199};
 // YourDesignGPT web catalogue. Never take a product or price ID from the browser.
@@ -64,7 +65,9 @@ export function createShop(env,request=fetch,blobLoader){
  const access=!!(hasKey&&(!live||catalogue)&&secret.length>=32&&/^https:\/\/[a-z0-9.-]+$/.test(origin));
  const recovery=!!(access&&env.RESEND_API_KEY&&env.YDG_BUDGET_FROM);
  const master=masterArt(env.PINGU_MASTER_KEY);
- const giftReady=!!(recovery&&env.BLOB_READ_WRITE_TOKEN&&env.PINGU_GIFT_OWNER);
+ const mandalas=mandalaArt(env.PINGU_MANDALA_KEY);
+ const inviteReady=!!(recovery&&env.PINGU_GIFT_OWNER);
+ const giftReady=!!(inviteReady&&env.BLOB_READ_WRITE_TOKEN);
  const gifts=makeGifts(value=>sign(value),{token:env.BLOB_READ_WRITE_TOKEN},blobLoader);
  const ready=!!(access&&(live?env.PINGU_SALES==='enabled'&&env.PINGU_TAX_CODE==='txcd_10000000'&&env.PINGU_WEBHOOK_SECRET&&recovery:env.PINGU_SALES!=='disabled'));
  const sign=value=>createHmac('sha256',secret).update(value).digest('hex');
@@ -90,11 +93,14 @@ export function createShop(env,request=fetch,blobLoader){
   if(!r.ok)throw Error('Stripe unavailable');
   return r.json();
  }
+ const invitation=link=>{const data=verify('gift-invite',link);return data&&['plus','premium'].includes(data.plan)&&gifts.normalizeEmail(data.email)&&/^[a-f0-9]{32}$/.test(data.nonce)?data:null};
+ const inviteCode=data=>'PINTI-'+sign('invite-code:'+data.nonce).slice(0,20).toUpperCase();
  const receipt=id=>stripe('checkout/sessions/'+encodeURIComponent(id)+'?expand[]=payment_intent.latest_charge');
  async function verifiedPlan(order){
   if(!valid(order,live))return;
   const {plan,plus}=order.metadata;
   if(plan!=='upgrade')return plan;
+  if(order.metadata.gift_invite){const inv=invitation(order.metadata.gift_invite);return inv?.plan==='plus'&&emailOf(order)===inv.email?'premium':undefined;}
   if(order.metadata.gift){
    if(!giftReady||!await gifts.rights(order.metadata.gift))return;
    return 'premium';
@@ -121,7 +127,7 @@ export function createShop(env,request=fetch,blobLoader){
   const send=(status,body)=>res.status(status).json(body);
   const cookie=(name,value,age)=>res.setHeader('Set-Cookie',name+'='+value+'; Path=/api/pingu; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax');
   const read=name=>req.headers.cookie?.split(/; */).find(v=>v.startsWith(name+'='))?.slice(name.length+1);
-  const login=(owned,purchase,giftEmail)=>cookie('pc_access',token('access-v2',{owned,purchase,giftEmail},live?2592000000:3600000),live?2592000:3600);
+  const login=(owned,purchase,giftEmail,giftInvite)=>cookie('pc_access',token('access-v2',{owned,purchase,giftEmail,giftInvite},live?2592000000:3600000),live?2592000:3600);
   try{
    const sessionData=verify('access-v2',read('pc_access'));
    let owned=sessionData?.owned||[],purchase;
@@ -131,6 +137,8 @@ export function createShop(env,request=fetch,blobLoader){
     owned=current?[current]:[];
    }
    let giftPlan=null;
+   const direct=inviteReady?invitation(sessionData?.giftInvite):null;
+   if(direct){giftPlan=direct.plan;if(!owned.includes('premium'))owned=[giftPlan];}
    if(giftReady&&sessionData?.giftEmail&&(req.method==='GET'||req.body?.action==='checkout')){
     giftPlan=await gifts.rights(gifts.emailHash(sessionData.giftEmail));
     if(giftPlan&&!owned.includes('premium'))owned=[giftPlan];
@@ -138,8 +146,11 @@ export function createShop(env,request=fetch,blobLoader){
    }
    if(req.method==='GET'){
     const level=owned.includes('premium')?2:owned.includes('plus')?1:0;
+    if(req.query?.collection==='mandalas'||new URL(req.url||'','https://yourdesigngpt.es').searchParams.get('collection')==='mandalas'){
+     return level===2&&mandalas.length===50?send(200,{mandalas}):send(403,{});
+    }
     const plates=catalogue?.map((row,n)=>row.slice(0,level===2?row.length:level===1?n<12?10:0:n<7||n===20?1:0));
-    return send(200,{ready,recovery,giftReady,owned,live,catalogue:!!catalogue,plates,masterAvailable:master.length===20,master:level===2?master:[]});
+    return send(200,{ready,recovery,giftReady:inviteReady,owned,live,catalogue:!!catalogue,plates,mandalasAvailable:mandalas.length===50,masterAvailable:master.length===20,master:level===2?master:[]});
 
    }
 
@@ -153,19 +164,35 @@ export function createShop(env,request=fetch,blobLoader){
    }
    if(action!=='admin'&&(!access||(!ready&&action==='checkout')))return send(503,{ready:false});
    if(action==='logout'){cookie('pc_access','',0);return send(200,{})}
-   if(action==='gift-admin-start'&&giftReady){
+   if(action==='gift-admin-start'&&inviteReady){
     const owner=gifts.normalizeEmail(env.PINGU_GIFT_OWNER);
     if(!owner)return send(503,{});
     await giftMail(owner,'gift-admin',true,'/pingucolor/regalos.html#admin=','PinguColor · Acceso privado a regalos');
     return send(200,{});
    }
-   if(action==='gift-admin-auth'&&giftReady){
+   if(action==='gift-admin-auth'&&inviteReady){
     if(verify('gift-admin',link)!==true)return send(403,{});
     cookie('pc_gift_admin',token('gift-admin-session',true,3600000),3600);
     return send(200,{});
    }
-   if(action==='gift-admin-status')return send(200,{authorized:giftReady&&verify('gift-admin-session',read('pc_gift_admin'))===true});
+   if(action==='gift-admin-status')return send(200,{authorized:inviteReady&&verify('gift-admin-session',read('pc_gift_admin'))===true});
    if(action==='gift-admin-logout'){cookie('pc_gift_admin','',0);return send(200,{})}
+   if(action==='gift-invite-issue'){
+    if(!inviteReady||verify('gift-admin-session',read('pc_gift_admin'))!==true)return send(403,{});
+    const email=gifts.normalizeEmail(req.body.email),owner=gifts.normalizeEmail(env.PINGU_GIFT_OWNER);
+    if(!email||!owner||!['plus','premium'].includes(plan))return send(400,{});
+    const data={email,plan,nonce:randomBytes(16).toString('hex')};
+    const link=token('gift-invite',data,315360000000),code=inviteCode(data),url=origin+'/pingucolor/#gift='+link;
+    const message=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('invite-mail:'+data.nonce)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[owner],subject:'PinguColor · Invitación '+plan,text:'Invitación personal para '+email+'\nPlan: '+plan+'\nEnlace: '+url+'\nCódigo fijo de esta invitación: '+code+'\nEnvíale ambos al destinatario. Deberá verificar su correo. Guarda esta invitación para recuperar el acceso en otros dispositivos.'})});
+    return send(200,{code,url,emailed:message.ok});
+   }
+   if(action==='gift-invite-claim'){
+    if(!inviteReady||adult!==true)return send(403,{});
+    const inv=invitation(link),code=String(req.body.code||'').trim().toUpperCase();
+    if(!inv||code!==inviteCode(inv)||gifts.normalizeEmail(req.body.email)!==inv.email)return send(400,{});
+    await giftMail(inv.email,'gift-invite-verified',link,'/pingucolor/#access=','PinguColor · Activa tu invitación');
+    return send(200,{});
+   }
    if(['gift-issue','gift-list','gift-revoke'].includes(action)){
     if(!giftReady||verify('gift-admin-session',read('pc_gift_admin'))!==true)return send(403,{});
     const email=gifts.normalizeEmail(req.body.email);
@@ -201,7 +228,7 @@ export function createShop(env,request=fetch,blobLoader){
       'line_items[0][price_data][product_data][name]':'PinguColor · '+plan};
     const session=await stripe('checkout/sessions',{...item,'allowed_payment_method_types[0]':'card',
       'automatic_tax[enabled]':'true','billing_address_collection':'required','metadata[consent]':'adult-immediate-waiver-v2',
-      mode:'payment',...(giftedUpgrade?{customer_creation:'always',customer_email:sessionData.giftEmail,'metadata[gift]':gifts.emailHash(sessionData.giftEmail)}:plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
+      mode:'payment',...(giftedUpgrade?{customer_creation:'always',customer_email:direct?.email||sessionData.giftEmail,...(direct?{'metadata[gift_invite]':sessionData.giftInvite}:{'metadata[gift]':gifts.emailHash(sessionData.giftEmail)})}:plan==='upgrade'?{customer:purchase.customer,'customer_update[address]':'auto','metadata[plus]':purchase.id}:{customer_creation:'always'}),
       'metadata[shop]':'pingu-v1','metadata[plan]':plan,client_reference_id:nonce,
       'line_items[0][quantity]':1,success_url:base+'#paid={CHECKOUT_SESSION_ID}',cancel_url:base+'#cancel'});
     if(session.livemode!==live||!session.url?.startsWith('https://checkout.stripe.com/'))throw Error();
@@ -229,6 +256,9 @@ export function createShop(env,request=fetch,blobLoader){
     return send(200,{});
    }
    if(action==='restore'){
+    const invitationLink=inviteReady?verify('gift-invite-verified',link):null;
+    const inv=invitationLink?invitation(invitationLink):null;
+    if(inv){login([inv.plan],undefined,undefined,invitationLink);return send(200,{owned:[inv.plan]});}
     const claim=giftReady?verify('gift-claim',link):null;
     const email=claim?.email||verify('recover',link);if(!gifts.normalizeEmail(email))return send(403,{});
     if(claim&&(!giftReady||gifts.emailHash(email)!==claim.hash||!await gifts.decide(claim.hash,claim.id,'active')))return send(403,{});
