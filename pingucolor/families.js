@@ -8,14 +8,17 @@ function feature(value){
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
 function comparison(){
+ const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
+ const plus=tier>=1?`<span class="pc-plan-owned">${t("Incluido","Included")}</span>`:action("plus",t("Elegir Plus","Choose Plus"));
+ const premium=tier===2?`<span class="pc-plan-owned">${t("Activo","Active")}</span>`:tier===1?action("upgrade",t("Mejorar · 4 €","Upgrade · €4")):action("premium",t("Elegir Premium","Choose Premium"));
  const lines=rows.map(([es,eng,...values])=>'<tr><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
  <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Pago único, sin suscripción. Las compras aún no están disponibles. Puedes probar 8 fichas gratis.','One-time payment, no subscription. Purchases are not available yet. Try 8 sheets for free.')}</p>
  <table class="plan-grid" aria-label="${t('Comparar planes','Compare plans')}">
  <thead><tr><th scope="col">${t('Plan','Plan')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
- <tbody>${lines}</tbody></table>
- <p>${t('Gratis incluye 7 categorías y un mandala de muestra. De Plus a Premium por 4 € con tu compra recuperada.','Free includes 7 categories and a sample mandala. Restore Plus to upgrade for €4.')}</p></div>`;
+ <tbody>${lines}</tbody><tfoot><tr><th scope="row">${t("Elige tu plan","Choose your plan")}</th><td></td><td>${plus}</td><td>${premium}</td></tr></tfoot></table>
+ <p>${t('Gratis incluye 7 categorías y un mandala de muestra. Si ya tienes Plus, recupera tu compra para pasar a Premium por solo 4 €.','Free includes 7 categories and a sample mandala. Restore Plus to upgrade for €4.')}</p></div>`;
 }
 let checkoutPending=false;
 async function redirectToStripe(plan){
@@ -33,17 +36,23 @@ window.addEventListener('pageshow',e=>{
 });
 const planRoutes={plus:'plus',premium:'premium',ampliacion:'upgrade',recuperar:'recover'};
 function families(selection){
+ if(checkoutPending)return;
  let choice=typeof selection==='string'?selection:'';
+ if(!choice){if(modal.open)modal.close();$('#planes').scrollIntoView();return;}
+ if(modal.open)modal.close();
  if(tier===1&&choice==='premium')choice='upgrade';
+ const checkout=$('#planCheckout');
+ checkout.hidden=false;
+ $('#comparison').querySelectorAll('[data-plan]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.plan===choice)));
  const already=tier===2||tier===1&&choice==='plus';
  const needsPlus=choice==='upgrade'&&tier===0;
  const title=choice==='plus'?'Plus · 3,99 €':choice==='premium'?"Premium · 7,99 €":choice==='upgrade'?'Plus → Premium · 4 €':choice==='recover'?t('Recuperar acceso','Restore access'):'';
 
- openPanel(t('Planes y precios','Plans and pricing'),comparison()+
+ checkout.innerHTML=
  '<details class="buy-info"><summary>'+t('¿Cómo funciona el pago?','How does payment work?')+'</summary><p>'+
  t('Un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','An adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
- '</p></details><button class="cta">'+t('Ver dibujos gratis','See free drawings')+'</button>');
- $('#body .cta').onclick=()=>{modal.close();$('#samples').scrollIntoView()};
+ '</p></details><button class="outline pc-choice-close">'+t('Cerrar','Close')+'</button>';
+ checkout.querySelector('.pc-choice-close').onclick=()=>{checkout.hidden=true;checkout.replaceChildren();$('#comparison').querySelectorAll('[data-plan]').forEach(button=>button.setAttribute('aria-expanded','false'));$('#comparison tfoot').scrollIntoView({block:'center'});};
  const note=document.createElement('section');note.className='pc-choice';
  const label=document.createElement('strong');label.textContent=title||t('Elige tu plan','Choose your plan');
  const msg=document.createElement('p');
@@ -55,9 +64,9 @@ function families(selection){
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
  if(!shop.ready&&choice&&!(shop.recovery&&choice==="recover"))msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
- body.prepend(note);
+ checkout.prepend(note);
  if(shop.ready||shop.recovery){
-  $('#body').insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
+  checkout.insertAdjacentHTML('beforeend','<section id="testpay"><h3>Stripe · '+(shop.live?t('Pago único','Single payment'):t('Solo pruebas','Test only'))+'</h3><label><input type="checkbox"> '+(shop.live?t('Soy adulto y quiero comprar el plan seleccionado.','I am an adult purchasing the selected plan.'):t('Soy adulto y quiero probar el pago sin cargos reales.','I am an adult testing checkout without real charges.'))+'</label><div class="row"></div><p role="status"></p></section>');
   $('#testpay .row').insertAdjacentHTML('beforebegin','<label><input id=consent type=checkbox> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate delivery and acknowledge losing my withdrawal right once delivery starts.')+' <a href=info.html#terms target=_blank>'+t('Condiciones','Terms')+'</a></label>');const status=$('#testpay p'), check=$('#testpay input');
   let busy=false;
   const consent=$('#consent'),pay=$('#testpay');
@@ -67,7 +76,7 @@ function families(selection){
   }
   for(const [plan,price] of tier===1?[['upgrade','4 €']]:[['plus','3,99 €'],['premium','7,99 €']]){
    if(!shop.ready||(choice&&choice!==plan)||shop.owned.includes(plan)||shop.owned.includes('premium'))continue;
-   const btn=document.createElement('button');btn.className='outline';btn.textContent=(plan==='upgrade'?'Plus → Premium':plan==='plus'?'Plus':'Premium')+' · '+price;btn.disabled=true;
+   const btn=document.createElement('button');btn.className='cta';btn.textContent=t('Continuar a Stripe','Continue to Stripe')+' · '+price;btn.disabled=true;
    const update=()=>btn.disabled=busy||!check.checked||!consent.checked;
    check.addEventListener('change',update);$('#consent').addEventListener('change',update);
    btn.onclick=async()=>{if(!$('#consent').checked){status.textContent=t('Revisa el consentimiento de entrega.','Check delivery consent.');return}if(!check.checked||busy)return;
@@ -84,10 +93,9 @@ function families(selection){
    };
   }
  }
- modal.scrollTop=0;
+ checkout.scrollIntoView({block:'center'});
 }
-$('#comparison').innerHTML=comparison();
-$('#families').onclick=$('#parents').onclick=families;
+$('#families').onclick=()=>families();
 
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('pc2-'+k)??JSON.stringify(f))}catch{return f}};
 function store(k,v){try{localStorage.setItem('pc2-'+k,JSON.stringify(v))}catch{}}
@@ -139,7 +147,7 @@ function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
  const open=allowed(i);
  const rank=Math.min(2,Math.floor((i<300?i%15:(i-300)%50)/(i<300?5:17)));const b=tile(wrap,i,names[i]+' · '+t(['4+ Fácil','6+ Medio','9+ Difícil'],['4+ Easy','6+ Medium','9+ Hard'])[rank],()=>studio(i));
- if(!open){b.onclick=()=>families(i<180&&i%15<10?'plus':'premium');b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
+ if(!open){b.onclick=()=>families();b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
  const star=document.createElement('button');star.className='fav';star.ariaLabel=t('Favorito','Favourite');
  function paint(){star.ariaPressed=String(saved.has(i));star.textContent=saved.has(i)?'♥':'♡'}
  star.onclick=()=>{if(saved.has(i))saved.delete(i);else saved.add(i);store('saved',[...saved]);paint();favorites()};
@@ -197,65 +205,20 @@ $('#music').onclick=async()=>{
 async function start(){
  await Promise.all(thumbs.map(a=>a.decode()));
  try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
- const heroPlans=$('#startPlans'),paidLive=shop.ready&&shop.live;
- heroPlans.replaceChildren();
- let approval;
- if(shop.ready&&tier<2){
-  approval=document.createElement('form');
-  approval.className='pc-adult';
-  approval.innerHTML='<label><input type="checkbox" required> '+t('Soy adulto y autorizo esta compra.','I am an adult and authorise this purchase.')+'</label>'+
-   '<label><input type="checkbox" required> '+t('Solicito acceso inmediato y reconozco que perderé el derecho de desistimiento cuando comience el suministro.','I request immediate access and acknowledge losing my withdrawal right once delivery starts.')+'</label>'+
-   '<a href="info.html#terms" target="_blank" rel="noopener">'+t('Condiciones','Terms')+'</a>';
-  approval.onsubmit=e=>e.preventDefault();
-  heroPlans.before(approval);
- }
-
- function planLink(key,label){
-  const a=document.createElement('a');a.href='#'+key;a.textContent=label;
-  a.onclick=e=>{if(location.hash===a.hash){e.preventDefault();route()}};
-  if(approval&&key!=='recuperar'){
-   a.onclick=async e=>{
-    e.preventDefault();
-    if(checkoutPending||!approval.reportValidity())return;
-    const state=$('#shopState');
-    state.textContent=t('Abriendo Stripe…','Opening Stripe…');
-    heroPlans.setAttribute('aria-busy','true');
-    try{await redirectToStripe(planRoutes[key])}
-    catch{
-     state.textContent=t('No se pudo abrir Stripe. Vuelve a intentarlo.','Could not open Stripe. Try again.');
-     heroPlans.removeAttribute('aria-busy');
-    }
-   };
-  }
-  heroPlans.append(a);
- }
- const pay=paidLive?t('Pagar con Stripe · ','Pay with Stripe · '):'';
- if(!tier){
-  planLink('plus',pay+'Plus · 3,99 €');
-  planLink('premium',pay+'Premium · 7,99 €');
- }else{
+ if(tier){
   const open=document.querySelector('.hero .cta');
   open.textContent=t('Ver mis dibujos','My drawings');open.href='#dibujos';
-  if(tier===1)planLink('ampliacion',t('Pasar a Premium · 4 €','Upgrade to Premium · €4'));
  }
- if(shop.recovery)planLink('recuperar',t('Recuperar compra','Restore purchase'));
- $('#shopState').textContent=tier===2?t('Premium activo','Premium active'):
-  paidLive?t('Pago único para adultos · Sin suscripción','One-time payment for adults · No subscription'):
-  shop.ready?t('Entorno de pruebas · Sin cargos','Test environment · No charges'):
-  t('Puedes pintar gratis. Los planes de pago aún no están a la venta.','Colour for free. Paid plans are not on sale yet.');
  if(location.hash==='#cancel')$('#notice').textContent=t('Compra cancelada.','Purchase cancelled.');
  $('#inventory').textContent=[t('Gratis','Free'),'Plus','Premium'][tier]+' · '+art.size+' '+t('fichas','sheets');
  $('#comparison').innerHTML=comparison();
- const nav=document.createElement('nav');nav.className='pc-links';
- nav.ariaLabel=t('Detalles de los planes','Plan details');
- const links=tier===2?[]:tier===1?[['ampliacion','Plus → Premium']]:[['plus','Plus'],['premium','Premium'],['ampliacion','Plus → Premium']];
- if(shop.recovery)links.push(['recuperar',t('Recuperar acceso','Restore access')]);
- for(const [path,label] of links){
-  const link=document.createElement('a');link.href='#'+path;link.textContent=label;
-  link.onclick=e=>{if(location.hash===link.hash){e.preventDefault();route()}};
-  nav.append(link);
+ $('#comparison').querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>families(button.dataset.plan));
+ if(shop.recovery){
+  const recovery=document.createElement('a');recovery.className='pc-recovery';recovery.href='#recuperar';
+  recovery.textContent=t('¿Ya has comprado? Recuperar acceso','Already purchased? Restore access');
+  recovery.onclick=e=>{e.preventDefault();families('recover')};
+  $('#comparison').append(recovery);
  }
- if(links.length)$('#comparison').append(nav);
  $('.banner p').textContent=t('Plus · 20 páginas. Premium · 50 páginas.','Plus · 20 pages. Premium · 50 pages.');
  groups.forEach((name,n)=>{
  const seq=items(n),i=seq[0];
