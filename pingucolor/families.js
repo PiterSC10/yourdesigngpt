@@ -10,7 +10,7 @@ function feature(value){
 function comparison(){
  const lines=rows.map(([es,eng,...values])=>'<tr><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
- <p class="plan-note">${shop.ready&&shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Pago único, sin suscripción. Las compras aún no están disponibles. Puedes probar 8 fichas gratis.','One-time payment, no subscription. Purchases are not available yet. Try 8 sheets for free.')}</p>
+ <p class="plan-note">${shop.ready?(shop.live?t('Pago único, sin suscripción.','One-time payment, no subscription.'):t('Entorno de pruebas. Los pagos son simulados.','Test environment. Payments are simulated.')):t('Pago único, sin suscripción. Las compras aún no están disponibles. Puedes probar 8 fichas gratis.','One-time payment, no subscription. Purchases are not available yet. Try 8 sheets for free.')}</p>
  <table class="plan-grid" aria-label="${t('Comparar planes','Compare plans')}">
  <thead><tr><th scope="col">${t('Plan','Plan')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
@@ -115,6 +115,7 @@ async function loadAccess(){
  shop=await request();
 
  tier=shop.owned.includes('premium')?2:shop.owned.includes('plus')?1:0;
+ if(!shop.live&&shop.ready&&!shop.catalogue){await decode(await (await fetch('sample.json')).json());return;}
  if(!shop.plates||shop.plates.flat().length!==[8,120,500][tier])throw Error();
  await decode(shop.plates);
 }
