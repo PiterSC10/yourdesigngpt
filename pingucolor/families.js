@@ -269,6 +269,7 @@ async function start(){
    returnMessage='';
   }
  }
+ await window.pintiReady;
  window.addEventListener('hashchange',route);route();
  const cat=new URLSearchParams(location.search).get('category');if(!modal.open&&cat!==null&&groups[+cat])gallery(+cat);
 }
