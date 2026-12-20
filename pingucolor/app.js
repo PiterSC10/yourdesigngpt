@@ -430,7 +430,8 @@ async function studio(i){
   d.style.cssText='border:0;border-radius:20px;text-align:center';d.append(large,t('Toca para cerrar','Tap to close'));document.body.append(d);
   d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
  };
- const fx=document.createElement('select');
+ const fx=document.createElement('select'),swatch=canvas(252);
+ swatch.height=84;swatch.setAttribute('role','img');swatch.style.cssText='grid-column:1/-1;width:100%;height:46px;object-fit:contain;background:#faf6ff;border-radius:12px;border:1px solid #d6c6ee';
  if(premium){
   const box=document.createElement('div');box.style.cssText='justify-content:center;display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1';
   const minus=action('−',()=>scale(zoom/1.5)),pct=action('100%',()=>scale(1)),plus=action('+',()=>scale(zoom*1.5)),hand=action('✋',()=>{pan=!pan;hand.ariaPressed=String(pan);hand.style.background=pan?'#ffd36a':'#efe9ff';view.style.cursor=pan?'grab':'crosshair'});
@@ -439,8 +440,8 @@ async function studio(i){
   const slider=document.createElement('input');slider.type='range';slider.min=100;slider.max=800;slider.value=100;slider.style.width='100%';slider.ariaLabel=t('Zoom de precisión','Precision zoom');slider.oninput=()=>scale(+slider.value/100);box.append(slider);
   tools.update=()=>{slider.value=Math.round(zoom*100);pct.textContent=Math.round(zoom*100)+'%';minus.disabled=zoom===1;plus.disabled=zoom===8};
   fx.ariaLabel=t('Efecto de relleno','Fill effect');fx.style.cssText='width:100%;padding:9px;border-radius:12px;border:1px solid #d6c6ee;font-size:16px';
-  t(['Liso','Rayas','Lunares','Difuminado','Degradado','Cuadros','Cebra','Estrellas','Galaxia','Cristal','Leopardo','Corazones'],['Solid','Stripes','Dots','Soft glow','Gradient','Checks','Zebra','Stars','Galaxy','Crystal','Leopard','Hearts']).forEach((v,k)=>fx.add(new Option(t('Relleno · ','Fill · ')+v,k)));
-  $('.modes').before(fx);fx.onchange=()=>{if(pan)hand.click();modes[0].click()};
+  t(['Liso','Rayas','Lunares','Difuminado circular','Degradado vertical','Cuadros','Cebra','Estrellas','Galaxia','Cristal','Leopardo','Corazones'],['Solid','Stripes','Dots','Radial fade','Vertical gradient','Checks','Zebra','Stars','Galaxy','Crystal','Leopard','Hearts']).forEach((v,k)=>fx.add(new Option(v,k)));
+  $('.modes').before(fx);fx.onchange=()=>{if(pan)hand.click();previewFill();modes[mode===9?9:0].click()};
  }
  function scale(z,u=.5,v=.5,x=u,y=v){
   const next=Math.max(1,Math.min(8,z)),limit=1-1/next;
@@ -491,7 +492,7 @@ async function studio(i){
  const paletteMenu=document.createElement('select'),chip=document.createElement('span');
  const grid=document.createElement('div');grid.className='palette-swatches';
  function showColor(hex,metal=false){
-  color=hex;metallicTone=metal;chip.style.background='#'+hex;chip.title='#'+hex;
+  color=hex;metallicTone=metal;if(premium)previewFill();chip.style.background='#'+hex;chip.title='#'+hex;
   for(const b of grid.children)b.ariaPressed=String(b.dataset.hex===hex)
  }
  function showPalette(group){
@@ -520,7 +521,7 @@ async function studio(i){
    el.onchange=()=>{const j=+el.value;if(j)fn(j);el.value=0};
   }
   function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;area.append(b);return b}
-  for(const [j,label] of t(['🌈 Arcoíris','🖍 Ceras','💧 Acuarela','🔎 Cuentagotas','🪣 Relleno mágico'],['🌈 Rainbow','🖍 Crayon','💧 Watercolour','🔎 Eyedropper','🪣 Magic fill']).entries()){
+  for(const [j,label] of t(['🌈 Arcoíris','🖍 Ceras','💧 Acuarela','🔎 Cuentagotas','Mismo color'],['🌈 Rainbow','🖍 Crayon','💧 Watercolour','🔎 Eyedropper','Same colour']).entries()){
    const b=button(label,()=>{if(pan)panButton.click();mode=j+5;select(b)});modes.push(b)
   }
   for(const [id,title] of [[11,t('✏️ Lápiz','✏️ Pencil')],[12,t('💡 Neón','💡 Neon')],[13,t('🌀 Difuminar','🌀 Blend')]]){
@@ -560,13 +561,15 @@ async function studio(i){
    tab.textContent=v;tabs.append(tab);rack.append(panel);sections.push(panel);
    tab.onclick=()=>{toggle(j);if(j===0)modes[0].click();else if(j===1)modes[1].click();else{if(pan)panButton.click();mode=10;select(null);status.textContent=t('Sello ','Stamp ')+stamp}}
   });
-  sections[0].append(fx,modes[0],modes[9]);
+  modes[0].textContent=t('Una zona','One area');
+  sections[0].append(fx,swatch,modes[0],modes[9]);
   sections[1].append(...[1,11,3,6,7,4,12,5,13,2].map(n=>modes[n]));
   sections[2].append(...decos);
   actions.remove();area.prepend(modes[8]);area.append(status);
   modes[8].onclick=()=>{if(pan)panButton.click();mode=8;select(modes[8]);status.textContent=t('Toca un color del dibujo','Tap a colour in the picture')};
-  modes[0].onclick=()=>{toggle(0);if(pan)panButton.click();mode=0;select(modes[0]);status.textContent=fx.selectedOptions[0].textContent};
+  modes[0].onclick=()=>{toggle(0);if(pan)panButton.click();mode=0;select(modes[0]);status.textContent=t("Toca el hueco que quieras pintar.","Tap one area to fill it.")};
   modes[1].onclick=()=>{toggle(1);if(pan)panButton.click();mode=1;select(modes[1])};
+  modes[9].onclick=()=>{toggle(0);if(pan)panButton.click();mode=9;select(modes[9]);status.textContent=t('Toca un color para cambiarlo en todo el dibujo. El fondo va aparte.','Tap a colour to replace it throughout the picture. The background stays separate.')};
   tabs.firstChild.click();
  }
  function tap(x,y){
@@ -578,59 +581,89 @@ async function studio(i){
   if(mode===10){
    g.save();g.fillStyle='#'+color;g.font=(45+Number($('.controls input[type=range]').value)*2)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(stamp,x,y);if(mirror)g.fillText(stamp,size-x,y);g.restore();render()
   }else if(mode===9){
-   const im=snap(),a=im.data,p=y*size+x,rgb=color.match(/../g).map(h=>parseInt(h,16)),orig=a.slice(p*4,p*4+3);
+   const im=snap(),a=im.data,p=y*size+x,orig=a.slice(p*4,p*4+3);
    guard??=fillGuard(base,size);
    if(guard[p]){
     // Keep the sheet background separate from enclosed regions.
     const outside=new Uint8Array(size*size),q=new Int32Array(size*size);let n=0;
     function add(k){if(guard[k]&&!outside[k]){outside[k]=1;q[n++]=k}}
-    add(0);for(let z=0;z<n;z++){const k=q[z];if(k%size)add(k-1);if(k%size<size-1)add(k+1);if(k>=size)add(k-size);if(k<size*(size-1))add(k+size)}
-    for(let k=0;k<guard.length;k++)if(guard[k]&&outside[k]===outside[p]&&Math.abs(a[4*k]-orig[0])+Math.abs(a[4*k+1]-orig[1])+Math.abs(a[4*k+2]-orig[2])<36)a.set(rgb,4*k);
+    for(let j=0;j<size;j++){add(j);add(size*(size-1)+j);add(j*size);add(j*size+size-1)}
+    for(let z=0;z<n;z++){const k=q[z];if(k%size)add(k-1);if(k%size<size-1)add(k+1);if(k>=size)add(k-size);if(k<size*(size-1))add(k+size)}
+    const draw=pattern(+fx.value,color,metallicTone,x,y,0,0,size-1,size-1);
+    for(let k=0;k<guard.length;k++)if(guard[k]&&outside[k]===outside[p]&&Math.abs(a[4*k]-orig[0])+Math.abs(a[4*k+1]-orig[1])+Math.abs(a[4*k+2]-orig[2])<36)draw(a,4*k,k%size,Math.floor(k/size));
     g.putImageData(im,0,0);render()
    }
   }else{fill(x,y);if(mirror)fill(size-1-x,y)}
   return true
  }
  const drawing=()=>mode>0&&mode<8||mode>=11&&mode<=13;
+ function pattern(effect,hex,metallic,cx,cy,xmin,ymin,xmax,ymax){
+  const rgb=hex.match(/../g).map(v=>parseInt(v,16)),light=Math.min(...rgb)>215,dark=Math.max(...rgb)<68;
+  const radiusMax=Math.max(1,Math.hypot(Math.max(cx-xmin,xmax-cx),Math.max(cy-ymin,ymax-cy)));
+  const density=effect===3||effect===4?1:Math.max(1,Math.min(5,84/Math.max(1,Math.min(xmax-xmin,ymax-ymin))));
+  return (a,k,X,Y)=>{
+    const glint=metallic?Math.round(90*Math.pow(.5+.5*Math.cos((X+Y)*.032),6)-26):0;
+    X=Math.floor(X*density);Y=Math.floor(Y*density);
+    const u=X%42-21,v=Y%42-21;
+    let mix=0;
+    switch(effect){
+     case 3:{const f=Math.min(1,Math.hypot(X-cx,Y-cy)/radiusMax);mix=.92*f*f*(3-2*f);break}
+     case 4:mix=.62-.96*(Y-ymin)/Math.max(1,ymax-ymin);break;
+     case 1:mix=(X+Y)%36<16?.66:0;break;
+     case 2:mix=u*u+v*v<95?.85:0;break;
+     case 5:mix=((X>>5)^(Y>>5))&1?.64:0;break;
+     case 6:mix=Math.sin(X*.13+3*Math.sin(Y*.035+X*.012))>.2?-.76:.24;break;
+     case 7:{
+      const angle=Math.abs(((Math.atan2(v,u)+Math.PI*2.7)%(Math.PI*.4))-Math.PI*.2);
+      mix=Math.hypot(u,v)*(Math.cos(angle)+2.25*Math.sin(angle))<18?.85:0;break
+     }
+     case 8:{
+      const gas=Math.sin(X*.026+Math.sin(Y*.024)*3);
+      mix=(X*71+Y*43+X*Y)%197===0||Math.abs(u)*Math.abs(v)<2&&Math.abs(u)+Math.abs(v)<6?1:-.43+.4*gas;break
+     }
+     case 10:{const r=Math.hypot(u,v*1.25)+3*Math.sin(u*.32+v*.14);mix=r<9?-.22:r<15?-.78:0;break}
+     case 11:{const h=u/15,k=-v/15;mix=(h*h+k*k-1)**3-h*h*k**3<0?.85:0;break}
+     case 12:{const r=Math.hypot((X%390-195)*.22,Y%144-72);mix=.17*Math.sin(.53*r+Math.sin(X*.022)*2)+.09*Math.sin(r*2.7)+(r<10?-.35:0);break}
+     case 13:mix=Y%49<5||(X+Math.floor(Y/49)%2*54)%108<5?.8:0;break;
+     case 14:{const row=Y%36,col=Math.floor((X+Y-row)/19),u=(X+Y-row)%19;mix=Math.abs(u-8-(36-row)*Math.sin(col*47)*.28)<row*.14?-.28:.15*Math.sin(col*13)+.18*(1-row/36);break}
+     case 15:{
+      let grain=Math.imul(X,73856093)^Math.imul(Y,19349663);
+      grain=Math.imul(grain^(grain>>>16),0x45d9f3b);
+      mix=((grain^(grain>>>16))&255)/400-.32;break
+     }
+     case 16:{const wave=Math.sin(Y*.13+1.6*Math.sin(X*.027+Y*.018));mix=wave>.89?.66:wave*.16+.13*Math.cos(Y*.04+X*.02);break}
+     case 9:mix=(Math.floor(X/47)*7+Math.floor(Y/47)*3+(X%47>Y%47?4:0))%9*.1-.36;break;
+    }
+    if(light&&mix>0)mix*=-.64;
+    if(dark&&mix<0)mix*=-.7;
+    for(let b=0;b<3;b++)a[k+b]=rgb[b]*(1-Math.abs(mix))+255*Math.max(0,mix)+glint;
+  }
+ }
+ function previewFill(){
+  const ctx=swatch.getContext('2d'),im=ctx.createImageData(252,84);
+  const draw=pattern(+fx.value,color,metallicTone,126,42,0,0,251,83);
+  for(let k=0;k<252*84;k++){draw(im.data,4*k,k%252,Math.floor(k/252));im.data[4*k+3]=255}
+  ctx.putImageData(im,0,0);swatch.ariaLabel=fx.selectedOptions[0].textContent
+ }
  let guard;
  function fill(x,y){
   const img=snap(),a=img.data,p=y*size+x;
   guard??=fillGuard(base,size);
   if(!guard[p])return;
   const radius=Math.min(5,guard[p]-1);
-  const rgb=color.match(/../g).map(v=>parseInt(v,16));
   const effect=+fx.value,metallic=premium&&metallicTone;
   const stack=[p],seen=new Uint8Array(size*size);
   // Mark queued pixels once. Large areas must not grow an unbounded JS stack.
   seen[p]=2;
   function enqueue(j){if(guard[j]&&!seen[j]){seen[j]=2;stack.push(j)}}
   let ymin=size,ymax=0,xmin=size,xmax=0;
-  const gradient=effect===3||effect===4;
+
   while(stack.length){
     const j=stack.pop(),k=j*4;
     if(seen[j]===1||!guard[j])continue;
     seen[j]=1;
-    const glint=metallic?Math.round(90*Math.pow(.5+.5*Math.cos((j%size+Math.floor(j/size))*.032),6)-26):0;
-    const X=j%size,Y=Math.floor(j/size),u=X%42-21,v=Y%42-21;
-    if(gradient){ymin=Math.min(ymin,Y);ymax=Math.max(ymax,Y);xmin=Math.min(xmin,X);xmax=Math.max(xmax,X)}
-    let mix=0;
-    switch(effect){
-     case 1:mix=(X+Y)%36<16?.66:0;break;
-     case 2:mix=u*u+v*v<95?.85:0;break;
-     case 5:mix=((X>>5)^(Y>>5))&1?.64:0;break;
-     case 6:mix=Math.sin(X*.13+3*Math.sin(Y*.035+X*.012))>.2?-.76:.24;break;
-     case 7:mix=Math.hypot(u,v)<10+5*Math.sin(5*Math.atan2(v,u))?.85:0;break;
-     case 8:mix=(X*71+Y*43+X*Y)%197===0?1:-.43+.32*Math.sin(X*.026+Math.sin(Y*.024)*3);break;
-     case 10:{const r=Math.hypot(u,v*1.25)+3*Math.sin(u*.32+v*.14);mix=r<9?-.22:r<15?-.78:0;break}
-     case 11:mix=(u*u/196+v*v/196-1)**3+u*u*v**3/537824<0?.85:0;break;
-     case 12:{const r=Math.hypot((X%390-195)*.22,Y%144-72);mix=.17*Math.sin(.53*r+Math.sin(X*.022)*2)+.09*Math.sin(r*2.7)+(r<10?-.35:0);break}
-     case 13:mix=Y%49<5||(X+Math.floor(Y/49)%2*54)%108<5?.8:0;break;
-     case 14:{const row=Y%36,col=Math.floor((X+Y-row)/19),u=(X+Y-row)%19;mix=Math.abs(u-8-(36-row)*Math.sin(col*47)*.28)<row*.14?-.28:.15*Math.sin(col*13)+.18*(1-row/36);break}
-     case 15:mix=((X*127+Y*83+X*Y)%97)/190-.26;break;
-     case 16:{const wave=Math.sin(Y*.13+1.6*Math.sin(X*.027+Y*.018));mix=wave>.89?.66:wave*.16+.13*Math.cos(Y*.04+X*.02);break}
-     case 9:mix=(Math.floor(X/47)*7+Math.floor(Y/47)*3+(X%47>Y%47?4:0))%9*.1-.36;break;
-    }
-    for(let b=0;b<3;b++)a[k+b]=rgb[b]*(1-Math.abs(mix))+255*Math.max(0,mix)+glint;
+    const X=j%size,Y=Math.floor(j/size);
+    ymin=Math.min(ymin,Y);ymax=Math.max(ymax,Y);xmin=Math.min(xmin,X);xmax=Math.max(xmax,X);
     if(guard[j]<=radius){
      // Only travel towards ink when inside the guard.
      if(j%size&&guard[j-1]<guard[j])enqueue(j-1);
@@ -644,14 +677,9 @@ async function studio(i){
     if(j>=size)enqueue(j-size);
     if(j<size*(size-1))enqueue(j+size);
   }
-  if(gradient){
-   const radiusMax=Math.max(1,Math.hypot(Math.max(x-xmin,xmax-x),Math.max(y-ymin,ymax-y)));
-   for(let Y=ymin;Y<=ymax;Y++)for(let X=xmin;X<=xmax;X++){
-    const j=Y*size+X;if(!seen[j])continue;
-    const f=effect===3?Math.hypot(X-x,Y-y)/radiusMax:(Y-ymin)/Math.max(1,ymax-ymin);
-    const mix=effect===3?.92*f*f*(3-2*f):.62-.96*f;
-    for(let b=0;b<3;b++)a[4*j+b]=rgb[b]*(1-Math.abs(mix))+255*Math.max(0,mix)
-   }
+  const draw=pattern(effect,color,metallic,x,y,xmin,ymin,xmax,ymax);
+  for(let Y=ymin;Y<=ymax;Y++)for(let X=xmin;X<=xmax;X++){
+   const j=Y*size+X;if(seen[j]===1)draw(a,4*j,X,Y)
   }
   g.putImageData(img,0,0);render();
  }

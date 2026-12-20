@@ -7,7 +7,7 @@ function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
-rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',false,false,true],['Relleno mágico y cuentagotas','Magic fill and eyedropper',false,false,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',false,false,true],['Color sorpresa y marcos','Random colour and frames',false,false,true]);
+rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',false,false,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',false,false,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',false,false,true],['Color sorpresa y marcos','Random colour and frames',false,false,true]);
 const premiumTotal=()=>756+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
