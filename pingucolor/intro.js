@@ -49,7 +49,7 @@
      <path d="M-13 -93Q-26 -115 0 -134Q26 -115 13 -93Z" id="tip" fill="#ec4b75"/></g></g>
     </g>
    </g>
-  </g></svg><button id="pcSound" type="button"></button><button id="skip">${en?'Skip':'Saltar'} →</button>`;
+  </g></svg><button id="skip">${en?'Skip':'Saltar'} →</button>`;
   document.body.append(layer);
   const el=id=>layer.querySelector('#'+id),tx=(id,s)=>el(id).setAttribute('transform',s),opacity=(id,v)=>el(id).setAttribute('opacity',v);
   const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),sin=Math.sin,cos=Math.cos;
@@ -59,13 +59,7 @@
   let frame,start,elapsed=0,watchdog;
   layer.setAttribute("aria-label",en?"PinguColor introduction":"Presentación de PinguColor");
   const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  const sound=el('pcSound'),motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let audio,scheduled=false,closed=false;
-  function label(){
-   const on=audio?.state==='running';
-   sound.textContent=on?(en?'♫ Mute':'♫ Silenciar'):(en?'♫ Sound':'♫ Con sonido');
-   sound.ariaPressed=String(on);
-  }
   function score(){
    if(closed||scheduled||audio?.state!=='running')return;
    scheduled=true;
@@ -76,33 +70,35 @@
     const o=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime+Math.max(0,delay);
     o.frequency.value=hz;v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(.047,now+.22);
     v.gain.exponentialRampToValueAtTime(.0001,now+3);o.connect(v).connect(audio.destination);o.start(now);o.stop(now+3)
-   });label()
+   })
   }
   function listen(){
    try{
-    if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();audio.onstatechange=()=>{label();score()}}
-    if(audio.state==='running')score();else audio.resume().then(score).catch(label);
-   }catch{sound.hidden=true}
+    if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();audio.onstatechange=score}
+    if(audio.state==='running')score();else audio.resume().then(score).catch(()=>{});
+   }catch{}
   }
   const muted=()=>document.getElementById('music')?.ariaPressed==='true';
-  if(muted()||motion)sound.hidden=true;
-  else{label();listen();sound.onclick=()=>{if(audio?.state==='running'){audio.close().catch(()=>{});audio.onstatechange=null;audio=null;scheduled=false;label()}else listen()}}
+  if(!muted()&&!reduced){
+   listen();
+   layer.addEventListener('pointerup',e=>{if(!e.target.closest('#skip')&&audio?.state!=='running')listen()})
+  }
   let resumeAudio=false;
   function resume(){
    clearTimeout(watchdog);cancelAnimationFrame(frame);start=undefined;
-   if(document.hidden){resumeAudio=audio?.state==='running';if(resumeAudio)audio.suspend().catch(()=>{});return}
+   if(document.visibilityState==="hidden"){resumeAudio=audio?.state==='running';if(resumeAudio)audio.suspend().catch(()=>{});return}
    if(resumeAudio){resumeAudio=false;listen()}
-   watchdog=setTimeout(()=>stop?.(),12500);
-   frame=requestAnimationFrame(draw);
+   watchdog=setTimeout(()=>stop?.(),18000);
+   frame=requestAnimationFrame(()=>{if(!closed)frame=requestAnimationFrame(draw)});
   }
   function key(e){if(e.key==='Escape')stop()}
   stop=()=>{closed=true;if(audio){audio.onstatechange=null;audio.close().catch(()=>{})}clearTimeout(watchdog);cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null;document.removeEventListener('visibilitychange',resume);window.pintiEnter()};
   document.addEventListener('keydown',key);el('skip').onclick=stop;
   function draw(now){
    if(!layer.isConnected)return;
-   if(document.hidden)return;
+   if(document.visibilityState==="hidden")return;
    if(start!==undefined&&now-start<15){frame=requestAnimationFrame(draw);return}
-   if(start!==undefined)elapsed+=Math.max(0,now-start);
+   if(start!==undefined)elapsed+=Math.min(100,Math.max(0,now-start));
    start=now;
    if(reduced&&elapsed>=2400)return stop();
    const t=reduced?8.6:elapsed/1000;
@@ -143,7 +139,8 @@
    frame=requestAnimationFrame(draw);
   }
   document.addEventListener('visibilitychange',resume);
-  draw(performance.now());resume();
+  if(!document.hidden)draw(performance.now());
+  resume();
   clearTimeout(window.pintiBackup);
   document.getElementById('pingu-start')?.remove();
  }
@@ -170,6 +167,8 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',welcome,{once:true});else welcome();
  document.addEventListener('DOMContentLoaded',()=>{document.getElementById('play').onclick=play},{once:true});
- window.addEventListener('pageshow',e=>{if(e.persisted&&!document.querySelector('dialog[open]'))play()});
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted&&!document.querySelector('dialog[open]'))play()
+ });
  try{play()}catch(e){if(stop)stop();document.getElementById('story')?.remove();window.pintiEnter()}
 })();

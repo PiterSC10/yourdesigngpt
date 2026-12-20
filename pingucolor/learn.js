@@ -31,7 +31,8 @@ function pcPreview(button,items,title,cover=false,done=()=>{}){
   g.fillStyle='white';g.fillRect(0,0,840,1188);g.textAlign='center';g.fillStyle='#422556';g.font='bold 22px sans-serif';g.fillText('PinguColor',420,1116);
   g.strokeStyle='#41315c';g.lineWidth=1.2;g.beginPath();if(g.roundRect)g.roundRect(36,36,768,1116,20);else g.rect(36,36,768,1116);g.stroke();
   if(front){g.font='bold 40px sans-serif';g.fillText(t('Mi cuaderno de colorear','My colouring book'),420,156,710);g.font='bold 27px sans-serif';g.fillText(t('¡Dale color a tu mundo!','Bring colour to your world!'),420,1040)}
-  g.font='84px F,sans-serif';g.strokeStyle='black';g.lineWidth=2;g.strokeText(front?title||'PinguColor':typeof item==='number'?names[item]:title,420,(front?220:108)+93,696);
+  await document.fonts.ready;if(job!==token||!d.open)return;
+  g.drawImage(pcNameStrip(front?title||'PinguColor':typeof item==='number'?names[item]:title),60,front?220:108,720,126);
   try{if(typeof item==='number')await ensureArt([item]);if(job!==token||!d.open)return;
    const img=typeof item==='number'?picture(item,900):item;
    if(front)g.drawImage(img,124,380,592,592);else g.drawImage(img,60,264,720,720)
@@ -61,13 +62,7 @@ function pcStudio(c,i,ref,guide,action){
  }
  const controls=$('.controls');
  pcButton(controls,t('Antes y después','Before and after'),()=>pcCompare(c,i));
- if(lesson?.lesson===3||lesson?.lesson===11&&lesson.j<12||i===pcDaily()){
-  pcButton(controls,t('✓ He terminado','✓ All done'),()=>{
-   if(!awardDrawing(i))markCasualDone(i);
-   else if(!artworkDone(i))return ping(t('Usa Terminar obra para completar el reto','Use Finish artwork to complete the challenge'));
-   pcParty();ping(lesson?.lesson===3?t('¡Sello conseguido!','Stamp collected!'):t('¡Buen trabajo!','Great work!'))
-  })
- }
+
 }
 function pcDaily(){
  const ids=available().filter(i=>!awardDrawing(i));return ids[Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%ids.length]
@@ -190,6 +185,53 @@ function playRoom(i){
   const [cx,cy,radius]=roomPoints[hit];g.save();g.scale(1.2,1.2);g.strokeStyle='#00835e';g.lineWidth=7;
   for(const origin of [19,508]){g.beginPath();g.arc(origin+.94*(n%2?500-cx:cx),144+.94*cy,.94*radius,0,Math.PI*2);g.stroke()}g.restore();
   status.textContent=t('¡Muy bien!','Great job!');
-  if(found.size===5){hint.disabled=true;markCasualDone(i);status.textContent=t('¡Las has encontrado todas!','You found them all!');pcParty(d)}
+  if(found.size===5){hint.disabled=true;solvedRoom(i);status.textContent=t('¡Las has encontrado todas!','You found them all!');pcParty(d)}
  }
+}
+
+// One filled silhouette per glyph prevents internal construction lines in rounded fonts.
+function pcNameStrip(value){
+ const sheet=canvas(1800);sheet.height=315;
+ const g=sheet.getContext('2d');g.fillStyle='white';g.fillRect(0,0,1800,315);
+ const letters=Array.from(String(value).normalize('NFC').trim());
+ if(!letters.length)return sheet;
+ g.font='207px F, "Arial Rounded MT Bold", sans-serif';g.lineJoin='round';g.lineCap='round';
+ const widths=letters.map(ch=>g.measureText(ch).width),gap=19;
+ const total=widths.reduce((a,b)=>a+b,0)+gap*(letters.length-1);
+ const ratio=Math.min(1,1720/total);
+ g.translate(900,158);g.scale(ratio,ratio);
+ const metrics=g.measureText(letters.join(''));
+ const y=((metrics.actualBoundingBoxAscent||150)-(metrics.actualBoundingBoxDescent||40))/2;
+ g.lineWidth=Math.min(15,9/ratio);g.strokeStyle='#171526';g.fillStyle='white';
+ let x=-total/2;
+ letters.forEach((ch,j)=>{g.strokeText(ch,x,y);g.fillText(ch,x,y);x+=widths[j]+gap});
+ return sheet
+}
+function pcAwardEditor(n){
+ if(tier!==2||categoryCount(n)!==15)return;
+ const d=popPC(t('Mi diploma · ','My award · ')+groups[n]);
+ const input=document.createElement('input'),label=document.createElement('label'),preview=document.createElement('div'),buttons=document.createElement('div');
+ label.textContent=t('Nombre en el diploma','Name on the award');input.maxLength=48;input.placeholder=t('Escribe tu nombre','Enter your name');input.value=read('artist',{})?.nick||'';
+ label.append(input);preview.className='pcFocus';d.append(label,preview,buttons);
+ const pdfButton=pcButton(buttons,t('Guardar PDF','Save PDF'),()=>masterDiploma(pdfButton,input.value.trim(),15,{category:n,file:'Categoria-'+n}),'cta');
+ const printButton=pcButton(buttons,t('Imprimir','Print'),()=>{
+  if(categoryCount(n)!==15||tier!==2)return;
+  const frame=document.createElement('iframe');frame.title=t('Imprimir diploma','Print award');frame.style.cssText='position:fixed;left:-4000px;width:1123px;height:794px;border:0';
+  d.append(frame);const doc=frame.contentDocument,style=doc.createElement('style');style.textContent='@page{size:A4 landscape;margin:0}body{margin:0}canvas{display:block;width:100%;height:auto}';doc.head.append(style);
+  const c=pcCertificate(n,2376,false,input.value.trim());doc.body.append(c);
+  frame.contentWindow.onafterprint=()=>setTimeout(()=>frame.remove(),300);
+  frame.contentWindow.focus();frame.contentWindow.print()
+ });
+ const imageButton=pcButton(buttons,t('Guardar imagen','Save image'),()=>{
+  if(categoryCount(n)!==15||tier!==2)return;
+  const a=document.createElement('a');a.download='PinguColor-'+groups[n]+'.png';a.href=pcCertificate(n,2376,false,input.value.trim()).toDataURL();a.click()
+ });
+ const actions=[pdfButton,printButton,imageButton];actions.forEach(b=>b.disabled=true);
+ preview.textContent=t('Preparando tu diploma…','Preparing your award…');
+ Promise.all([ensureArt([n*15]),document.fonts.ready]).then(()=>{
+  if(!d.open)return;
+  const paint=()=>preview.replaceChildren(pcCertificate(n,1188,false,input.value.trim()));
+  let job;input.oninput=()=>{cancelAnimationFrame(job);job=requestAnimationFrame(paint)};
+  paint();actions.forEach(b=>b.disabled=false)
+ }).catch(()=>{preview.textContent=t('Vuelve a abrir el diploma cuando tengas conexión.','Reconnect and open your award again.')})
 }

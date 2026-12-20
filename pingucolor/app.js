@@ -182,7 +182,7 @@ function savedArtwork(i){try{return localStorage.getItem('pc2-work-'+i)}catch{re
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){
  if(awardDrawing(i))return i<300?categoryDone.has(i):i<520?masterDone.has(i):mandalaDone.has(i);
- return casualDone.has(i)||!!savedArtwork(i)||categoryDone.has(i)||masterDone.has(i)||mandalaDone.has(i);
+ return casualDone.has(i)||categoryDone.has(i)||masterDone.has(i)||mandalaDone.has(i);
 }
 function artworkBadge(el,i){
  if(!allowed(i))return;
@@ -196,15 +196,9 @@ function artworkBadge(el,i){
 function refreshArtworkBadges(i){
  document.querySelectorAll('[data-artwork-id="'+i+'"]').forEach(el=>artworkBadge(el,i));
 }
-function markCasualDone(i){
- // Saving a challenge must not bypass the 60% rule.
- if(!allowed(i))return;
- if(savedArtwork(i)||!awardDrawing(i))museumIds.add(i);
- updatePersonal();
- if(awardDrawing(i)){refreshArtworkBadges(i);return}
- casualDone.add(i);document.dispatchEvent(new Event('pcProgress'));
- try{localStorage.setItem('pc2-casual-done',JSON.stringify([...casualDone]))}catch{}
- refreshArtworkBadges(i);
+function solvedRoom(i){
+ if(!allowed(i)||art.get(i)?.lesson!==11||art.get(i).j<12)return;
+ casualDone.add(i);store('casual-done',[...casualDone]);museumIds.add(i);refreshArtworkBadges(i);updatePersonal()
 }
 function tile(parent,i,label,action,tone){
  const b=document.createElement('button');b.className='tile';
@@ -222,11 +216,11 @@ function loadPDF(){
 async function pdf(button,items,title,cover=false,diploma=false){
  const old=button.textContent;button.disabled=true;button.textContent=t('Preparando…','Preparing…');
  try{
-  await ensureArt(items.filter(Number.isInteger));await loadPDF();
+  await ensureArt(items.filter(Number.isInteger));await loadPDF();await document.fonts.ready;
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
   const center=(text,y,size)=>{doc.setFont('helvetica','bold');doc.setFontSize(Math.min(size, size*178/Math.max(1,doc.getTextWidth(text))));doc.text(text,105,y,{align:'center'})};
   function caption(text,y){
-   const c=canvas(1800);c.height=315;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.strokeStyle='black';g.textAlign='center';g.font='210px F';g.lineWidth=5;g.strokeText(text,900,232,1740);
+   const c=pcNameStrip(text);
    doc.addImage(c.toDataURL('image/jpeg',.97),'JPEG',15,y,180,31.5);
   }
   function page(){doc.setDrawColor(65,49,92);doc.roundedRect(9,9,192,279,5,5);center('PinguColor',279,13)}
@@ -903,9 +897,9 @@ async function studio(i){
   if(!pointers.size)navigating=false;
  };
  if(premium)view.onwheel=e=>{if(e.ctrlKey||e.metaKey||!e.shiftKey)return;e.preventDefault();scale(zoom*(e.deltaY<0?1.2:1/1.2),...norm(e))};
- $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();markCasualDone(i);};
- $('#pdf').onclick=async e=>{pcPreview(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false,()=>markCasualDone(i));};
- pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(i<570)progressChanged=masterStudio(c,i,base);
+ $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
+ $('#pdf').onclick=async e=>{pcPreview(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false);};
+ pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(!(art.get(i)?.lesson===11&&art.get(i).j>=12))progressChanged=masterStudio(c,i,base);
  // Reopen saved artwork on every plan; reset is deliberately non-destructive.
  let restored=true;const original=savedArtwork(i);
  if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length&&!forward.length&&view.isConnected){g.drawImage(im,0,0,size,size);render();sync()}};im.src=original}

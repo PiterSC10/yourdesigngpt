@@ -169,7 +169,7 @@ async function decode(rows,offset=null,force=false){
  await Promise.all(Array.from({length:6},next));
 }
 const hiddenWorks=new Set([...read('hide-work',[]),...read('hide-check',[])]);store('hide-work',[...hiddenWorks]);store('hide-check',[]);
-const museumIds=new Set(),baseMuseum=()=>available().filter(i=>savedArtwork(i)||artworkDone(i));
+const museumIds=new Set(),baseMuseum=()=>available().filter(artworkDone);
 let noteTimer;
 function ping(message){
  document.querySelectorAll('.pc-toast').forEach(n=>n.remove());
@@ -193,7 +193,7 @@ function museumToggle(i){
  if(hide)hiddenWorks.add(i);else hiddenWorks.delete(i);
  store('hide-work',[...hiddenWorks]);refreshArtworkBadges(i);updatePersonal();
  if($('#works')&&modal.open)showMuseum();
- ping(hide?t('Para devolverla, toca + en su ficha.','Tap + on the card to bring it back.'):t('🖼️ ¡De vuelta en tu museo!','🖼️ Back in your museum!'))
+ ping(hide?t('Toca el ✓ gris de la ficha para devolverla.','Tap the grey ✓ to bring it back.'):t('🖼️ ¡De vuelta en tu museo!','🖼️ Back in your museum!'))
 }
 function decorateCard(el,i){
  if(!el.parentElement)return;
@@ -216,7 +216,7 @@ function decorateCard(el,i){
  if(!member)host.querySelector('.pc-check')?.remove();
  else{
   const on=!hiddenWorks.has(i);
-  tool('pc-check',on?t('Quitar de Mi museo','Remove from My museum'):t('Volver a Mi museo','Restore to My museum'),on?'✓':'＋',on,()=>museumToggle(i))
+  tool('pc-check',on?t('Quitar de Mi museo','Remove from My museum'):t('Volver a Mi museo','Restore to My museum'),'✓',on,()=>museumToggle(i))
  }
 }
 
@@ -254,17 +254,17 @@ function gallery(n){
 function extras(c,i){
  const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
  add(t('Guardar en este dispositivo','Save on device'),e=>{
- try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));markCasualDone(i);ping(hiddenWorks.has(i)?t('Guardado. Toca + en la ficha para añadirlo al museo.','Saved. Tap + on the card to add it to your museum.'):t('🖼️ ¡Guardado en tu museo!','🖼️ Saved in your museum!'));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
+ try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));ping(t('Dibujo guardado en este dispositivo.','Drawing saved on this device.'));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
- const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'PinguColor',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click();markCasualDone(i)});
- add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({title:'PinguColor',files});markCasualDone(i)}catch{}}else $('#png').click()}));
+ const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'PinguColor',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click()});
+ add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({title:'PinguColor',files})}catch{}}else $('#png').click()}));
  if(i>=300&&i<350||i>=520&&i<570)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
  
 }
 modal.addEventListener('close',()=>modal.classList.remove('relax'));
 $('#museum').onclick=showMuseum;
 function showMuseum(){
- openPanel(t('Mi museo','My museum'),'<p class="works-note">'+t('Toca ✓ para quitar una obra. Para devolverla, toca + en su ficha. Tus dibujos y diplomas se conservan.','Tap ✓ to remove a picture. Tap + on its card to bring it back. Your artwork and awards are safe.')+'</p><div id="works" class="grid"></div>');
+ openPanel(t('Mi museo','My museum'),'<p class="works-note">'+t('Toca ✓ para quitar una obra. Toca el ✓ gris de la ficha para devolverla. Tus dibujos y diplomas se conservan.','Tap ✓ to remove a picture. Tap the grey ✓ on its card to bring it back. Your artwork and awards are safe.')+'</p><div id="works" class="grid"></div>');
  const list=$('#works');
  for(const i of museumIds){
   if(hiddenWorks.has(i))continue;
@@ -281,12 +281,12 @@ function showMuseum(){
    const actions=document.createElement('div');actions.className='work-actions';
    const a=document.createElement('a');a.href=src;a.download='PinguColor.webp';a.textContent=t('Descargar','Download');
    const del=document.createElement('button');del.type='button';del.textContent=t('Eliminar copia','Delete copy');
-   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{if(!awardDrawing(i))markCasualDone(i);localStorage.removeItem('pc2-work-'+i);if(!artworkDone(i))museumIds.delete(i);refreshArtworkBadges(i);updatePersonal();showMuseum()}catch{}}};
+   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{localStorage.removeItem('pc2-work-'+i);if(!artworkDone(i))museumIds.delete(i);refreshArtworkBadges(i);updatePersonal();showMuseum()}catch{}}};
    actions.append(a,del);wrap.append(actions);
   }
   list.append(wrap);
  }
- if(!list.children.length)list.textContent=t('Guarda o termina tu primera obra desde el estudio.','Save or finish your first picture in the studio.');
+ if(!list.children.length)list.textContent=t('Termina una obra o toca el ✓ gris en una ficha terminada.','Finish a picture or tap the grey ✓ on a finished sheet.');
 };
 let music,timer;
 $('#music').onclick=async()=>{
@@ -388,16 +388,21 @@ function awardsV3(){
  const order=counts.map((_,n)=>n).sort((a,b)=>Number(counts[b]===15)-Number(counts[a]===15));
  for(const n of order){
   const value=counts[n],done=value===15;
-  const b=document.createElement('button');b.type='button';b.className='pcPrize'+(done?' earned':'');
-  const label=done?t('Abrir diploma','Open award'):locked?t('Ver muestra','See sample'):value+' / 15';
-  b.ariaLabel=groups[n]+' · '+label;
-  b.innerHTML='<span class="pcStand" aria-hidden="true">'+(done?prizeCup(n):'<span class="pcCoin"></span>')+'</span><span class="pcPlate"><strong>'+groups[n]+'</strong><span>'+(done?'🏅 ':'')+label+'</span></span>';
+  const card=document.createElement('div');card.className='pcPrize'+(done?' earned':'');
+  const b=document.createElement('button');b.type='button';b.className='pcOpenGroup';
+  const percent=Math.floor(value*100/15);
+  b.ariaLabel=groups[n]+' · '+percent+' % · '+t('Abrir colección','Open collection');
+  b.innerHTML='<span class="pcStand" aria-hidden="true">'+(done?prizeCup(n):'<span class="pcCoin"></span>')+'</span><span class="pcPlate"><strong>'+groups[n]+'</strong><progress max="15" value="'+value+'"></progress><span>'+value+'/15 · '+percent+' %</span></span>';
   if(!done){
    const coin=b.querySelector('.pcCoin'),id=15*n,src=thumbs[Math.floor(id/100)],im=canvas(168);
    if(src?.naturalWidth){im.getContext('2d').drawImage(src,id%10*168,Math.floor(id%100/10)*168,168,168,0,0,168,168);coin.append(colourGuide(im,id,168))}
-   if(!locked)coin.style.setProperty('--progress',value*24+'deg');
+   coin.style.setProperty('--progress',value*24+'deg');
   }
-  b.onclick=()=>locked?pcGallery(n):done?categoryAward(n):gallery(n);list.append(b)
+  b.onclick=()=>gallery(n);card.append(b);
+  const cert=pcButton(card,(done?'🏅 ':'🔒 ')+t('Diploma','Award'),()=>categoryAward(n),'pcClaim');
+  cert.disabled=!done;cert.ariaLabel=t('Diploma de ','Award for ')+groups[n];
+  list.append(card)
+
  }
  updateJourney();
  $('#categoryAwardCount').textContent='🏆 '+completed+' / 20 '+t('diplomas','awards');

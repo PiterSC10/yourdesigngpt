@@ -45,3 +45,12 @@ dialog.pcSheet{width:min(94vw,870px);height:auto;max-height:92vh;max-height:92dv
 #world .lesson-sky.pcWon{background:radial-gradient(#fffcd2,#ffc438 78%);box-shadow:inset 0 0 18px #ef8f11}
 @media(max-width:720px){#categoryAwards #categoryAwardList{grid-template-columns:repeat(2,minmax(0,1fr));border-width:5px}.pcPrize .pcStand{max-width:102px}.pcPrize .pcPlate{min-height:60px}}
 @media(prefers-reduced-motion:reduce){.pcPrize .pcStand{transition:none!important;transform:none!important}}
+#categoryAwardList .pcPrize{grid-template-rows:1fr auto;gap:6px}
+#categoryAwardList .pcOpenGroup{display:grid;grid-template-rows:auto 1fr;width:100%;height:100%;justify-items:center;min-width:0;background:transparent;color:inherit;padding:0;border:0;box-shadow:none}
+#categoryAwardList .pcPlate{height:100%;align-content:center}
+#categoryAwardList progress{width:88%;margin:auto;accent-color:#00bda6;height:12px}
+#categoryAwardList .pcClaim{color:#4d2511;background:linear-gradient(120deg,#ffb526,#fff5a9,#ffbb32);border:2px solid #fff2a1;border-radius:20px;box-shadow:0 3px #884115;width:100%;min-height:42px;padding:4px;font:700 clamp(13px,1.3vw,17px) N,sans-serif}
+#categoryAwardList .pcClaim:disabled{background:#342358;color:#e3daf8;border-color:#9388b2;cursor:default;opacity:1;box-shadow:none}
+#categoryAwardList .pcClaim:enabled:hover{box-shadow:0 0 15px #ffd742}
+#categoryAwardList button:focus-visible{outline:3px solid #78fff2}
+.pcSheet label input{display:block;font:23px F,sans-serif;width:min(100%,410px);margin:7px auto;text-align:center;border:2px solid #8854be;border-radius:16px;padding:8px}

@@ -65,9 +65,9 @@ function masterCoverage(base,current,size,inside=pcInterior(base,size)){
  return {percent:area?Math.floor(colour*100/area):0,qualified:area>0&&colour*5>=area*3}
 }
 function masterStudio(c,i,base){
- if(!awardDrawing(i))return;
- const done=i>=520?mandalaDone:i>=500?masterDone:categoryDone;
- const key=i>=520?"mandala":i>=500?"master":"category";
+ const challenge=awardDrawing(i);
+ const done=!challenge?casualDone:i>=520?mandalaDone:i>=500?masterDone:categoryDone;
+ const key=!challenge?"casual":i>=520?"mandala":i>=500?"master":"category";
  const box=document.createElement('div'),status=document.createElement('span'),meter=document.createElement('progress');
  box.className='pcFinish';status.setAttribute('role','status');
  meter.max=100;meter.value=0;meter.ariaLabel=t('Interior coloreado','Coloured interior');
@@ -98,7 +98,13 @@ function masterStudio(c,i,base){
   try{
    const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));
   }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.');return}
-  done.add(i);finished();celebrate(i);updateJourney();
+  done.add(i);finished();
+  try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94))}catch{}
+  if(!challenge){
+   museumIds.add(i);refreshArtworkBadges(i);updatePersonal();pcParty();
+   ping(art.get(i)?.lesson===3?t('¡Sello conseguido!','Stamp collected!'):t('¡Obra terminada!','Artwork complete!'));return
+  }
+  celebrate(i);updateJourney();
   if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{
    if(!$('#categoryAwards').hidden)categoryAwardsInit();else $('#categoryAwardList').replaceChildren();
    categoryProgress(Math.floor(i/15))
@@ -176,12 +182,12 @@ function categoryProgress(n){
  if(tier!==2||n>=20||$('#gallery').hidden||$('#gallery h2').textContent!==groups[n])return;
  $('#categoryProgress')?.remove();
  const box=document.createElement('div');box.id='categoryProgress';box.className='category-progress';const count=categoryCount(n);
- box.innerHTML='<strong>'+t('Diploma de '+groups[n],'Diploma: '+groups[n])+' · '+count+'/15</strong><progress max="15" value="'+count+'"></progress>';
- const btn=document.createElement('button');btn.className='outline';btn.textContent=t('Descargar diploma','Download diploma');btn.disabled=count<15;btn.onclick=()=>categoryAward(n);box.append(btn);$('#pages').prepend(box);
+ box.innerHTML='<strong>'+t('Diploma de '+groups[n],'Diploma: '+groups[n])+' · '+count+'/15 · '+Math.floor(count*100/15)+' %</strong><progress max="15" value="'+count+'"></progress>';
+ const btn=document.createElement('button');btn.className='outline';btn.textContent=t('Abrir diploma','Open award');btn.disabled=count<15;btn.onclick=()=>categoryAward(n);box.append(btn);$('#pages').prepend(box);
 }
 function categoryAward(n){
  if(categoryCount(n)!==15||tier!==2)return;
- awardDialog({title:t('DIPLOMA · ','DIPLOMA · ')+groups[n].toUpperCase(),reason:t('Por completar las 15 fichas de '+groups[n],'For completing all 15 '+groups[n]+' sheets'),category:n,image:n*15,file:'Categoria-'+n},15);
+ pcAwardEditor(n);
 }
 function categoryAwardsInit(){
  const el=$('#categoryAwards'),list=$('#categoryAwardList');el.hidden=false;list.replaceChildren();
