@@ -24,7 +24,7 @@ function pcPreview(button,items,title,cover=false,done=()=>{}){
  const prev=pcButton(controls,'←',()=>draw(pageNo-1)),label=document.createElement('b');controls.append(label);
  const next=pcButton(controls,'→',()=>draw(pageNo+1));
  prev.ariaLabel=t('Página anterior','Previous page');next.ariaLabel=t('Página siguiente','Next page');
- const save=pcButton(controls,t('Descargar PDF','Download PDF'),async()=>{if(await pdf(save,items,title,cover))done()},'cta');
+ const save=pcButton(controls,t('Descargar PDF para imprimir','Download PDF to print'),async()=>{if(await pdf(save,items,title,cover))done()},'cta');
  async function draw(n){
   const job=++token;pageNo=n;prev.disabled=!n;next.disabled=n===count-1;label.textContent=' '+(n+1)+' / '+count+' ';
   const front=cover&&!n,item=front?available()[0]:items[n-Number(cover)];
@@ -102,7 +102,7 @@ const roomPoints=[[92,99,42],[179,100,36],[88,197,36],[371,32,28],[316,239,49],[
 const roomChanges=n=>[0,2,5,7,10].map((x,i)=>(n+x)%12);
 function roomHints(n){
  const hints=t(['¿Hace sol?','¿Vuelan pájaros?','Mira abajo a la izquierda de la ventana','Mira encima del reloj','¿Hay libros en la estantería?','Busca una planta','Mira la cabecera de la cama','Fíjate en la manta','Cuenta los pomos','¿Hay luz sobre la mesita?','Busca una pelota','¿Ves una letra en el suelo?'],['Is it sunny?','Are birds flying?','Look at the bottom left of the window','Look above the clock','Any books on the shelf?','Look for a plant','Check the head of the bed','Look at the quilt','Count the drawer knobs','Any light on the bedside table?','Look for a ball','Can you see a letter on the floor?']);
- return roomChanges(n).map(i=>hints[i])
+ if(n%2)hints[2]=t('Mira abajo a la derecha de la ventana','Look at the bottom right of the window');return roomChanges(n).map(i=>hints[i])
 }
 function drawFlag(g,img,guide,size){
  const w=Math.min(1200,Math.max(240,Math.round(size*.76))),h=Math.round(w*.75);
@@ -147,7 +147,7 @@ function pcCertificate(n,width,sample=true,artist=''){
  }
  txt(t('¡Tu creatividad da color al mundo!','Your creativity brings colour to the world!'),706,30,accent);
  txt(sample?t('Ejemplo de diploma personalizado','Personalised award example'):new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date()),747,20);
- if(sample){g.translate(594,420);g.rotate(-.36);txt(t('MUESTRA','SAMPLE'),0,145,'#63329533')}
+ if(sample){g.translate(594,420);g.rotate(-.36);txt(t('MUESTRA','SAMPLE'),0,131,'#63329536',0,850)}
  return sheet
 }
 function pcGallery(n=0){
@@ -169,6 +169,7 @@ function pcShowcase(){
  }
  pcButton(blurb,t('Ver los 20 diplomas','See all 20 awards'),()=>pcGallery(),'cta');
  pcButton(blurb,tier===2?t('Mi vitrina','My awards'):t('Ver planes en familia','Family plans'),()=>tier===2?showV3('categoryAwards'):$('#planes').scrollIntoView());
+ if(location.hash==='#pcAwards')window.pintiReady.then(()=>banner.scrollIntoView({block:'center'}));
  const mascot=document.createElement('span');mascot.className='pcMascot';fan.append(mascot)
 }
 function playRoom(i){
@@ -177,17 +178,17 @@ function playRoom(i){
  board.style.cursor='crosshair';board.style.width='min(100%,65vh)';board.style.touchAction='manipulation';status.setAttribute('role','status');
  status.textContent=t('Toca lo que cambia en cualquiera de las habitaciones.','Tap a difference in either room.');d.append(board,status);
  let index=0;
- const hint=pcButton(d,t('💡 Pista','💡 Hint'),()=>{while(found.has(missing[index]))index=(index+1)%5;status.textContent=tips[index];index=(index+1)%5});
+ const hint=pcButton(d,t('💡 Pista','💡 Hint'),()=>{if(found.size===5)return;while(found.has(missing[index]))index=(index+1)%5;status.textContent=tips[index];index=(index+1)%5});
  const count=document.createElement('strong');count.textContent='0 / 5';d.append(count);
  board.onclick=e=>{
   if(found.size===5)return;
   const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*1000/r.width,y=(e.clientY-r.top)*1000/r.height;
-  const u=(x-(x<500?19:508))/.94,v=(y-144)/.94;
+  const raw=(x-(x<500?19:508))/.94,u=n%2?500-raw:raw,v=(y-144)/.94;
   const hit=missing.find(a=>{const [cx,cy,r]=roomPoints[a];return Math.hypot(u-cx,v-cy)<r+15});
   if(hit==null){status.textContent=t('¡Sigue buscando! Prueba con una pista.','Keep looking! Try a hint.');return}
   if(found.has(hit))return;found.add(hit);count.textContent=found.size+' / 5';
   const [cx,cy,radius]=roomPoints[hit];g.save();g.scale(1.2,1.2);g.strokeStyle='#00835e';g.lineWidth=7;
-  for(const origin of [19,508]){g.beginPath();g.arc(origin+.94*cx,144+.94*cy,.94*radius,0,Math.PI*2);g.stroke()}g.restore();
+  for(const origin of [19,508]){g.beginPath();g.arc(origin+.94*(n%2?500-cx:cx),144+.94*cy,.94*radius,0,Math.PI*2);g.stroke()}g.restore();
   status.textContent=t('¡Muy bien!','Great job!');
   if(found.size===5){hint.disabled=true;markCasualDone(i);status.textContent=t('¡Las has encontrado todas!','You found them all!');pcParty(d)}
  }

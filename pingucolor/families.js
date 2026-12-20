@@ -275,7 +275,10 @@ function showMuseum(){
   const wrap=document.createElement('div');wrap.className='work-entry';
   const card=document.createElement('button');card.className='tile';card.type='button';
   if(src){const img=new Image();img.src=src;img.alt='';img.loading='lazy';card.append(img)}
-  else card.append(picture(i,220));
+  else {
+   const pic=picture(i,220);card.append(pic);
+   if(art.get(i)?.lesson===3&&!pcFlags.has(art.get(i).fields[2]))ensureArt([i]).then(()=>{if(pic.isConnected)pic.replaceWith(picture(i,220))}).catch(()=>{})
+  }
   const label=document.createElement('span');label.textContent=names[i]+(!src?' · '+t('Ficha terminada','Finished sheet'):'');card.append(label);card.onclick=()=>studio(i);wrap.append(card);list.append(wrap);artworkBadge(card,i);
   if(src){
    const actions=document.createElement('div');actions.className='work-actions';

@@ -1092,7 +1092,7 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
  if(k===11&&j>=12){
   const n=j-12,missing=roomChanges(n);
   for(let side=0;side<2;side++){
-   g.save();g.translate(19+side*489,144);g.scale(.94,.94);
+   g.save();g.translate(19+side*489,144);g.scale(.94,.94);if(n%2){g.translate(500,0);g.scale(-1,1)}
    const accent=tones[n%5],wood='#d5a071',sky='#abdeff',paper='#fffcf4';
    const has=i=>!side||!missing.includes(i);
    rect(0,0,500,700,paper);rect(0,492,500,208,'#ffe2ba');
@@ -1122,7 +1122,7 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
    if(has(9)){rect(397,340,12,52,wood);line([[349,351],[370,303],[435,303],[456,351]],accent)}
    g.beginPath();g.ellipse(245,617,155,56,0,0,Math.PI*2);finish(sky);
    if(has(10)){circle(94,603,41,yellow);line([[53,603],[135,603]]);line([[94,562],[94,644]])}
-   if(has(11)){rect(358,567,85,80,accent);outline(String.fromCharCode(65+n),401,610,53,60,'white')}
+   if(has(11)){rect(358,567,85,80,accent);g.save();g.translate(401,610);if(n%2)g.scale(-1,1);outline(String.fromCharCode(65+n),0,0,53,60,'white');g.restore()}
    if(guide&&side){g.strokeStyle='#c51466';g.lineWidth=7;g.setLineDash([12,6]);for(const idx of missing){const [x,y,r]=roomPoints[idx];g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke()}}
    g.restore()
   }
