@@ -167,15 +167,71 @@ async function decode(rows,offset=null,force=false){
  }
  await Promise.all(Array.from({length:6},next));
 }
+const hiddenChecks=new Set(read('hide-check',[])),hiddenWorks=new Set(read('hide-work',[]));
+const museumIds=new Set(),baseMuseum=()=>available().filter(i=>savedArtwork(i)||artworkDone(i));
+let noteTimer;
+function ping(message){
+ document.querySelectorAll('.pc-toast').forEach(n=>n.remove());
+ const el=document.createElement('div');el.className='pc-toast';el.setAttribute('role','status');
+ (modal.open?modal:document.body).append(el);el.textContent=message;
+ clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.remove(),2900)
+}
+function updatePersonal(){
+ const museum=$('#myMuseumCount'),fav=$('#myFavCount');
+ if(museum)museum.textContent=Array.from(museumIds).filter(i=>!hiddenWorks.has(i)).length;
+ if(fav)fav.textContent=Array.from(saved).filter(allowed).length;
+}
+function celebrate(i){
+ museumIds.add(i);refreshArtworkBadges(i);updatePersonal();
+ const diploma=i<300&&categoryCount(Math.floor(i/15))===15;
+ ping(diploma?t('🏆 ¡Diploma conseguido! Mira tus logros.','🏆 Diploma earned! Check your achievements.'):t('🌟 ¡Obra terminada!','🌟 Artwork complete!'))
+}
+function museumToggle(i){
+ const hide=!hiddenWorks.has(i);
+ if(hide)hiddenWorks.add(i);else hiddenWorks.delete(i);
+ store('hide-work',[...hiddenWorks]);refreshArtworkBadges(i);updatePersonal();
+ if($('#works')&&modal.open)showMuseum();
+ ping(hide?t('Obra oculta. Puedes recuperarla en Mi museo.','Hidden. Restore it in My museum.'):t('🖼️ ¡De vuelta en tu museo!','🖼️ Back in your museum!'))
+}
+function decorateCard(el,i){
+ if(!el.parentElement)return;
+ let host=el.parentElement;
+ if(!host.classList.contains('pc-card')){
+  const w=document.createElement('div');w.className='pc-card';el.before(w);w.append(el);host=w
+ }
+ function tool(cls,label,symbol,pressed,click){
+  let b=host.querySelector('.'+cls);
+  if(!b){b=document.createElement('button');b.type='button';b.className=cls;host.append(b)}
+  b.textContent=symbol;b.title=label;b.setAttribute('aria-label',label+' · '+names[i]);b.setAttribute('aria-pressed',String(pressed));b.onclick=click;return b
+ }
+ const fav=saved.has(i);
+ tool('pc-heart',fav?t('Quitar de favoritos','Remove favourite'):t('Añadir a favoritos','Add favourite'),fav?'♥':'♡',fav,()=>{
+  if(fav)saved.delete(i);else saved.add(i);store('saved',[...saved]);refreshArtworkBadges(i);updatePersonal();
+  if(!$('#collections').hidden)favorites();
+  ping(fav?t('Quitado de favoritos','Removed from favourites'):t('♥ ¡En tus favoritos!','♥ Added to favourites!'))
+ });
+ if(!artworkDone(i))host.querySelector('.pc-check')?.remove();
+ if(artworkDone(i)){
+  const on=!hiddenChecks.has(i);
+  tool('pc-check',on?t('Ocultar marca azul','Hide check'):t('Mostrar marca azul','Show check'),'✓',on,()=>{
+   if(on)hiddenChecks.add(i);else hiddenChecks.delete(i);
+   store('hide-check',[...hiddenChecks]);refreshArtworkBadges(i);
+   ping(on?t('Marca oculta. Conservas tu dibujo y tus logros.','Check hidden. Your picture and awards are safe.'):t('✓ Marca recuperada','✓ Check restored'))
+  })
+ }
+ if(!museumIds.has(i))host.querySelector('.pc-pin')?.remove();
+ if(museumIds.has(i)&&!el.closest('#works')){
+  const visible=!hiddenWorks.has(i);
+  tool('pc-pin',visible?t('Ocultar del museo','Hide in museum'):t('Mostrar en el museo','Show in museum'),visible?'🖼️ −':'🖼️ +',visible,()=>museumToggle(i))
+ }
+}
+
 function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
  const open=allowed(i);
  const rank=Math.min(2,Math.floor((i<300?i%15:(i-300)%50)/(i<300?5:17)));const b=tile(wrap,i,names[i]+' · '+t(['4+ Fácil','6+ Medio','9+ Difícil'],['4+ Easy','6+ Medium','9+ Hard'])[rank],()=>studio(i));
  if(!open){b.onclick=()=>families();b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
- const star=document.createElement('button');star.className='fav';star.ariaLabel=t('Favorito','Favourite');
- function paint(){star.ariaPressed=String(saved.has(i));star.textContent=saved.has(i)?'♥':'♡'}
- star.onclick=()=>{if(saved.has(i))saved.delete(i);else saved.add(i);store('saved',[...saved]);paint();favorites()};
- paint();wrap.append(star);
+
 }
 function favorites(){
  $('#saved').replaceChildren();
@@ -204,7 +260,7 @@ function gallery(n){
 function extras(c,i){
  const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
  add(t('Guardar en este dispositivo','Save on device'),e=>{
- try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));markCasualDone(i);e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
+ try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));markCasualDone(i);ping(hiddenWorks.has(i)?t('Guardado. Sigue oculto en Mi museo.','Saved. Still hidden in My museum.'):t('🖼️ ¡Guardado en tu museo!','🖼️ Saved in your museum!'));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
  const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'PinguColor',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click();markCasualDone(i)});
  add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({title:'PinguColor',files});markCasualDone(i)}catch{}}else $('#png').click()}));
@@ -212,26 +268,32 @@ function extras(c,i){
  
 }
 modal.addEventListener('close',()=>modal.classList.remove('relax'));
-$('#museum').onclick=()=>{
- openPanel(t('Mis obras · visibles en este navegador','My art · visible in this browser'),'<p class="works-note">'+t('El tick azul identifica las fichas terminadas. Si no guardaste una copia, verás la ficha original y podrás volver a colorearla.','A blue check identifies finished sheets. If you did not save a copy, you will see the original sheet and can colour it again.')+'</p><div id="works" class="grid"></div>');
+let viewingHidden=false;
+$('#museum').onclick=()=>{viewingHidden=false;showMuseum()};
+function showMuseum(){
+ openPanel(t('Mi museo','My museum'),'<p class="works-note">'+t('✓ muestra u oculta la marca. ♡ guarda favoritos. Ocultar una obra conserva el dibujo y los diplomas en este navegador.','✓ toggles the check. ♡ saves favourites. Hiding artwork keeps your drawing and awards in this browser.')+'</p><button class="outline" id="pc-hidden"></button><div id="works" class="grid"></div>');
+ const change=$('#pc-hidden');change.textContent=viewingHidden?t('← Volver a mis obras','← Back to my art'):t('Ver obras ocultas','Show hidden art')+' ('+[...museumIds].filter(i=>hiddenWorks.has(i)).length+')';
+ change.onclick=()=>{viewingHidden=!viewingHidden;showMuseum()};
  const list=$('#works');
- for(const i of available()){
-  const src=savedArtwork(i);if(!src&&!artworkDone(i))continue;
+ for(const i of museumIds){
+  if(viewingHidden!==hiddenWorks.has(i))continue;
+  const src=savedArtwork(i);
   const wrap=document.createElement('div');wrap.className='work-entry';
   const card=document.createElement('button');card.className='tile';card.type='button';
   if(src){const img=new Image();img.src=src;img.alt='';img.loading='lazy';card.append(img)}
   else card.append(picture(i,220));
-  const label=document.createElement('span');label.textContent=names[i]+(!src?' · '+t('Ficha terminada','Finished sheet'):'');card.append(label);card.onclick=()=>studio(i);wrap.append(card);artworkBadge(card,i);
+  const label=document.createElement('span');label.textContent=names[i]+(!src?' · '+t('Ficha terminada','Finished sheet'):'');card.append(label);card.onclick=()=>studio(i);wrap.append(card);list.append(wrap);artworkBadge(card,i);
+  const remove=document.createElement('button');remove.className='outline';remove.textContent=viewingHidden?t('Volver a mostrar','Show again'):t('Ocultar del museo','Hide from museum');remove.onclick=()=>museumToggle(i);wrap.append(remove);
   if(src){
    const actions=document.createElement('div');actions.className='work-actions';
    const a=document.createElement('a');a.href=src;a.download='PinguColor.webp';a.textContent=t('Descargar','Download');
    const del=document.createElement('button');del.type='button';del.textContent=t('Eliminar copia','Delete copy');
-   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{if(!awardDrawing(i))markCasualDone(i);localStorage.removeItem('pc2-work-'+i);$('#museum').click()}catch{}}};
+   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{if(!awardDrawing(i))markCasualDone(i);localStorage.removeItem('pc2-work-'+i);if(!artworkDone(i))museumIds.delete(i);refreshArtworkBadges(i);updatePersonal();showMuseum()}catch{}}};
    actions.append(a,del);wrap.append(actions);
   }
   list.append(wrap);
  }
- if(!list.children.length)list.textContent=t('Guarda o termina tu primera obra desde el estudio.','Save or finish your first picture in the studio.');
+ if(!list.children.length)list.textContent=viewingHidden?t('No hay obras ocultas.','No hidden pictures.'):t('Guarda o termina tu primera obra desde el estudio.','Save or finish your first picture in the studio.');
 };
 let music,timer;
 $('#music').onclick=async()=>{
@@ -357,6 +419,10 @@ function updateJourney(){
 function homeV3(){
  deckV3();
  const deck=$('#worldList');
+ baseMuseum().forEach(i=>museumIds.add(i));updatePersonal();
+ $('#myMuseum').onclick=()=>$('#museum').click();
+ $('#myFamily').onclick=()=>families();
+ $('#myFamily').hidden=tier===2;
  if(tier===2){
   deck.insertAdjacentHTML('beforebegin','<button type="button" id="pc-journey"></button>');
   $('#pc-journey').onclick=()=>showV3('categoryAwards');updateJourney()
@@ -366,11 +432,10 @@ function homeV3(){
  [t('Aprende con PinguColor','Learn with PinguColor'),t('256 fichas','256 sheets'),166,'📚','school'],
  [t('Reto de artistas','Artist challenge'),'Master Artist',334,'🎨','masterCollection'],
  [t('Mandalas mágicos','Magic mandalas'),t('50 mandalas','50 mandalas'),263,'🌸','advancedMandalas'],
- [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'],
- [t('Mi museo','My museum'),t('Mis obras','My artwork'),24,'🖼️','museum']];
+ [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'] ];
  data.forEach(([title,subtitle,hue,icon,key],n)=>{
   if(n===2&&!shop.masterAvailable||n===3&&!shop.mandalasAvailable)return;
-  vCard(deck,title,subtitle,hue,icon,()=>key==='book'?book():key==='museum'?$('#museum').click():showV3(key),n<4?tier!==2:n===4&&!tier,n<4?'PREMIUM':n===4?'PLUS + PREMIUM':'')
+  vCard(deck,title,subtitle,hue,icon,()=>key==='book'?book():showV3(key),n<4?tier!==2:n===4&&!tier,n<4?'PREMIUM':n===4?'PLUS + PREMIUM':'')
  });
  for(const key of [...panels,'gallery']){
   const panel=$('#'+key);panel.hidden=true;

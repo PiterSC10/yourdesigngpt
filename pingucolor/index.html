@@ -25,7 +25,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PinguColor","url":"https://yourdesigngpt.es/pingucolor/","operatingSystem":"Web","applicationCategory":"EducationalApplication","inLanguage":["es","en"],"offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Gratis"},{"@type":"Offer","price":"3.99","priceCurrency":"EUR","name":"Plus"},{"@type":"Offer","price":"7.99","priceCurrency":"EUR","name":"Premium"}],"description":"PinguColor reúne 826 fichas para colorear e imprimir, con mandalas y actividades educativas. Prueba 8 dibujos gratis sin registro.","image":"https://yourdesigngpt.es/pingucolor/pinti-mascota.jpg","thumbnailUrl":"https://yourdesigngpt.es/pingucolor/pinti.png","isFamilyFriendly":true,"featureList":["Dibujos para colorear online","Fichas imprimibles A4","Recursos para Infantil y Primaria","Mandalas avanzados","Diplomas de artista"]}</script>
 
 
-<link rel="stylesheet" href="style.css?v=20"><script defer src="app.js?v=50"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=1"></script><script defer src="master-client.js?v=48"></script><script defer src="families.js?v=50"></script><script defer src="visitas.js?v=41"></script>
+<link rel="stylesheet" href="style.css?v=20"><script defer src="app.js?v=51"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=1"></script><script defer src="master-client.js?v=51"></script><script defer src="families.js?v=51"></script><script defer src="visitas.js?v=41"></script>
 <style>
 #story{z-index:2147483647!important;touch-action:none}
 #story svg{width:min(100vw,98vh,900px);max-height:100vh;height:auto}
@@ -163,8 +163,85 @@ main .tile:active{transform:scale(.97)}
 .controls,.studio>*{min-width:0}
 @media(max-width:640px){.controls .pc-rack button{padding:9px 3px;font-size:14px}#pc-journey progress{order:3;flex:1 0 90%}#pc-journey{font-size:14px}#pc-plans :is(td,th){overflow-wrap:anywhere;padding:8px 3px}}
 @media(prefers-reduced-motion:reduce){.learn-list *,.tile{transition:none!important;animation:none!important}}
+dialog:has(.pc-open){width:min(1250px,98vw);padding:14px;max-height:97dvh}
+dialog:has(.pc-open) .bar{margin-bottom:6px}
+#body .studio:has(.pc-open){display:grid;align-items:start;grid-template-columns:minmax(0,1.3fr) minmax(338px,1fr);gap:14px}
+#body .pc-stage{align-self:center!important;overflow:hidden}
+#body .pc-open,#body .pc-column{max-height:calc(96dvh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#bca2e8 #f3edff;padding:0 9px 16px;align-content:start;gap:8px;grid-template-columns:minmax(0,1fr);scroll-padding-top:62px}
+.pc-open .pc-active{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:7px;background:#392064;color:white;border-radius:16px;padding:7px;box-shadow:0 4px 12px #44256329}
+.pc-open .pc-current{flex:1;font:15px/1.12 N,sans-serif;overflow-wrap:anywhere}
+.pc-chip{flex:none;width:30px;height:30px;border-radius:50%;border:3px solid white}
+.pc-active .row{flex-wrap:nowrap}
+#body .pc-active button{padding:0;width:38px;height:38px;border-radius:12px;background:white;color:#442173;font-size:23px}
+#body .pc-open .tone-palette,#body .pc-column .tone-palette{max-height:none;overflow:visible;background:#fff;padding:6px}
+.pc-caption{font:18px/1.15 F,system-ui;color:#502277;text-align:left;padding:6px 2px 3px}
+.pc-how{background:#e2f9f4;color:#154f47;text-align:left;font:15px/1.3 N,sans-serif;padding:9px 12px;border-radius:13px}
+.pc-trays,.pc-decor{display:grid;gap:8px;min-width:0}
+.pc-trays .pc-tray{background:#fff;border:1px solid #e6dcfc;border-radius:15px;padding:7px}
+.pc-tray .pc-caption{font-size:15px;padding:2px 3px 8px}
+#body .pc-tray .palette-swatches{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#body .pc-trays .palette-swatches{grid-template-columns:repeat(6,minmax(0,1fr))}
+#body .pc-trays .pc-tray:nth-child(-n+3) .palette-swatches{grid-template-columns:repeat(7,minmax(0,1fr))}
+#body .pc-tray .palette-swatches button{position:relative;min-width:0;min-height:32px;height:34px;border:1px solid #2b17552b;box-shadow:inset 0 -3px #370c5020;touch-action:manipulation;cursor:pointer}
+.pc-tray button[aria-pressed=true]:after{content:'✓';position:absolute;inset:0;margin:auto;display:grid;place-items:center;background:white;border-radius:50%;height:19px;width:19px;color:#351466;font:bold 15px system-ui}
+.pc-fill-modes,.pc-brushes,.pc-patterns,.pc-stamps,.pc-frames,.pc-print{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pc-patterns{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pc-brushes,.pc-frames{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pc-stamps,.pc-print{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pc-print span{grid-column:1/-1}
+#body .pc-open :is(.pc-fill-modes,.pc-brushes,.pc-patterns,.pc-stamps,.pc-frames,.pc-print) button{padding:5px 3px;min-height:42px;font:14px/1.15 N,sans-serif;color:#42206d;background:#fff;border:1px solid #dacbef;border-radius:13px;touch-action:manipulation;overflow-wrap:anywhere}
+#body .pc-open .pc-fill-modes button{font:16px F,sans-serif}
+#body .pc-open .pc-patterns button{font-size:13px}
+.pc-patterns canvas{width:100%;height:auto;display:block;margin-bottom:4px;border-radius:8px;border:1px solid #35196122}
+#body .pc-open .pc-stamps button{font-size:25px}
+#body .pc-open :is(.pc-fill-modes,.pc-brushes,.pc-patterns,.pc-stamps,.pc-print) button[aria-pressed=true]{background:#5725a6;color:white;outline:2px solid #bca3ff;box-shadow:0 0 9px #a579f567}
+.pc-width{display:flex;gap:10px;align-items:center;min-width:0}
+.pc-width input{flex:1;min-width:0;accent-color:#7626cf}
+@media(hover:hover){.pc-open button:hover,.pc-column button:hover{box-shadow:0 0 0 2px #a365ff,0 0 12px #ae7fff99}}
+@media(min-width:1050px){
+ #body .studio:has(.pc-column){grid-template-columns:minmax(0,1fr) 348px 282px;gap:9px}
+ #body .pc-column{min-width:0;display:grid;background:#f4ecff;border-radius:16px}
+ #body .pc-column .tone-palette .palette-swatches{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:1049px){#body .studio .pc-column{display:contents}}
+@media(max-width:740px) and (orientation:portrait){
+ #body .studio:has(.pc-open){grid-template-columns:minmax(0,1fr);gap:4px}
+ #body .pc-open{height:calc(53dvh - 74px);max-height:none;min-height:175px;padding:0 5px 18px}
+ #body .pc-stage #art{max-width:39dvh}
+ dialog:has(.pc-open){padding:9px}
+ #body .pc-stage button{min-height:32px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #body .studio:has(.pc-open){grid-template-columns:minmax(0,1fr) minmax(255px,1fr);gap:5px}
+ #body .pc-stage #art{max-width:68dvh}
+ #body .pc-open{max-height:calc(95dvh - 67px)}
+ dialog:has(.pc-open){padding:7px}
+ dialog:has(.pc-open) .bar h2{font-size:18px}
+}
+.pc-card{display:grid;min-width:0;position:relative;align-content:stretch;isolation:isolate}
+.pc-card>.tile{width:100%;min-width:0}
+.pc-card>button:is(.pc-heart,.pc-check,.pc-pin){position:absolute;z-index:4;display:grid;place-items:center;top:6px;border-radius:22px;border:2px solid white;box-shadow:0 2px 6px #40246645;background:#fff;color:#913572;width:37px;height:37px;padding:0;line-height:1;font:bold 22px system-ui;cursor:pointer;touch-action:manipulation}
+.pc-card>button.pc-heart{right:6px;color:#b21262}
+.pc-card>button.pc-heart[aria-pressed=true]{background:#e31f70;color:white}
+.pc-card>button.pc-check{left:6px;color:#8b9bb1}
+.pc-card>button.pc-check[aria-pressed=true]{background:#1267cb;color:white}
+.pc-card>button.pc-pin{top:auto;bottom:48px;left:5px;width:50px;font-size:15px;color:#432078}
+.pc-card>button.pc-pin[aria-pressed=true]{background:#e2fff7}
+.pc-card>button:is(.pc-heart,.pc-check,.pc-pin):is(:focus-visible,:hover){outline:3px solid #e890ff}
+#world .pc-personal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:690px;margin:12px auto 23px}
+#world .pc-personal button,#world #myFamily{margin:0;border:2px solid white;background:#d6fff5;color:#341a63;font:clamp(15px,2vw,22px) F,system-ui;padding:13px 5px;border-radius:21px;box-shadow:0 4px 0 #260d55;cursor:pointer}
+#world .pc-personal #favV3{color:#861450;background:#ffe1ed}
+#world .pc-personal b{display:inline-block;min-width:28px;background:#fff;padding:3px 6px;border-radius:22px}
+#world #myFamily{background:#fff3bd;font-size:16px;margin-top:18px;padding:10px 20px}
+#world .pc-personal button:is(:hover,:focus-visible),#world #myFamily:hover{box-shadow:0 0 17px #76fff5}
+.pc-toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,440px);padding:12px 18px;font:16px/1.3 N,system-ui;color:white;background:#3e2070;border:2px solid #99f5db;border-radius:18px;box-shadow:0 5px 25px #24124344;z-index:2147483640;text-align:center;pointer-events:none}
+#works .work-entry .outline{font:15px N,sans-serif;padding:9px 3px}
+#pc-hidden{margin:6px 0 14px}
+#world{scroll-margin-top:100px}
+@media(min-width:1000px){#world .learn-list:has(>:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:660px){#world .learn-list>:nth-child(5):last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}#world .pc-personal b{display:block;width:fit-content;margin:6px auto 0}#body .pc-tray .palette-swatches{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style></head>
-<body><div id="pingu-start" style="position:fixed;inset:0;z-index:2147483646;background:#fff9ed;display:grid;place-items:center;color:#432086;font:bold 28px system-ui">PinguColor</div><script>window.pintiReady=new Promise(function(resolve){window.pintiEnter=function(){document.documentElement.classList.remove('pinti-first');document.getElementById('pingu-start')?.remove();resolve()}});window.pintiBackup=setTimeout(window.pintiEnter,15000)</script><script src="intro.js?v=48" onerror="window.pintiEnter()"></script><noscript><style>#pingu-start{display:none!important}</style></noscript><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><button id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button><button id="families" data-en="Plans and prices">Planes y precios</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
+<body><div id="pingu-start" style="position:fixed;inset:0;z-index:2147483646;background:#fff9ed;display:grid;place-items:center;color:#432086;font:bold 28px system-ui">PinguColor</div><script>window.pintiReady=new Promise(function(resolve){window.pintiEnter=function(){document.documentElement.classList.remove('pinti-first');document.getElementById('pingu-start')?.remove();resolve()}});window.pintiBackup=setTimeout(window.pintiEnter,15000)</script><script src="intro.js?v=48" onerror="window.pintiEnter()"></script><noscript><style>#pingu-start{display:none!important}</style></noscript><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><a href="#world" data-en="My world">Mi mundo</a><button hidden id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button><button id="families" data-en="Plans and prices">Planes y precios</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
 <main><section class="hero"><div><h1>¡Dale <span class="rainbow">color</span><br>a tu mundo!</h1>
 <p data-en="Pick a picture, colour it online or print it at home.">Elige un dibujo de PinguColor,<br> píntalo online o imprímelo en casa.</p>
 <div class="row"><a class="cta" href="#samples" data-en="Try 8 free sheets">Prueba 8 dibujos gratis</a><button id="dice" class="outline" data-en="⚄ Surprise me">⚄ Sorpréndeme</button></div>
@@ -174,7 +251,7 @@ main .tile:active{transform:scale(.97)}
 <div class="row middle"><button class="outline" id="sharePC" data-en="Share PinguColor">Compartir PinguColor</button><button class="outline" id="play" data-en="▶ PinguColor story">▶ Ver historia</button><button class="outline" id="challenge" data-en="Weekly challenge">Reto semanal</button><button class="outline" id="music" aria-pressed="false" data-en="♫ Relaxing music">♫ Música relajante</button><button class="outline" id="museum" hidden data-en="My artwork">Mis obras</button></div>
 <section id="samples"><h2 data-en="Start colouring">Empieza a pintar</h2><div class="grid" id="free"></div></section><section id="dibujos"><h2 data-en="Choose a collection">¡Vamos a pintar!</h2><p id="notice" role="status"></p><div class="learn-list" id="groups"></div><div id="pageV3"></div></section>
 <section id="gallery" hidden><h2></h2><div class="grid" id="pages"></div></section>
-<section id="world"><span class="learn-badge">✦ PINGUCOLOR ✦</span><h2 data-en="PinguColor World">El mundo de PinguColor</h2><div class="learn-list" id="worldList"></div><button id="favV3" data-en="♡ My favourites">♡ Mis favoritos</button></section><section id="masterCollection" hidden><div class="master-intro"><div><span class="master-label">PREMIUM · MASTER ARTIST COLLECTION</span><h2 data-en="20 Master Artist challenges">20 retos Master Artist</h2><p data-en="Complete 15 detailed drawings to earn your personalised diploma. Complete all 20 to become a Master Artist.">Completa 15 dibujos de detalle para conseguir tu diploma personalizado. Termina los 20 para ser Master Artist.</p><button id="masterToggle" class="outline" data-en="See Premium plan">Ver plan Premium</button></div><div class="master-medal" aria-hidden="true">🏆</div></div><div id="masterProgressWrap" hidden><div class="master-progress-label"><strong id="masterCount">0/20</strong><span id="masterMilestone"></span></div><progress id="masterProgress" max="20" value="0"></progress><p data-en="Progress is saved on this device.">El progreso se guarda en este dispositivo.</p><button id="masterDiploma" class="cta" hidden data-en="My diploma">Mi diploma</button></div><details class="master-gallery"><summary data-en="Explore the 20 drawings">Explorar los 20 dibujos</summary><div id="masterCards" class="grid"></div></details></section><section id="advancedMandalas" hidden><div class="master-intro"><div><h2 data-en="50 advanced mandalas">50 mandalas avanzados</h2><p data-en="Premium collection with dozens of enclosed areas per sheet. Earn a certificate at 25 and become a Mandala Master at 50.">Colección Premium con decenas de zonas cerradas por ficha. Consigue un certificado a los 25 y el título Maestro de Mandalas al completar los 50.</p><button id="mandalaToggle" class="outline" data-en="See Premium plan">Ver plan Premium</button></div><div class="master-medal" aria-hidden="true">✹</div></div><div id="mandalaProgressWrap" hidden><strong id="mandalaCount">0/50</strong><progress id="mandalaProgress" max="50" value="0"></progress><p data-en="Progress is saved on this device.">El progreso se guarda en este dispositivo.</p><button id="mandalaDiploma" class="cta" hidden>Mi certificado</button></div><details class="master-gallery"><summary data-en="Explore the 50 mandalas">Explorar los 50 mandalas</summary><div id="mandalaCards" class="grid"></div></details></section><section id="categoryAwards" hidden><span class="learn-badge">✦ PREMIUM ✦</span><h2 data-en="My achievements">Mis grandes logros</h2><p data-en="Complete 15 sheets in each main category to earn a diploma. Complete all 300 to earn the Grand Master award.">Completa las 15 fichas de cada categoría principal para obtener su diploma. Termina las 300 para conseguir el título Gran Maestro PinguColor.</p><strong id="categoryAwardCount">0/20</strong><button id="categoryGrand" class="cta" hidden data-en="Grand Master diploma">Diploma Gran Maestro</button><div class="learn-list" id="categoryAwardList"></div></section><section id="school" hidden></section><section id="collections" hidden><h2 data-en="My favourites">Mis favoritos</h2><div class="grid" id="saved"></div></section><section id="planes"><h2 data-en="Plans and prices">Planes y precios</h2>
+<section id="world"><span class="learn-badge" data-en="MY MENU">MI MENÚ</span><h2 data-en="My PinguColor world">Mi mundo PinguColor</h2><div class="pc-personal"><button id="myMuseum">🖼️ <span data-en="My museum">Mi museo</span> <b id="myMuseumCount">0</b></button><button id="favV3">♥ <span data-en="My favourites">Mis favoritos</span> <b id="myFavCount">0</b></button></div><div class="learn-list" id="worldList"></div><button id="myFamily" data-en="See plans with family">Ver planes en familia</button></section><section id="masterCollection" hidden><div class="master-intro"><div><span class="master-label">PREMIUM · MASTER ARTIST COLLECTION</span><h2 data-en="20 Master Artist challenges">20 retos Master Artist</h2><p data-en="Complete 15 detailed drawings to earn your personalised diploma. Complete all 20 to become a Master Artist.">Completa 15 dibujos de detalle para conseguir tu diploma personalizado. Termina los 20 para ser Master Artist.</p><button id="masterToggle" class="outline" data-en="See Premium plan">Ver plan Premium</button></div><div class="master-medal" aria-hidden="true">🏆</div></div><div id="masterProgressWrap" hidden><div class="master-progress-label"><strong id="masterCount">0/20</strong><span id="masterMilestone"></span></div><progress id="masterProgress" max="20" value="0"></progress><p data-en="Progress is saved on this device.">El progreso se guarda en este dispositivo.</p><button id="masterDiploma" class="cta" hidden data-en="My diploma">Mi diploma</button></div><details class="master-gallery"><summary data-en="Explore the 20 drawings">Explorar los 20 dibujos</summary><div id="masterCards" class="grid"></div></details></section><section id="advancedMandalas" hidden><div class="master-intro"><div><h2 data-en="50 advanced mandalas">50 mandalas avanzados</h2><p data-en="Premium collection with dozens of enclosed areas per sheet. Earn a certificate at 25 and become a Mandala Master at 50.">Colección Premium con decenas de zonas cerradas por ficha. Consigue un certificado a los 25 y el título Maestro de Mandalas al completar los 50.</p><button id="mandalaToggle" class="outline" data-en="See Premium plan">Ver plan Premium</button></div><div class="master-medal" aria-hidden="true">✹</div></div><div id="mandalaProgressWrap" hidden><strong id="mandalaCount">0/50</strong><progress id="mandalaProgress" max="50" value="0"></progress><p data-en="Progress is saved on this device.">El progreso se guarda en este dispositivo.</p><button id="mandalaDiploma" class="cta" hidden>Mi certificado</button></div><details class="master-gallery"><summary data-en="Explore the 50 mandalas">Explorar los 50 mandalas</summary><div id="mandalaCards" class="grid"></div></details></section><section id="categoryAwards" hidden><span class="learn-badge">✦ PREMIUM ✦</span><h2 data-en="My achievements">Mis grandes logros</h2><p data-en="Complete 15 sheets in each main category to earn a diploma. Complete all 300 to earn the Grand Master award.">Completa las 15 fichas de cada categoría principal para obtener su diploma. Termina las 300 para conseguir el título Gran Maestro PinguColor.</p><strong id="categoryAwardCount">0/20</strong><button id="categoryGrand" class="cta" hidden data-en="Grand Master diploma">Diploma Gran Maestro</button><div class="learn-list" id="categoryAwardList"></div></section><section id="school" hidden></section><section id="collections" hidden><h2 data-en="My favourites">Mis favoritos</h2><div class="grid" id="saved"></div></section><section id="planes"><h2 data-en="Plans and prices">Planes y precios</h2>
 <p id="inventory"></p><div id="comparison"></div><section id="planCheckout" hidden aria-label="Detalles de compra"></section>
 </section>
 <section class="banner" hidden><h2 data-en="A colouring book with your name">Un cuaderno con tu nombre</h2><p data-en="Choose up to 10 sheets and download your printable PDF.">Elige hasta 10 láminas y descarga tu PDF para imprimir.</p><button class="cta" id="make" data-en="Make my book">Crear mi cuaderno</button></section>

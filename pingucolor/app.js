@@ -187,8 +187,8 @@ function artworkDone(i){
 function artworkBadge(el,i){
  if(!allowed(i))return;
  el.dataset.artworkId=String(i);
- const done=artworkDone(i);
- el.classList.toggle('artwork-done',done);
+ const done=artworkDone(i)&&!hiddenChecks.has(i);
+ el.classList.remove('artwork-done');decorateCard(el,i);
  const label=el.querySelector('span')?.textContent||names[i]||'';
  if(done)el.setAttribute('aria-label',label+' · '+t('Obra terminada','Artwork completed'));
  else el.removeAttribute('aria-label');
@@ -198,7 +198,10 @@ function refreshArtworkBadges(i){
 }
 function markCasualDone(i){
  // Saving a challenge must not bypass the 60% rule.
- if(!allowed(i)||awardDrawing(i))return;
+ if(!allowed(i))return;
+ if(savedArtwork(i)||!awardDrawing(i))museumIds.add(i);
+ updatePersonal();
+ if(awardDrawing(i)){refreshArtworkBadges(i);return}
  casualDone.add(i);
  try{localStorage.setItem('pc2-casual-done',JSON.stringify([...casualDone]))}catch{}
  refreshArtworkBadges(i);
@@ -405,7 +408,14 @@ async function studio(i){
  if(tier>0){
   $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+'Spray'+'</button>':''));
   $('#title').placeholder=t('Título para imprimir','Print title');
-  $('#title').insertAdjacentHTML('afterend','<select id="deco" aria-label="Decoración"><option value="">—</option><option>★</option><option>♥</option><option>✿</option></select>');
+  const decoration=document.createElement('div');decoration.className='pc-print';
+  decoration.innerHTML='<span>'+t('Título del PDF','PDF title')+'</span><input type="hidden" id="deco">';
+  $('#title').after(decoration);
+  for(const item of ['','★','♥','✿']){
+   const b=document.createElement('button');b.textContent=item||t('Sin adorno','Plain');b.ariaPressed=String(!item);
+   b.onclick=()=>{$('#deco').value=item;for(const el of decoration.querySelectorAll('button'))el.ariaPressed=String(el===b)};
+   decoration.append(b)
+  }
  }
  const size=1440,c=picture(i,size),view=canvas(640);
  view.id='art';$('#art').replaceWith(view);
@@ -430,8 +440,14 @@ async function studio(i){
   d.style.cssText='border:0;border-radius:20px;text-align:center';d.append(large,t('Toca para cerrar','Tap to close'));document.body.append(d);
   d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
  };
- const fx=document.createElement('select'),swatch=canvas(252);
- swatch.height=84;swatch.setAttribute('role','img');swatch.style.cssText='grid-column:1/-1;width:100%;height:46px;object-fit:contain;background:#faf6ff;border-radius:12px;border:1px solid #d6c6ee';
+ const fx={value:0},effects=[],samples=[];
+ const boxOf=(cls,text='')=>{const el=document.createElement('div');el.className=cls;if(text)el.textContent=text;return el};
+ const controls=$('.controls'),historyRow=$('#undo').parentElement,chip=boxOf('pc-chip'),notice=boxOf('pc-active');
+ stage.className='pc-stage';controls.classList.add('pc-open');
+ const current=boxOf('pc-current');current.setAttribute('role','status');
+ for(const b of historyRow.children){b.title=b.textContent;b.setAttribute('aria-label',b.textContent);b.textContent=b.id==='undo'?'↶':'↷'}
+ notice.append(chip,current,historyRow);controls.prepend(notice);
+ const heading=text=>boxOf('pc-caption',text);
  if(premium){
   const box=document.createElement('div');box.style.cssText='justify-content:center;display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1';
   const minus=action('−',()=>scale(zoom/1.5)),pct=action('100%',()=>scale(1)),plus=action('+',()=>scale(zoom*1.5)),hand=action('✋',()=>{pan=!pan;hand.ariaPressed=String(pan);hand.style.background=pan?'#ffd36a':'#efe9ff';view.style.cursor=pan?'grab':'crosshair'});
@@ -439,9 +455,7 @@ async function studio(i){
   hand.ariaLabel=t('Mover dibujo','Pan drawing');pct.title=t('Restablecer','Reset');minus.ariaLabel='Zoom −';plus.ariaLabel='Zoom +';
   const slider=document.createElement('input');slider.type='range';slider.min=100;slider.max=800;slider.value=100;slider.style.width='100%';slider.ariaLabel=t('Zoom de precisión','Precision zoom');slider.oninput=()=>scale(+slider.value/100);box.append(slider);
   tools.update=()=>{slider.value=Math.round(zoom*100);pct.textContent=Math.round(zoom*100)+'%';minus.disabled=zoom===1;plus.disabled=zoom===8};
-  fx.ariaLabel=t('Efecto de relleno','Fill effect');fx.style.cssText='width:100%;padding:9px;border-radius:12px;border:1px solid #d6c6ee;font-size:16px';
-  t(['Liso','Rayas','Lunares','Difuminado circular','Degradado vertical','Cuadros','Cebra','Estrellas','Galaxia','Cristal','Leopardo','Corazones'],['Solid','Stripes','Dots','Radial fade','Vertical gradient','Checks','Zebra','Stars','Galaxy','Crystal','Leopard','Hearts']).forEach((v,k)=>fx.add(new Option(v,k)));
-  $('.modes').before(fx);fx.onchange=()=>{if(pan)hand.click();previewFill();modes[mode===9?9:0].click()};
+  t(['Liso','Rayas','Lunares','Difuminado circular','Degradado vertical','Cuadros','Cebra','Estrellas','Galaxia','Cristal','Leopardo','Corazones'],['Solid','Stripes','Dots','Radial fade','Vertical gradient','Checks','Zebra','Stars','Galaxy','Crystal','Leopard','Hearts']).forEach(v=>effects.push(v));
  }
  function scale(z,u=.5,v=.5,x=u,y=v){
   const next=Math.max(1,Math.min(8,z)),limit=1-1/next;
@@ -470,7 +484,13 @@ async function studio(i){
  undo.onclick=()=>restore(back,forward);redo.onclick=()=>restore(forward,back);sync();
  let mode=0,color,active=null;
  const modes=[...body.querySelectorAll('.modes button')];
- function select(button){for(const b of modes)if(b)b.ariaPressed=String(b===button);if(premium){const note=$('.plus-tools')?.note;if(note){note.style.borderLeft="";note.textContent=button?.textContent||""}}}
+ function select(button){
+  for(const b of modes)if(b)b.ariaPressed=String(b===button);
+  for(const b of controls.querySelectorAll('.pc-stamps button'))b.ariaPressed=String(b===button);
+  current.textContent=button?.textContent||'';
+  for(let n=0;n<samples.length;n++)samples[n].ariaPressed=String((mode===0||mode===9)&&fx.value===n);
+  if(mode===0||mode===9)current.textContent=(mode===0?t('Una zona','One area'):t('Mismo color','Same colour'))+(premium?' · '+effects[fx.value]:'');
+ }
  modes.forEach((b,j)=>b.onclick=()=>{if(pan)panButton.click();mode=j;select(b)});modes[0].click();
  const free='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
  const basic=['ef4444','b91c1c','ff8989','ff913b','d65d13','ffc58b','ffda32','e0ac00','fff0a1','85cc42','358a34','c5e99b','19b797','00796c','9ce7d7','29b9fc','087fbc','b5e9ff','3167df','193d9c','a6baf8','9848cd','64228a','dbb7fa','f65ab0','bd256a','ffc0dd','955332','6e361e','d3a484','303040','15151c','777787','b9b9c5','e4e4eb','ffffff'];
@@ -489,36 +509,42 @@ async function studio(i){
    [t('Atardecer','Sunset'),'ffe78c ffc65a ffa557 ff7047 ed454e ef5685 df478f bf4caa 904cac 643b95 432c75 2d214d']
   ])palettes.push([label+' · 12',hues.split(' ')]);
  }
- const paletteMenu=document.createElement('select'),chip=document.createElement('span');
- const grid=document.createElement('div');grid.className='palette-swatches';
+ const moreColors=boxOf('pc-trays'),swatches=[];
  function showColor(hex,metal=false){
-  color=hex;metallicTone=metal;if(premium)previewFill();chip.style.background='#'+hex;chip.title='#'+hex;
-  for(const b of grid.children)b.ariaPressed=String(b.dataset.hex===hex)
+  color=hex;metallicTone=metal;chip.style.background='#'+hex;chip.title='#'+hex;
+  for(const b of swatches)b.ariaPressed=String(b.dataset.hex===hex&&b.classList.contains('metallic-swatch')===metal);
+  if(premium&&samples.length)previewFill()
  }
- function showPalette(group){
-  grid.replaceChildren();
-  for(const hex of palettes[group][1]){
-   const b=document.createElement('button');b.style.background='#'+hex;b.dataset.hex=hex;b.ariaLabel=(palettes[group][0]||'')+' #'+hex;b.title=b.ariaLabel;
+ palettes.forEach(([label,hues],group)=>{
+  const tray=boxOf('pc-tray'),grid=boxOf('palette-swatches');
+  tray.append(heading(label||t('Colores','Colours')),grid);
+  for(const hex of hues){
+   const b=document.createElement('button');b.style.background='#'+hex;b.dataset.hex=hex;b.ariaLabel=(label||'')+' #'+hex;b.title=b.ariaLabel;
    if(group===3)b.classList.add('metallic-swatch');
-   b.onclick=()=>{showColor(hex,group===3);if(mode===2||mode===8||mode===13)modes[1].click()};grid.append(b)
+   b.onclick=()=>{showColor(hex,group===3);if(mode===2||mode===8||mode===13)modes[1].click()};grid.append(b);swatches.push(b)
   }
-  showColor(palettes[group][1][0],group===3)
+  (group?moreColors:colorsRoot).append(tray)
+ });
+ showColor(palettes[0][1][0]);
+ const fillTitle=heading(t('🪣 Relleno automático','🪣 Automatic fill'));
+ const hint=boxOf('pc-how',t('Elige un color y toca un hueco. Se pinta hasta el borde.','Pick a colour and tap a space to fill it to the edge.'));
+ if(!premium){
+  $('.modes').before(fillTitle,hint);modes[0].textContent=t('Una zona','One area');
+  modes[0].click()
  }
- if(premium){
-  const bar=document.createElement('div');bar.className='pc-palette-bar';
-  paletteMenu.ariaLabel=t('Elige una paleta','Choose a palette');
-  palettes.forEach(([label],i)=>paletteMenu.add(new Option(label,i)));
-  paletteMenu.onchange=()=>showPalette(+paletteMenu.value);
-  bar.append(chip,paletteMenu);colorsRoot.before(bar);
- }
- colorsRoot.append(grid);showPalette(0);
  let mirror=false,stamp='★',hue=0;
  if(premium){
   const area=document.createElement('div');area.className='plus-tools';
   $('.modes').after(area);
+  const decorations=boxOf('pc-decor');
   function choice(list,fn){
-   const el=document.createElement('select');el.ariaLabel=list[0];list.forEach((v,j)=>el.add(new Option(v,j)));area.append(el);
-   el.onchange=()=>{const j=+el.value;if(j)fn(j);el.value=0};
+   const isStamp=list.length===9,group=boxOf(isStamp?'pc-stamps':'pc-frames');
+   decorations.append(heading(list[0]),group);
+   list.slice(1).forEach((v,j)=>{
+    const b=document.createElement('button');b.textContent=v;
+    b.onclick=()=>{fn(j+1);if(isStamp){select(b);current.textContent=t('Sello ','Stamp ')+v}};
+    group.append(b)
+   })
   }
   function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;area.append(b);return b}
   for(const [j,label] of t(['🌈 Arcoíris','🖍 Ceras','💧 Acuarela','🔎 Cuentagotas','Mismo color'],['🌈 Rainbow','🖍 Crayon','💧 Watercolour','🔎 Eyedropper','Same colour']).entries()){
@@ -528,9 +554,9 @@ async function studio(i){
    const b=button(title,()=>{if(pan)panButton.click();mode=id;select(b)});modes[id]=b
   }
   const flip=button(t('↔ Simetría','↔ Mirror'),()=>{mirror=!mirror;flip.ariaPressed=String(mirror)});
-  const sample=button(t('🎲 Sorpresa','🎲 Surprise'),()=>{const all=colorsRoot.querySelectorAll('button');all[Math.floor(Math.random()*all.length)].click();sample.style.borderColor='#'+color;sample.style.borderWidth='4px'});
+  const sample=button(t('🎲 Sorpresa','🎲 Surprise'),()=>{const all=swatches;all[Math.floor(Math.random()*all.length)].click();sample.style.borderColor='#'+color;sample.style.borderWidth='4px'});
   const symbols=[t('Sellos','Stamps'),'★','♥','✿','☀','☾','♬','❄','◆'];
-  choice(symbols,j=>{if(pan)panButton.click();stamp=symbols[j];mode=10;select(null);status.textContent=t('Sello ','Stamp ')+stamp});
+  choice(symbols,j=>{if(pan)panButton.click();stamp=symbols[j];mode=10});
   choice(t(['Marcos','Estrellas','Corazones','Flores','Arcoíris','Doble línea'],['Frames','Stars','Hearts','Flowers','Rainbow','Double line']),j=>{
    back.push(snap());if(back.length>(matchMedia("(pointer:coarse)").matches?5:9))back.shift();forward.length=0;sync();
    g.save();g.fillStyle='white';g.strokeStyle='white';g.lineWidth=86;g.strokeRect(0,0,size,size);
@@ -543,39 +569,39 @@ async function studio(i){
    }
    g.restore();sync();render()
   });
-  const status=document.createElement('small');status.style.gridColumn='1/-1';area.append(status);
-  area.note=status;
-  t(['Madera','Ladrillo','Hierba','Arena','Agua'],['Wood','Brick','Grass','Sand','Water']).forEach((v,j)=>fx.add(new Option(v,12+j)));
-  const rack=document.createElement('div'),tabs=document.createElement('div');
-  tabs.className='pc-tabs';rack.className='pc-rack';
-  const actions=$('.modes'),decos=[...area.querySelectorAll('select')],sections=[];
-  actions.before(tabs,rack);
-  const thickness=$('.controls input[type=range]');
-  const names=t(['Rellenar','Pintar','Decorar'],['Fill','Paint','Decorate']);
-  const toggle=j=>{
-   for(let a=0;a<3;a++){sections[a].hidden=a!==j;tabs.children[a].ariaPressed=String(a===j)}
-   thickness.hidden=j===0;
-  };
-  names.forEach((v,j)=>{
-   const tab=document.createElement('button'),panel=document.createElement('div');
-   tab.textContent=v;tabs.append(tab);rack.append(panel);sections.push(panel);
-   tab.onclick=()=>{toggle(j);if(j===0)modes[0].click();else if(j===1)modes[1].click();else{if(pan)panButton.click();mode=10;select(null);status.textContent=t('Sello ','Stamp ')+stamp}}
-  });
+  t(['Madera','Ladrillo','Hierba','Arena','Agua'],['Wood','Brick','Grass','Sand','Water']).forEach(v=>effects.push(v));
+  const actions=$('.modes'),fillModes=boxOf('pc-fill-modes'),patterns=boxOf('pc-patterns'),brushes=boxOf('pc-brushes');
+  const width=$('.controls input[type=range]'),widthLabel=document.createElement('label');
+  widthLabel.className='pc-width';widthLabel.append(t('Grosor','Width'),width);
   modes[0].textContent=t('Una zona','One area');
-  sections[0].append(fx,swatch,modes[0],modes[9]);
-  sections[1].append(...[1,11,3,6,7,4,12,5,13,2].map(n=>modes[n]));
-  sections[2].append(...decos);
-  actions.remove();area.prepend(modes[8]);area.append(status);
-  modes[8].onclick=()=>{if(pan)panButton.click();mode=8;select(modes[8]);status.textContent=t('Toca un color del dibujo','Tap a colour in the picture')};
-  modes[0].onclick=()=>{toggle(0);if(pan)panButton.click();mode=0;select(modes[0]);status.textContent=t("Toca el hueco que quieras pintar.","Tap one area to fill it.")};
-  modes[1].onclick=()=>{toggle(1);if(pan)panButton.click();mode=1;select(modes[1])};
-  modes[9].onclick=()=>{toggle(0);if(pan)panButton.click();mode=9;select(modes[9]);status.textContent=t('Toca un color para cambiarlo en todo el dibujo. El fondo va aparte.','Tap a colour to replace it throughout the picture. The background stays separate.')};
-  tabs.firstChild.click();
+  fillModes.append(modes[0],modes[9]);
+  function chooseFill(id){
+   if(pan)panButton.click();mode=id;select(modes[id]);
+   hint.textContent=id===0?t('Elige un color y toca un hueco. Se pinta hasta el borde.','Pick a colour and tap a space to fill it to the edge.'):t('Toca un color del dibujo. Cambiarán todas las zonas de ese color. El fondo va aparte.','Tap a colour to replace it across the drawing. The background stays separate.')
+  }
+  modes[0].onclick=()=>chooseFill(0);modes[9].onclick=()=>chooseFill(9);
+  effects.forEach((name,n)=>{
+   const b=document.createElement('button'),pic=canvas(112);pic.height=44;pic.setAttribute('aria-hidden','true');
+   b.append(pic,name);b.onclick=()=>{fx.value=n;chooseFill(mode===9?9:0)};
+   samples.push(b);patterns.append(b)
+  });
+  modes[8].onclick=()=>{if(pan)panButton.click();mode=8;select(modes[8]);current.textContent=t('Toca un color para copiarlo','Tap a colour to copy it')};
+  brushes.append(...[1,11,3,6,7,4,12,5,13,2,8].map(n=>modes[n]));
+  actions.replaceWith(fillTitle,fillModes,hint,patterns,heading(t('🖌️ Pintar','🖌️ Paint')),widthLabel,brushes);
+  area.after(decorations);
+  const column=boxOf('pc-column'),wide=matchMedia('(min-width:1050px)');
+  const arrange=()=>{
+   if(wide.matches){controls.after(column);column.append(colorsRoot,moreColors)}
+   else{notice.after(colorsRoot);area.after(moreColors);column.remove()}
+  };
+  arrange();wide.addEventListener('change',arrange);
+  modal.addEventListener('close',()=>wide.removeEventListener('change',arrange),{once:true});
+  previewFill();chooseFill(0);
  }
  function tap(x,y){
   if(mode===8){
    color=Array.from(g.getImageData(x,y,1,1).data.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('');
-   showColor(color);modes[0].click();const note=$('.plus-tools').note;note.textContent='● #'+color;note.style.borderLeft='25px solid #'+color;return false
+   showColor(color);modes[0].click();return false
   }
   back.push(snap());
   if(mode===10){
@@ -640,10 +666,12 @@ async function studio(i){
   }
  }
  function previewFill(){
-  const ctx=swatch.getContext('2d'),im=ctx.createImageData(252,84);
-  const draw=pattern(+fx.value,color,metallicTone,126,42,0,0,251,83);
-  for(let k=0;k<252*84;k++){draw(im.data,4*k,k%252,Math.floor(k/252));im.data[4*k+3]=255}
-  ctx.putImageData(im,0,0);swatch.ariaLabel=fx.selectedOptions[0].textContent
+  samples.forEach((b,n)=>{
+   const ctx=b.firstElementChild.getContext('2d'),im=ctx.createImageData(112,44);
+   const draw=pattern(n,color,metallicTone,56,22,0,0,111,43);
+   for(let k=0;k<112*44;k++){draw(im.data,4*k,k%112,Math.floor(k/112));im.data[4*k+3]=255}
+   ctx.putImageData(im,0,0)
+  })
  }
  let guard;
  function fill(x,y){
