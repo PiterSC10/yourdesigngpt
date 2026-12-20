@@ -379,7 +379,6 @@ function homeV3(){
   panel.prepend(back)
  }
  $('#favV3').onclick=()=>showV3('collections');
- $('#compareMore').onclick=e=>{const open=$('#comparison').classList.toggle('all-plans');e.currentTarget.textContent=open?t('Ver menos','Show less'):t('Ver todas las ventajas','Show all benefits');e.currentTarget.setAttribute('aria-expanded',String(open))}
 }
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
