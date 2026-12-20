@@ -2,7 +2,7 @@
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
  ['Fichas totales','Total sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,216],['Paletas','Palettes',1,1,12],['Fichas educativas','Learning sheets',0,0,535],['Lápiz, neón y difuminador','Pencil, neon and blend',false,false,true],['Páginas por cuaderno','Book pages',0,20,50],
- ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',false,false,true],['Pincel spray','Spray brush',false,false,true],['Rellenos con efectos','Pattern fills',0,0,16],['Diploma Master Artist (15 retos)','Master Artist diploma (15 challenges)',false,false,true],['Título Master Artist (20 retos)','Master Artist title (20 challenges)',false,false,true],['Certificado de mandalas (25)','Mandala certificate (25)',false,false,true],['Maestro de Mandalas (50)','Mandala Master (50)',false,false,true],['Diploma Gran Maestro (300 fichas)','Grand Master diploma (300 sheets)',false,false,true],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
+ ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',false,false,true],['Pincel spray','Spray brush',false,false,true],['Rellenos con efectos','Pattern fills',0,0,16],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
@@ -382,7 +382,7 @@ function awardsV3(){
   if(done){b.classList.add('earned');b.querySelector('.lesson-state').textContent='✓'}
  }
  updateJourney();
- $('#categoryAwardCount').textContent=completed+' / 20';$('#categoryGrand').hidden=completed!==20
+ $('#categoryAwardCount').textContent=completed+' / 20';$('#categoryGrand').hidden=tier!==2||completed!==20;$('#categoryGrand').textContent=completed===20&&tier===2?t('Diploma Gran Maestro','Grand Master diploma'):''
 }
 const panels=['categoryAwards','school','masterCollection','advancedMandalas','collections'];
 function showV3(id){

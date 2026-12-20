@@ -481,7 +481,16 @@ async function studio(i){
  render();
  const g=c.getContext('2d'),snap=()=>g.getImageData(0,0,size,size),base=snap();
  const back=[],forward=[],undo=$('#undo'),redo=$('#redo');
- function sync(){undo.disabled=!back.length;redo.disabled=!forward.length}
+ let progressChanged;
+ const maxSteps=matchMedia('(pointer:coarse)').matches?5:9;
+ function sync(){
+  for(const [b,count] of [[undo,back.length],[redo,forward.length]]){
+   b.disabled=!count;b.dataset.steps=String(count);
+   const name=b===undo?t('Deshacer','Undo'):t('Rehacer','Redo');
+   b.title=name+' · '+count;b.setAttribute('aria-label',b.title)
+  }
+  progressChanged?.()
+ }
  function restore(from,to){if(from.length){to.push(snap());g.putImageData(from.pop(),0,0);render();sync()}}
  undo.onclick=()=>restore(back,forward);redo.onclick=()=>restore(forward,back);sync();
  let mode=0,color,active=null;
@@ -585,7 +594,7 @@ async function studio(i){
   const symbols=[t('Sellos','Stamps'),'★','♥','✿','☀','☾','♬','❄','◆'];
   choice(symbols,j=>{if(pan)panButton.click();stamp=symbols[j];mode=10});
   choice(t(['Marcos','Estrellas','Corazones','Flores','Arcoíris','Doble línea'],['Frames','Stars','Hearts','Flowers','Rainbow','Double line']),j=>{
-   back.push(snap());if(back.length>(matchMedia("(pointer:coarse)").matches?5:9))back.shift();forward.length=0;sync();
+   back.push(snap());if(back.length>maxSteps)back.shift();forward.length=0;sync();
    g.save();g.fillStyle='white';g.strokeStyle='white';g.lineWidth=86;g.strokeRect(0,0,size,size);
    g.lineWidth=6;g.strokeStyle='#'+color;g.strokeRect(5,5,size-10,size-10);
    if(j===5)g.strokeRect(32,32,size-64,size-64);
@@ -629,6 +638,10 @@ async function studio(i){
   if(mode===8){
    color=Array.from(g.getImageData(x,y,1,1).data.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('');
    showColor(color);modes[0].click();return false
+  }
+  if(mode!==10){
+   guard??=fillGuard(base,size);
+   if(!guard[y*size+x]&&(mode===9||!mirror||!guard[y*size+size-1-x]))return false
   }
   back.push(snap());
   if(mode===10){
@@ -863,7 +876,7 @@ async function studio(i){
    if(active!==null&&drawing()){g.putImageData(back.pop(),0,0);sync();render()}
    navigating=true;active=null;return;
   }
-  pressure=e.pointerType==='pen'?.45+e.pressure:1;active=e.pointerId;last=point(e);carry=0;
+  restored=false;pressure=e.pointerType==='pen'?.45+e.pressure:1;active=e.pointerId;last=point(e);carry=0;
   if(drawing()){
    back.push(snap());paintStroke(last);
    if(mode===4)sprayTimer=setInterval(()=>{
@@ -883,7 +896,7 @@ async function studio(i){
   if(active===e.pointerId){
    if(e.type==='pointerup'){
     if(!drawing()&&!tap(...point(e))){active=null;return}
-    if(back.length>(matchMedia("(pointer:coarse)").matches?5:9))back.shift();forward.length=0;sync();
+    if(back.length>maxSteps)back.shift();forward.length=0;sync();
    }else if(drawing()){g.putImageData(back.pop(),0,0);render()}
    active=null;
   }
@@ -892,12 +905,12 @@ async function studio(i){
  if(premium)view.onwheel=e=>{if(e.ctrlKey||e.metaKey||!e.shiftKey)return;e.preventDefault();scale(zoom*(e.deltaY<0?1.2:1/1.2),...norm(e))};
  $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();markCasualDone(i);};
  $('#pdf').onclick=async e=>{pcPreview(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false,()=>markCasualDone(i));};
- pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(i<570)masterStudio(c,i,base,render);
+ pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(i<570)progressChanged=masterStudio(c,i,base);
  // Reopen saved artwork on every plan; reset is deliberately non-destructive.
  let restored=true;const original=savedArtwork(i);
- if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length){g.drawImage(im,0,0,size,size);render()}};im.src=original}
+ if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length&&!forward.length&&view.isConnected){g.drawImage(im,0,0,size,size);render();sync()}};im.src=original}
  const reset=document.createElement('button');reset.type='button';reset.textContent=t('Volver a colorear desde cero','Colour again from scratch');
- reset.onclick=()=>{restored=false;back.push(snap());if(back.length>(matchMedia("(pointer:coarse)").matches?5:9))back.shift();forward.length=0;g.putImageData(base,0,0);sync();render()};
+ reset.onclick=()=>{restored=false;back.push(snap());if(back.length>maxSteps)back.shift();forward.length=0;g.putImageData(base,0,0);sync();render()};
  $('.controls').append(reset);
 }
 const lessons=t(['Abecedario','Números del 1 al 100','Colorea por números','Banderas del mundo','Sistema solar','Cuerpo humano','Aprende inglés','Emociones','Señales de tráfico','Animales y hábitats','Une los puntos','Busca las diferencias'],['Spanish alphabet','Numbers 1–100','Colour by number','World flags','Solar system','Human body','Learn Spanish','Emotions','Road signs','Animals and habitats','Connect the dots','Spot the differences']);

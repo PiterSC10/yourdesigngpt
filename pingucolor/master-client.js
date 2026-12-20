@@ -6,6 +6,7 @@ function masterProgress(){
  $('#masterProgress').value=count;
  $('#masterMilestone').textContent=count>=20?t('🏆 Master Artist · Colección completa','🏆 Master Artist · Collection complete'):count>=15?t('🏅 Diploma de artista desbloqueado','🏅 Artist diploma unlocked'):count>=10?t('🥈 Artista de plata · Próximo reto: 15','🥈 Silver artist · Next goal: 15'):count>=5?t('🥉 Artista de bronce · Próximo reto: 10','🥉 Bronze artist · Next goal: 10'):t('Próximo reto: 5 obras terminadas','Next goal: 5 finished pictures');
  $('#masterDiploma').hidden=tier!==2||count<15;
+ $('#masterDiploma').textContent=count<15?'':count===20?t('Mi diploma Master Artist','My Master Artist diploma'):t('Mi diploma de artista','My artist diploma');
  return count;
 }
 function masterInit(){
@@ -37,47 +38,82 @@ function masterInit(){
 }
 
 // Count only the enclosed colouring regions, never the white sheet exterior.
-function masterCoverage(base,current,size,minRegions=8){
- const n=300,len=n*n,white=new Uint8Array(len),painted=new Uint8Array(len),seen=new Uint8Array(len);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const p=y*n+x,k=(Math.floor((y+.5)*size/n)*size+Math.floor((x+.5)*size/n))*4;
-  white[p]=Math.min(base.data[k],base.data[k+1],base.data[k+2])>230?1:0;
-  painted[p]=white[p]&&Math.min(current.data[k],current.data[k+1],current.data[k+2])<210?1:0;
+// Label the outside once on the original sheet, before any paint or frame.
+function pcInterior(base,size){
+ const n=size*size,mask=new Uint8Array(n),q=new Int32Array(n);
+ for(let i=0;i<n;i++)mask[i]=base.data[i*4]>149?1:0;
+ let end=0;
+ function add(i){if(mask[i]===1){mask[i]=2;q[end++]=i}}
+ for(let x=0;x<size;x++){add(x);add(n-size+x);add(x*size);add(x*size+size-1)}
+ for(let j=0;j<end;j++){
+  const p=q[j];if(p%size)add(p-1);if(p%size<size-1)add(p+1);
+  if(p>=size)add(p-size);if(p<n-size)add(p+size)
  }
- let area=0,colour=0,regions=0,complete=0;
- for(let p=0;p<len;p++){
-  if(!white[p]||seen[p])continue;
-  const stack=[p];seen[p]=1;let total=0,filled=0,outside=false;
-  while(stack.length){const j=stack.pop(),x=j%n,y=Math.floor(j/n);total++;filled+=painted[j];if(x===0||x===n-1||y===0||y===n-1)outside=true;
-   const visit=q=>{if(white[q]&&!seen[q]){seen[q]=1;stack.push(q)}};
-   if(x>0)visit(j-1);if(x<n-1)visit(j+1);if(y>0)visit(j-n);if(y<n-1)visit(j+n);
-  }
-  if(outside||total<20)continue;
-  regions++;area+=total;colour+=filled;if(filled/total>=.45)complete++;
+ let area=0;
+ for(let i=0;i<n;i++){
+  if(mask[i]===1&&base.data[i*4]>230)area++;else mask[i]=0
  }
- return {percent:area?Math.round(colour/area*100):0,regions,complete,qualified:regions>=minRegions&&colour/area>=.60&&complete/regions>=.55};
+ return {mask,area}
 }
-function masterStudio(c,i,base,render){
- if(tier!==2||(i>=300&&i<500))return;
+function masterCoverage(base,current,size,inside=pcInterior(base,size)){
+ const {mask,area}=inside,a=current.data,b=base.data;
+ let colour=0;
+ for(let i=0;i<mask.length;i++)if(mask[i]){
+  const k=i*4;
+  if(b[k]-a[k]>=8||b[k+1]-a[k+1]>=8||b[k+2]-a[k+2]>=8)colour++
+ }
+ return {percent:area?Math.floor(colour*100/area):0,qualified:area>0&&colour*5>=area*3}
+}
+function masterStudio(c,i,base){
+ if(!awardDrawing(i))return;
  const done=i>=520?mandalaDone:i>=500?masterDone:categoryDone;
  const key=i>=520?"mandala":i>=500?"master":"category";
- const status=document.createElement('p');status.className='master-status';status.setAttribute('role','status');
- const button=document.createElement('button');button.className='cta';button.textContent=done.has(i)?t('✓ Obra completada','✓ Artwork completed'):t('Terminar obra','Finish artwork');
- $('.controls').append(status,button);
- status.textContent=t('Colorea al menos el 60 % del interior y más de la mitad de las zonas para completar el reto.','Colour at least 60% of the interior and more than half of the regions to complete the challenge.');
+ const box=document.createElement('div'),status=document.createElement('span'),meter=document.createElement('progress');
+ box.className='pcFinish';status.setAttribute('role','status');
+ meter.max=100;meter.value=0;meter.ariaLabel=t('Interior coloreado','Coloured interior');
+ const button=document.createElement('button');button.className='cta';button.disabled=true;
+ button.textContent=t('Terminar obra','Finish artwork');box.append(status,meter,button);
+ $('.pc-active').after(box);
+ function finished(){
+  meter.remove();button.disabled=true;button.textContent=t('✓ Obra completada','✓ Artwork completed');
+  status.textContent=t('¡Reto conseguido! Puedes volver a pintar.','Challenge complete! You can paint again.')
+ }
+ if(done.has(i)){finished();return}
+ let inside,timer;
+ function check(){
+  clearTimeout(timer);
+  if(!box.isConnected||!modal.open||done.has(i))return false;
+  inside??=pcInterior(base,c.width);
+  const result=masterCoverage(base,c.getContext('2d').getImageData(0,0,c.width,c.height),c.width,inside);
+  meter.value=result.percent;button.disabled=!result.qualified;
+  status.textContent=result.percent+' % · '+(result.qualified?t('¡Ya puedes terminar!','Ready to finish!'):t('Pinta el 60 % del dibujo. El fondo no cuenta.','Colour 60% of the picture. The background does not count.'));
+  return result.qualified
+ }
+ function schedule(){
+  clearTimeout(timer);if(done.has(i))return;
+  button.disabled=true;timer=setTimeout(check,110)
+ }
  button.onclick=()=>{
-  const result=masterCoverage(base,c.getContext('2d').getImageData(0,0,c.width,c.height),c.width,i<300?1:8);
-  if(!result.qualified){status.textContent=t('¡Sigue coloreando! Progreso: ','Keep colouring! Progress: ')+result.percent+'% · '+result.complete+'/'+result.regions+' '+t('zonas','regions');return}
+  if(!check())return;
   try{
-   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);celebrate(i);updateJourney();
-   // Progress is independent of saved artwork, so hundreds of completions do not exhaust storage.
-   if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{if(!$('#categoryAwards').hidden)categoryAwardsInit();else $('#categoryAwardList').replaceChildren();categoryProgress(Math.floor(i/15));}
-   status.textContent=t('¡Obra completada! Progreso guardado en este dispositivo.','Artwork completed! Progress saved on this device.');button.textContent='✓ '+t('Completada','Completed');
-  }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.')}
+   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));
+  }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.');return}
+  done.add(i);finished();celebrate(i);updateJourney();
+  if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{
+   if(!$('#categoryAwards').hidden)categoryAwardsInit();else $('#categoryAwardList').replaceChildren();
+   categoryProgress(Math.floor(i/15))
+  }
  };
+ modal.addEventListener('close',()=>clearTimeout(timer),{once:true});
+ schedule();return schedule
 }
 async function masterDiploma(button,name,count,award=null){
- if(tier!==2||count<15&&!award)return;
+ if(tier!==2)return;
+ if(!award&&(count<15||count!==masterDone.size||count>20))return;
+ if(award&&award.category==null){
+  if(award.image===520){if(count<25||count!==mandalaDone.size||count>50)return}
+  else if(award.file!=='Gran-Maestro'||count!==300||categoryDone.size!==300)return
+ }
  button.disabled=true;
  try{
   await loadPDF();
@@ -155,7 +191,7 @@ function categoryAwardsInit(){
 function advancedProgress(){
  const count=mandalaDone.size;$('#mandalaCount').textContent=count+'/50';$('#mandalaProgress').value=count;
  $('#mandalaDiploma').hidden=tier!==2||count<25;
- $('#mandalaDiploma').textContent=count===50?t('Certificado maestro de mandalas','Mandala master certificate'):t('Certificado de 25 mandalas','25 mandalas certificate');
+ $('#mandalaDiploma').textContent=count<25?'':count===50?t('Certificado maestro de mandalas','Mandala master certificate'):t('Certificado de 25 mandalas','25 mandalas certificate');
  $('#mandalaDiploma').onclick=()=>{if(tier!==2||mandalaDone.size<25)return;const done=mandalaDone.size;awardDialog({title:done===50?t('MAESTRO DE MANDALAS','MANDALA MASTER'):t('ARTISTA DE MANDALAS','MANDALA ARTIST'),reason:t('Por completar '+done+' mandalas avanzados','For completing '+done+' advanced mandalas'),image:520,file:'Mandalas-'+done},done)};
 }
 function advancedInit(){
