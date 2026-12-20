@@ -450,7 +450,7 @@ async function studio(i){
  const heading=text=>boxOf('pc-caption',text);
  if(premium){
   const box=document.createElement('div');box.style.cssText='justify-content:center;display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1';
-  const minus=action('−',()=>scale(zoom/1.5)),pct=action('100%',()=>scale(1)),plus=action('+',()=>scale(zoom*1.5)),hand=action('✋',()=>{pan=!pan;hand.ariaPressed=String(pan);hand.style.background=pan?'#ffd36a':'#efe9ff';view.style.cursor=pan?'grab':'crosshair'});
+  const minus=action('−',()=>scale(zoom/1.5)),pct=action('100%',()=>scale(1)),plus=action('+',()=>scale(zoom*1.5)),hand=action('✋',()=>{pan=!pan;hand.ariaPressed=String(pan);hand.style.background=pan?'#ffd36a':'#efe9ff';updatePointer()});
   panButton=hand;box.append(minus,pct,plus,hand);tools.prepend(box);
   hand.ariaLabel=t('Mover dibujo','Pan drawing');pct.title=t('Restablecer','Reset');minus.ariaLabel='Zoom −';plus.ariaLabel='Zoom +';
   const slider=document.createElement('input');slider.type='range';slider.min=100;slider.max=800;slider.value=100;slider.style.width='100%';slider.ariaLabel=t('Zoom de precisión','Precision zoom');slider.oninput=()=>scale(+slider.value/100);box.append(slider);
@@ -483,8 +483,32 @@ async function studio(i){
  function restore(from,to){if(from.length){to.push(snap());g.putImageData(from.pop(),0,0);render();sync()}}
  undo.onclick=()=>restore(back,forward);redo.onclick=()=>restore(forward,back);sync();
  let mode=0,color,active=null;
+ // Native pointer, independent of the drawing bitmap and its zoom.
+ const painter=new Image();
+ function updatePointer(){
+  if(pan||mode===8||mode===2||mode===13||!color||!painter.naturalWidth){
+   view.style.cursor=pan?'grab':'crosshair';return
+  }
+  const pointer=canvas(48),p=pointer.getContext('2d');
+  p.imageSmoothingQuality='high';
+  const w=40*1.79,h=w*painter.naturalHeight/painter.naturalWidth;
+  p.save();p.beginPath();p.ellipse(28,16,19,13,0,0,Math.PI*2);p.clip();
+  p.drawImage(painter,8+(40-w)*1.04,3+(26-h)*.106,w,h);p.restore();
+  p.lineCap='round';p.lineJoin='round';
+  function line(a,b,x,y,width,ink){
+   p.strokeStyle=ink;p.lineWidth=width;p.beginPath();p.moveTo(a,b);p.lineTo(x,y);p.stroke()
+  }
+  line(8,38,26,20,8,'white');line(8,38,26,20,6,'#27214d');
+  line(8,38,26,20,3.5,'#ffb239');line(8,38,13,33,4,'#bdeaff');
+  p.beginPath();p.moveTo(2,45);p.quadraticCurveTo(3,30,12,39);p.quadraticCurveTo(13,44,2,45);
+  p.closePath();p.fillStyle='#'+color;p.fill();p.strokeStyle='#27214d';p.lineWidth=1.3;p.stroke();
+  view.style.cursor='url("'+pointer.toDataURL()+'") 2 45, crosshair'
+ }
+ painter.onload=updatePointer;
+ if(matchMedia('(any-pointer:fine)').matches)painter.src='portada.webp';
  const modes=[...body.querySelectorAll('.modes button')];
  function select(button){
+  updatePointer();
   for(const b of modes)if(b)b.ariaPressed=String(b===button);
   for(const b of controls.querySelectorAll('.pc-stamps button'))b.ariaPressed=String(b===button);
   current.textContent=button?.textContent||'';
@@ -512,6 +536,7 @@ async function studio(i){
  const moreColors=boxOf('pc-trays'),swatches=[];
  function showColor(hex,metal=false){
   color=hex;metallicTone=metal;chip.style.background='#'+hex;chip.title='#'+hex;
+  updatePointer();
   for(const b of swatches)b.ariaPressed=String(b.dataset.hex===hex&&b.classList.contains('metallic-swatch')===metal);
   if(premium&&samples.length)previewFill()
  }
