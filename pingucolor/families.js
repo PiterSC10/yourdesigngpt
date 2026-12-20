@@ -134,11 +134,24 @@ async function loadAccess(){
   catch{ $('#notice').textContent=t('No se pudieron cargar los mandalas avanzados. Vuelve a cargar para intentarlo.','Advanced mandalas could not load. Reload to try again.');}
  }
 }
-async function decode(rows,offset=null){
+const packed=new Map(),preparing=new Map();
+async function ensureArt(ids){
+ for(const i of ids){
+  const item=art.get(i);
+  if(item?.lesson===6||item?.lesson===9)await ensureArt([+item.fields[2]]);
+  if(!packed.has(i))continue;
+  if(!preparing.has(i))preparing.set(i,decode([[packed.get(i)]],i,true).then(()=>packed.delete(i)).finally(()=>preparing.delete(i)));
+  await preparing.get(i)
+ }
+}
+async function decode(rows,offset=null,force=false){
  const jobs=rows.flatMap((row,n)=>row.map((src,j)=>[offset===null?items(n)[j]:offset+j,src]));
  async function next(){
   while(jobs.length){
    const [id,src]=jobs.pop();
+   if(!force&&id<500&&![0,15,30,45,60,75,90,300].includes(id)){
+    packed.set(id,src);art.set(id,null);continue
+   }
    const bytes=Uint8Array.from(atob(src.slice(1)),c=>c.charCodeAt(0));
    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
    const raw=await new Response(stream).text();
@@ -178,6 +191,7 @@ const special=Array.from({length:84},(_,i)=>{
  const c=canvas(1).getContext('2d');c.fillStyle='hsl('+(i%28)*360/28+' '+(i<28?'100% 52%':i<56?'86% 82%':'27% 56%')+')';return c.fillStyle.slice(1)
 });
 function gallery(n){
+ panels.forEach(key=>$('#'+key).hidden=true);
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];
  const pages=$('#pages');pages.replaceChildren();
  const share=document.createElement('button');share.className='outline';share.textContent=t('Compartir colección','Share collection');
@@ -225,7 +239,7 @@ $('#music').onclick=async()=>{
 };
 async function start(){
  await Promise.all(thumbs.map(a=>a.decode()));
- try{await loadAccess()}catch{art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
+ try{await loadAccess()}catch{packed.clear();art.clear();tier=0;shop={};art.clear();await decode(await (await fetch('sample.json')).json());$('#notice').textContent=t('Modo gratuito. Si has comprado, recupera el acceso en Planes cuando tengas conexión.','Free mode. Restore your purchase under Plans when connected.')}
  if(tier){
   const open=document.querySelector('.hero .cta');
   open.textContent=t('Ver mis dibujos','My drawings');open.href='#dibujos';
@@ -245,20 +259,21 @@ async function start(){
  groups.forEach((name,n)=>{
  const seq=items(n),i=seq[0];
  seq.forEach((id,j)=>names[id]=(n===22?[t('Laberinto','Maze'),t('Laberinto','Maze'),t('Calcula','Calculate'),t('Cuenta','Count'),t('Completa','Complete')][Math.floor(j/10)]:name)+' · '+(j+1));
- tile($('#groups'),i,(allowed(i)?'':'🔒 ')+name+' · '+seq.filter(allowed).length+'/'+seq.length,()=>gallery(n),['#ffbfd2','#bdeaab','#e5c4ff','#ffe58c','#ace9ff','#ffc599'][n%6])
+
  });
- masterInit();advancedInit();categoryAwardsInit();
+ masterNames.forEach((v,j)=>names[500+j]=t(...v));mandalaNames.forEach((v,j)=>names[520+j]=t(...v));homeV3();
  $('#giftRedeemButton').hidden=!shop.giftReady;
  $('#giftRedeemButton').onclick=giftDialog;
  $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 fichas originales · 256 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original sheets · 256 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
  const first=[0,15,30,45,60,75,90,300].filter(allowed);
  first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
- favorites();
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
  $('#challenge').onclick=()=>{const w=Math.floor((Date.now()+259200000)/604800000);studio(available()[w%art.size]);$('#heading').textContent=t('Reto · ','Challenge · ')+t(['Usa solo tres colores','Pinta con tonos fríos','Inventa un animal dorado','Pinta al atardecer'],['Use three colours','Try cool colours','Imagine a golden animal','Paint at sunset'])[w%4]};
  $('#book').onclick=$('#make').onclick=book;
  function route(){
   const key=location.hash.slice(1);
+  if(panels.includes(key))return showV3(key);
+  if(['world','dibujos','planes','samples'].includes(key))$('#'+key).scrollIntoView();
   if(key.startsWith('gift='))giftDialog(key.slice(5));
   else if(Object.hasOwn(planRoutes,key))families(planRoutes[key]);
   else if(key==='cancel'||returnMessage){
@@ -272,6 +287,78 @@ async function start(){
  await window.pintiReady;
  window.addEventListener('hashchange',route);route();
  const cat=new URLSearchParams(location.search).get('category');if(!modal.open&&cat!==null&&groups[+cat])gallery(+cat);
+}
+const huesV3=[332,164,205,283,45,146,265,190,25,220,349,180,355,32,271,211,313,155,40,198,265,342,42,158];
+const iconIDs=[0,16,30,45,60,75,90,105,126,135,150,165,180,195,210,225,240,255,270,286,300,350,410,450];
+const lockV3='<svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10V7a5 5 0 0110 0v3"/><rect x="2" y="9" width="16" height="11" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#38205a"/></svg>';
+function vCard(parent,title,sub,hue,icon,action,locked=false,tag=''){
+ const b=document.createElement('button');b.type='button';b.style.setProperty('--h',hue);
+ b.setAttribute('aria-label',[title,sub,tag,locked?t('Bloqueado','Locked'):''].filter(Boolean).join(' · '));
+ b.innerHTML='<span class="lesson-sky" aria-hidden="true">'+(tag?'<span class="v-tag">'+tag+'</span>':'')+'<span class="lesson-art medallion"></span><span class="lesson-state">'+(locked?lockV3:'→')+'</span></span><span class="lesson-name"></span><span class="lesson-count"></span>';
+ b.querySelector('.lesson-name').textContent=title;b.querySelector('.lesson-count').textContent=sub;
+ const face=b.querySelector('.medallion');
+ if(typeof icon==='number'){
+  const img=canvas(168),id=iconIDs[icon],ctx=img.getContext('2d');ctx.drawImage(thumbs[Math.floor(id/100)],id%10*168,Math.floor(id%100/10)*168,168,168,0,0,168,168);
+  face.append(colourGuide(img,id,168))
+ }else face.innerHTML=icon;
+ b.onclick=action;parent.append(b);return b
+}
+function awardsV3(){
+ const list=$('#categoryAwardList');list.replaceChildren();let completed=0;
+ for(let n=0;n<20;n++){
+  const locked=tier!==2,value=locked?0:categoryCount(n),done=value===15;
+  if(done)completed++;
+  const b=vCard(list,groups[n],done?t('Descargar diploma','Download award'):value+' / 15',huesV3[n],n,()=>locked?families():done?categoryAward(n):gallery(n),locked,'PREMIUM');
+  b.insertAdjacentHTML('beforeend','<span class="track-v3"><span style="width:'+value/15*100+'%"></span></span>');
+  if(done){b.classList.add('earned');b.querySelector('.lesson-state').textContent='✓'}
+ }
+ $('#categoryAwardCount').textContent=completed+' / 20';$('#categoryGrand').hidden=completed!==20
+}
+const panels=['categoryAwards','school','masterCollection','advancedMandalas','collections'];
+function showV3(id){
+ for(const key of panels)$('#'+key).hidden=key!==id;
+ $('#gallery').hidden=true;
+ if(id==='masterCollection'&&!$('#masterCards').childElementCount)masterInit();
+ if(id==='advancedMandalas'&&!$('#mandalaCards').childElementCount)advancedInit();
+ if(id==='categoryAwards'&&!$('#categoryAwardList').childElementCount)categoryAwardsInit();
+ if(id==='collections')favorites();
+ const panel=$('#'+id);if(!panel)return;
+ const detail=panel.querySelector('.master-gallery');if(detail)detail.open=true;
+ panel.scrollIntoView({block:'start'})
+}
+function deckV3(page=0){
+ const deck=$('#groups');deck.replaceChildren();
+ for(let n=page*8;n<page*8+8;n++){
+  const seq=items(n),have=seq.filter(allowed).length;
+  vCard(deck,groups[n],seq.length+t(' dibujos',' drawings'),huesV3[n],n,()=>gallery(n),!have)
+ }
+ $('#pageV3').replaceChildren();
+ for(let j=0;j<3;j++){
+  const b=document.createElement('button');b.textContent=['1 – 8','9 – 16','17 – 24'][j];b.setAttribute('aria-pressed',String(j===page));b.onclick=()=>{deckV3(j);$('#dibujos').scrollIntoView()};$('#pageV3').append(b)
+ }
+}
+function homeV3(){
+ deckV3();
+ const deck=$('#worldList');
+ const data=[
+ [t('Mis grandes logros','My achievements'),t('20 diplomas','20 diplomas'),42,'🏆','categoryAwards'],
+ [t('Aprende con Pinti','Learn with Pinti'),t('256 fichas','256 sheets'),166,'📚','school'],
+ [t('Reto de artistas','Artist challenge'),'Master Artist',334,'🎨','masterCollection'],
+ [t('Mandalas mágicos','Magic mandalas'),t('50 mandalas','50 mandalas'),263,'🌸','advancedMandalas'],
+ [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'],
+ [t('Mi museo','My museum'),t('Mis obras','My artwork'),24,'🖼️','museum']];
+ data.forEach(([title,subtitle,hue,icon,key],n)=>{
+  if(n===2&&!shop.masterAvailable||n===3&&!shop.mandalasAvailable)return;
+  vCard(deck,title,subtitle,hue,icon,()=>key==='book'?book():key==='museum'?$('#museum').click():showV3(key),n<4?tier!==2:n===4&&!tier,n<4?'PREMIUM':n===4?'PLUS + PREMIUM':'')
+ });
+ for(const key of [...panels,'gallery']){
+  const panel=$('#'+key);panel.hidden=true;
+  const back=document.createElement('button');back.className='v-back';back.textContent=t('← Volver','← Back');
+  back.onclick=()=>{panel.hidden=true;$(key==='gallery'?'#dibujos':'#world').scrollIntoView()};
+  panel.prepend(back)
+ }
+ $('#favV3').onclick=()=>showV3('collections');
+ $('#compareMore').onclick=e=>{const open=$('#comparison').classList.toggle('all-plans');e.currentTarget.textContent=open?t('Ver menos','Show less'):t('Ver todas las ventajas','Show all benefits');e.currentTarget.setAttribute('aria-expanded',String(open))}
 }
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
