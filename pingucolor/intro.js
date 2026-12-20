@@ -7,7 +7,7 @@
   document.documentElement.classList.add('pinti-first');
   const layer=document.createElement('div');
   layer.id='story';
-  layer.innerHTML=`<svg viewBox="0 0 640 610" role="img" aria-label="${en?'Pinti paints a rainbow':'Pinti pinta un arcoíris'}">
+  layer.innerHTML=`<svg viewBox="0 0 640 610" role="img" aria-label="${en?'PinguColor paints a rainbow':'PinguColor pinta un arcoíris'}">
   <defs>
    <pattern id="paper" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.2" fill="#eadfcb"/></pattern>
    <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#33456b"/><stop offset="1" stop-color="#191736"/></linearGradient>

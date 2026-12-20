@@ -1,0 +1,23 @@
+{
+  "name": "PinguColor",
+  "short_name": "PinguColor",
+  "id": "/pingucolor/",
+  "start_url": "/pingucolor/",
+  "scope": "/pingucolor/",
+  "display": "standalone",
+  "theme_color": "#432086",
+  "background_color": "#fff9ed",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "pinti.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "pinti-mascota.jpg",
+      "sizes": "640x640",
+      "type": "image/jpeg"
+    }
+  ]
+}

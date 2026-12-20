@@ -1,7 +1,7 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
- ['Fichas','Sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,120],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Fichas','Sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,168],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',false,false,true],['Pincel spray','Spray brush',false,false,true],['Rellenos con efectos','Pattern fills',0,0,11],['Diploma Master Artist (15 retos)','Master Artist diploma (15 challenges)',false,false,true],['Título Master Artist (20 retos)','Master Artist title (20 challenges)',false,false,true],['Certificado de mandalas (25)','Mandala certificate (25)',false,false,true],['Maestro de Mandalas (50)','Mandala Master (50)',false,false,true],['Diploma Gran Maestro (300 fichas)','Grand Master diploma (300 sheets)',false,false,true],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
@@ -63,7 +63,7 @@ function families(selection){
  already?t('Ya tienes acceso a este plan.','You already have access.'):
  needsPlus?t('Recupera primero tu compra de Plus para pagar solo la diferencia.','Restore Plus first to pay only the difference.'):
  choice==='plus'?t('120 dibujos y 36 colores.','120 drawings and 36 colours.'):
- choice?t(premiumTotal()+' fichas, 12 colecciones educativas, 10 herramientas extra, 120 colores, zoom al 800 %, spray, 11 efectos, cuadernos de hasta 50 páginas, colecciones exclusivas y diplomas de artista.',premiumTotal()+' sheets, 12 educational collections, 10 extra tools, 120 colours, 800% zoom, spray, 11 effects, books of up to 50 pages, exclusive collections and artist diplomas.'):
+ choice?t(premiumTotal()+' fichas, 12 colecciones educativas, 10 herramientas extra, 168 colores, zoom al 800 %, spray, 11 efectos, cuadernos de hasta 50 páginas, colecciones exclusivas y diplomas de artista.',premiumTotal()+' sheets, 12 educational collections, 10 extra tools, 168 colours, 800% zoom, spray, 11 effects, books of up to 50 pages, exclusive collections and artist diplomas.'):
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
  if(!shop.ready&&choice&&!(shop.recovery&&choice==="recover"))msg.append(' '+t('La tienda está cerrada por ahora.','The store is currently closed.'));
@@ -195,7 +195,7 @@ function gallery(n){
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];
  const pages=$('#pages');pages.replaceChildren();
  const share=document.createElement('button');share.className='outline';share.textContent=t('Compartir colección','Share collection');
- share.onclick=async()=>{const url=location.origin+location.pathname+'?category='+n+(en?'&lang=en':'');try{if(navigator.share)await navigator.share({title:groups[n],url});else{await navigator.clipboard.writeText(url);share.textContent=t('Enlace copiado','Link copied')}}catch{share.textContent=url}};
+ share.onclick=async()=>{const url=location.origin+location.pathname+'?category='+n+(en?'&lang=en':'');try{if(navigator.share)await navigator.share({title:'PinguColor · '+groups[n],text:'PinguColor · '+groups[n],url});else{await navigator.clipboard.writeText(url);share.textContent=t('Enlace copiado','Link copied')}}catch{share.textContent=url}};
  pages.append(share);showChildren(n);categoryProgress(n);$('#gallery').scrollIntoView()
 }
 function extras(c,i){
@@ -203,8 +203,8 @@ function extras(c,i){
  add(t('Guardar en este dispositivo','Save on device'),e=>{
  try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));markCasualDone(i);e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
- const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'Pinti',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click();markCasualDone(i)});
- add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({files});markCasualDone(i)}catch{}}else $('#png').click()}));
+ const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'PinguColor',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click();markCasualDone(i)});
+ add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({title:'PinguColor',files});markCasualDone(i)}catch{}}else $('#png').click()}));
  if(i>=300&&i<350||i>=520&&i<570)add(t('Modo relax','Relax mode'),()=>modal.classList.toggle('relax'));
  
 }
@@ -342,7 +342,7 @@ function homeV3(){
  const deck=$('#worldList');
  const data=[
  [t('Mis grandes logros','My achievements'),t('20 diplomas','20 diplomas'),42,'🏆','categoryAwards'],
- [t('Aprende con Pinti','Learn with Pinti'),t('256 fichas','256 sheets'),166,'📚','school'],
+ [t('Aprende con PinguColor','Learn with PinguColor'),t('256 fichas','256 sheets'),166,'📚','school'],
  [t('Reto de artistas','Artist challenge'),'Master Artist',334,'🎨','masterCollection'],
  [t('Mandalas mágicos','Magic mandalas'),t('50 mandalas','50 mandalas'),263,'🌸','advancedMandalas'],
  [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'],
@@ -362,3 +362,14 @@ function homeV3(){
 }
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+$('#sharePC').onclick=async e=>{
+ const button=e.currentTarget,url='https://yourdesigngpt.es/pingucolor/';
+ const title=t('PinguColor | Dibujos para colorear e imprimir','PinguColor | Colour online and print');
+ try{
+  if(navigator.share){await navigator.share({title,text:title,url});return}
+  await navigator.clipboard.writeText(url);
+  button.textContent=t('✓ Enlace copiado','✓ Link copied');
+  setTimeout(()=>button.textContent=t('Compartir PinguColor','Share PinguColor'),2200)
+ }catch(err){if(err.name!=='AbortError')window.prompt(t('Copia el enlace','Copy the link'),url)}
+};
