@@ -69,7 +69,7 @@ function masterStudio(c,i,base,render){
   const result=masterCoverage(base,c.getContext('2d').getImageData(0,0,c.width,c.height),c.width,i<300?1:8);
   if(!result.qualified){status.textContent=t('¡Sigue coloreando! Progreso: ','Keep colouring! Progress: ')+result.percent+'% · '+result.complete+'/'+result.regions+' '+t('zonas','regions');return}
   try{
-   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);refreshArtworkBadges(i);
+   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);refreshArtworkBadges(i);updateJourney();
    // Progress is independent of saved artwork, so hundreds of completions do not exhaust storage.
    if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{if(!$('#categoryAwards').hidden)categoryAwardsInit();else $('#categoryAwardList').replaceChildren();categoryProgress(Math.floor(i/15));}
    status.textContent=t('¡Obra completada! Progreso guardado en este dispositivo.','Artwork completed! Progress saved on this device.');button.textContent='✓ '+t('Completada','Completed');
@@ -168,3 +168,4 @@ function advancedInit(){
  });
  $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families();advancedProgress();
 }
+

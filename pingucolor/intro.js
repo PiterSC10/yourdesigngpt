@@ -53,6 +53,7 @@
   const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),sin=Math.sin,cos=Math.cos;
   const arcs=layer.querySelectorAll('.arc'),stars=layer.querySelectorAll('#sparkles use');
   let frame,start,elapsed=0,watchdog;
+  layer.setAttribute("aria-label",en?"PinguColor introduction":"Presentación de PinguColor");
   const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   function resume(){
    clearTimeout(watchdog);cancelAnimationFrame(frame);start=undefined;
@@ -64,7 +65,9 @@
   stop=()=>{clearTimeout(watchdog);cancelAnimationFrame(frame);layer.remove();document.removeEventListener('keydown',key);stop=null;document.removeEventListener('visibilitychange',resume);window.pintiEnter()};
   document.addEventListener('keydown',key);el('skip').onclick=stop;
   function draw(now){
+   if(!layer.isConnected)return;
    if(document.hidden)return;
+   if(start!==undefined&&now-start<30){frame=requestAnimationFrame(draw);return}
    if(start!==undefined)elapsed+=Math.min(100,Math.max(0,now-start));
    start=now;
    if(reduced&&elapsed>=2400)return stop();

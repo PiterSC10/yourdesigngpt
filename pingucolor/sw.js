@@ -1,3 +1,6 @@
-const cache='pingucolor-v47',files=['./','penguin.png','penguin.svg','pinti.png','manifest.webmanifest','app.js?v=46','master-preview.js?v=46','mandala-preview.js?v=1','master-client.js?v=46','families.js?v=46','vip.css?v=37','style.css?v=20','intro.js?v=46','sample.json','preview0.webp','preview1.webp','preview2.webp','preview3.webp','preview4.webp','portada.webp','n.woff2','f.woff2','pdf.js','info.html'];
+const cache='pingucolor-v48',files=['./','penguin.png','penguin.svg','pinti.png','manifest.webmanifest','app.js?v=48','master-preview.js?v=48','mandala-preview.js?v=1','master-client.js?v=48','families.js?v=48','vip.css?v=37','style.css?v=20','intro.js?v=48','sample.json','preview0.webp','preview1.webp','preview2.webp','preview3.webp','preview4.webp','portada.webp','n.woff2','f.woff2','pdf.js','info.html'];
 self.oninstall=e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files)));
 self.onfetch=e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!files.some(f=>new URL(f,self.registration.scope).href===u.href))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))};
+
+
+self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^pingucolor-v[0-9]+$/.test(k)&&k!==cache).map(k=>caches.delete(k)))));
