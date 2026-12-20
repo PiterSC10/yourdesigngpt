@@ -177,7 +177,7 @@ function picture(i,size){
  return c;
 }
 // Completion is independent of the stored image and of award eligibility.
-const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<826):[]}catch{return []}})());
+const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1105):[]}catch{return []}})());
 function savedArtwork(i){try{return localStorage.getItem('pc2-work-'+i)}catch{return null}}
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){
@@ -187,10 +187,10 @@ function artworkDone(i){
 function artworkBadge(el,i){
  if(!allowed(i))return;
  el.dataset.artworkId=String(i);
- const done=artworkDone(i)&&!hiddenChecks.has(i);
+ const done=museumIds.has(i)&&!hiddenWorks.has(i);
  el.classList.remove('artwork-done');decorateCard(el,i);
  const label=el.querySelector('span')?.textContent||names[i]||'';
- if(done)el.setAttribute('aria-label',label+' · '+t('Obra terminada','Artwork completed'));
+ if(done)el.setAttribute('aria-label',label+' · '+t('En Mi museo','In My museum'));
  else el.removeAttribute('aria-label');
 }
 function refreshArtworkBadges(i){
@@ -202,7 +202,7 @@ function markCasualDone(i){
  if(savedArtwork(i)||!awardDrawing(i))museumIds.add(i);
  updatePersonal();
  if(awardDrawing(i)){refreshArtworkBadges(i);return}
- casualDone.add(i);
+ casualDone.add(i);document.dispatchEvent(new Event('pcProgress'));
  try{localStorage.setItem('pc2-casual-done',JSON.stringify([...casualDone]))}catch{}
  refreshArtworkBadges(i);
 }
@@ -210,7 +210,8 @@ function tile(parent,i,label,action,tone){
  const b=document.createElement('button');b.className='tile';
  if(tone)b.style.setProperty('--tone',tone);
  const text=document.createElement('span');text.textContent=label;
- b.append(picture(i,parent.matches(".bookgrid")?160:440),text);b.onclick=()=>action(b);parent.append(b);if(parent.id!=='groups'&&!parent.matches('.bookgrid'))artworkBadge(b,i);return b;
+ const size=parent.matches('.bookgrid')?160:340,img=picture(i,size);b.append(img,text);
+ if(art.get(i)?.lesson===3&&!pcFlags.has(art.get(i).fields[2]))ensureArt([i]).then(()=>{if(img.isConnected)img.replaceWith(picture(i,size))}).catch(()=>{});b.onclick=()=>action(b);parent.append(b);if(parent.id!=='groups'&&!parent.matches('.bookgrid'))artworkBadge(b,i);return b;
 }
 let library;
 function loadPDF(){
@@ -245,12 +246,13 @@ async function pdf(button,items,title,cover=false,diploma=false){
  finally{button.disabled=false;button.textContent=old}
 }
 const input='<input id="title" maxlength="32" aria-label="'+t('Nombre opcional','Optional name')+'" placeholder="'+t('Nombre opcional','Optional name')+'">';
-async function book(){
+async function book(education=false){
+ education=education===true&&tier===2;
  if(!tier)return families();
  openPanel(t('Crea tu cuaderno','Create your book'),input+'<div class="grid bookgrid"></div><div class="sticky"><button class="cta" disabled></button></div>');
  const chosen=new Set(),save=$('.sticky button');
- function update(){save.disabled=!chosen.size;save.textContent=t('Descargar PDF','Download PDF')+' · '+chosen.size+'/'+limit()}
- const ids=available(),grid=$('.bookgrid'),nav=document.createElement('div');nav.className='row';grid.before(nav);
+ function update(){save.disabled=!chosen.size;save.textContent=t('Vista previa PDF','Preview PDF')+' · '+chosen.size+'/'+limit()}
+ const ids=available().filter(i=>!education||i>=570),grid=$('.bookgrid'),nav=document.createElement('div');nav.className='row';grid.before(nav);
  function pageAt(start){
   grid.replaceChildren();nav.replaceChildren();
   for(const [label,pos] of [['←',start-24],[(start+1)+' – '+Math.min(start+24,ids.length)+' / '+ids.length,-1],['→',start+24]]){
@@ -264,7 +266,7 @@ async function book(){
  }).ariaPressed=String(chosen.has(i)));
  }
  pageAt(0);
- update();save.onclick=()=>pdf(save,[...chosen],$('#title').value,true);
+ update();save.onclick=()=>pcPreview(save,[...chosen],$('#title').value,true);
 }
 function colourGuide(source,id,n=900){
  if(newPractice(id))return practice(canvas(n),id,true);
@@ -404,7 +406,7 @@ async function studio(i){
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
  <div class="row"><button id="undo">↶ ${t('Deshacer','Undo')}</button><button id="redo">↷ ${t('Rehacer','Redo')}</button></div>
- ${input}<div class="row"><button class="cta" id="png">${t('Guardar','Save')} PNG</button><button id="pdf">${t('Imprimir','Print')} PDF</button><button id="award">${t('Diploma','Award')}</button></div></div></div>`);
+ ${input}<div class="row"><button class="cta" id="png">${t('Guardar','Save')} PNG</button><button id="pdf">${t('Vista previa','Preview')} PDF</button><button id="award">${t('Diploma','Award')}</button></div></div></div>`);
  if(tier>0){
   $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+'Spray'+'</button>':''));
   $('#title').placeholder=t('Título para imprimir','Print title');
@@ -889,8 +891,8 @@ async function studio(i){
  };
  if(premium)view.onwheel=e=>{if(e.ctrlKey||e.metaKey||!e.shiftKey)return;e.preventDefault();scale(zoom*(e.deltaY<0?1.2:1/1.2),...norm(e))};
  $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();markCasualDone(i);};
- $('#pdf').onclick=async e=>{if(await pdf(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i]))markCasualDone(i);};
- extras(c,i);$('#award').remove();if(i<570)masterStudio(c,i,base,render);
+ $('#pdf').onclick=async e=>{pcPreview(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false,()=>markCasualDone(i));};
+ pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(i<570)masterStudio(c,i,base,render);
  // Reopen saved artwork on every plan; reset is deliberately non-destructive.
  let restored=true;const original=savedArtwork(i);
  if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length){g.drawImage(im,0,0,size,size);render()}};im.src=original}
@@ -923,20 +925,23 @@ function school(){
  const unlocked=tier===2&&shop.school?.length===12;
  const badge=document.createElement('span');badge.className='learn-badge';badge.textContent='✦  PREMIUM  ✦';root.append(badge);
  const head=document.createElement('h2');head.textContent=t('Aprende con PinguColor','Learn with PinguColor');root.append(head);
- const note=document.createElement('p');note.textContent=t('12 colecciones educativas · 256 fichas','12 educational collections · 256 sheets');root.append(note);
+ const note=document.createElement('p');note.textContent=t('12 colecciones educativas · 535 fichas','12 educational collections · 535 sheets');root.append(note);
  const list=document.createElement('div'),pages=document.createElement('div');root.append(list,pages);
- list.className='learn-list';pages.className='grid';let id=570;
+ list.className='learn-list';pages.className='grid';let id=570,extra=826;
+ const original=[27,100,12,18,9,10,24,10,10,12,12,12],counts=[27,100,12,195,9,24,80,10,30,12,12,24];
+ const search=document.createElement('input');search.type='search';search.className='pcSearch';search.hidden=true;search.style.display='none';pages.before(search);
  lessons.forEach((name,k)=>{
   const ids=[];
   if(unlocked)shop.school[k].forEach((value,j)=>{
    const fields=String(value).replaceAll('_',' ').split('|'),title=k===6?fields[0]+' · '+fields[1]:fields[+en]||fields[0];
-   names[id]=name+' · '+(k===2?j+1:title);
-   art.set(id,{lesson:k,j,fields,title});ids.push(id++);
+   const key=j<original[k]?id++:extra++;
+   names[key]=name+' · '+(k===2?j+1:title);
+   art.set(key,{lesson:k,j,fields,title});ids.push(key);
   });
   const button=document.createElement('button');list.append(button);
   const hue=[332,191,43,264,218,162,28,315,178,38,351,202][k];
   button.style.setProperty('--h',hue);
-  const number=unlocked?ids.length:[27,100,12,18,9,10,24,10,10,12,12,12][k];
+  const number=unlocked?ids.length:counts[k];
   const count=number+t(' fichas',' sheets');
   button.setAttribute('aria-label',name+' · '+count+(unlocked?'':t(' · Premium bloqueado',' · Premium locked')));
   button.innerHTML='<span class="lesson-sky">'+lessonSticker(k)+'<span class="lesson-state" aria-hidden="true">'+(unlocked?'→':'<svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10V7a5 5 0 0110 0v3"/><rect x="2" y="9" width="16" height="11" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#38205a"/></svg>')+'</span></span><span class="lesson-name">'+name+'</span><span class="lesson-count">'+count+'</span>';
@@ -946,8 +951,14 @@ function school(){
    for(const card of list.children)card.setAttribute('aria-pressed',String(card===button));
    pages.replaceChildren();let next=0;
    const more=document.createElement('button');more.className='outline';more.textContent=t('Ver más','Show more');
-   function batch(){more.remove();ids.slice(next,next+12).forEach(i=>tile(pages,i,names[i],()=>studio(i)));next+=12;if(next<ids.length)pages.append(more)}
-   more.onclick=batch;batch();pages.scrollIntoView({block:'start'});
+   if(k===11)ids.sort((a,b)=>(art.get(b).j>=12)-(art.get(a).j>=12));
+   if(k===3)ids.sort((a,b)=>names[a].localeCompare(names[b],en?'en':'es'));
+   let shown=ids;
+   function batch(){more.remove();shown.slice(next,next+12).forEach(i=>tile(pages,i,names[i],()=>studio(i)));next+=12;if(next<shown.length)pages.append(more)}
+   search.hidden=ids.length<=20;search.style.display=search.hidden?'none':'block';search.value='';search.placeholder=t('Buscar en ','Search ')+name;search.ariaLabel=search.placeholder;
+   const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   search.oninput=()=>{next=0;pages.replaceChildren();shown=ids.filter(i=>clean(art.get(i).title).includes(clean(search.value.trim())));batch();if(!shown.length)pages.textContent=t('Prueba otra palabra','Try another word')};
+   more.onclick=batch;batch();(search.hidden?pages:search).scrollIntoView({block:'center'});
   };
  });
 }
@@ -984,11 +995,11 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
   for(let b=0;b<49;b++){let x=171+b%7*94,y=142+Math.floor(b/7)*94,r=motifs[j][Math.floor(b/7)][b%7]==='1'?2:b%2;rect(x,y,94,94,tones[r]);text(r+1,x+47,y+47,30)}
   hint=t('1 Azul     2 Amarillo     3 Rojo','1 Blue     2 Yellow     3 Red')}
  if(k===3){
-  const code=f[2],colors={r:'#eb343e',w:'white',b:blue,y:yellow,k:'#252932',g:green,o:'#ff9333'},labels=t({r:'rojo',w:'blanco',b:'azul',y:'amarillo',k:'negro',g:'verde',o:'naranja'},{r:'red',w:'white',b:'blue',y:'yellow',k:'black',g:'green',o:'orange'});
-  text(title,500,195,64);const v=/[ROG]$/.test(code);
-  if(code==='J'){rect(110,280,780,480,'white');circle(500,520,148,red);hint=t('Círculo rojo sobre blanco','Red circle on white')}
-  else if(['S','D','F'].includes(code)){const bg=code==='S'?blue:code==='D'?red:'white',cross=code==='S'?yellow:code==='D'?'white':blue;rect(110,280,780,480,bg);line([[345,280],[435,280],[435,475],[890,475],[890,565],[435,565],[435,760],[345,760],[345,565],[110,565],[110,475],[345,475]],cross);hint=t('Colorea la cruz y el fondo','Colour the cross and background')}
-  else{let pos=0;for(let a=0;a<code.length;a++){let n=code[a]===code[a+1]?2:1,h=colors[code[a].toLowerCase()];if(v)rect(110+pos*260,280,260,480,h);else rect(110,280+480*pos/code.length,780,480*n/code.length,h);pos+=n;a+=n-1}hint=[...code.toLowerCase().replace('yy','y')].map(h=>labels[h]).join(' · ')}}
+  text(title,500,174,60);const flag=pcFlags.get(f[2]);
+  if(flag)drawFlag(g,flag,guide,c.width);
+  else text(t('Cargando bandera…','Loading flag…'),500,510,36);
+  hint=t('Mira el ejemplo y colorea la bandera','Use the guide to colour the flag')
+ }
  if(k===4){
   const h=['#ada49e','#efb675',blue,'#d87042','#dda773','#ebc26e','#80e0e3','#3969d3',yellow][j];
   if(j===8)line(ring(500,470,340,32,.7),yellow);
@@ -1001,7 +1012,15 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
   if(j===4)for(let y of [-120,-50,60,130]){let dx=Math.sqrt(226**2-y*y);line([[500-dx,470+y],[500+dx,470+y]])}
   if(j===0||j===3)for(let a=0;a<(j===0?5:3);a++)circle(500+125*Math.cos(a*1.25),470+125*Math.sin(a*1.25),20+a*4,h);
   text(title,500,847,64);hint=j===8?t('Nuestra estrella','Our star'):t('Planeta número ','Planet number ')+(j+1)+t(' desde el Sol',' from the Sun')}
- if(k===5){
+ if(k===5&&j>=10&&j<=18){
+  const skin='#ffd3aa';circle(213,488,54,skin);circle(787,488,54,skin);circle(500,472,289,skin);
+  g.beginPath();g.moveTo(211,454);g.bezierCurveTo(170,44,830,44,789,454);g.quadraticCurveTo(697,391,636,285);g.quadraticCurveTo(520,370,211,454);finish('#964c35');
+  for(const x of [387,613]){circle(x,474,36,'white');circle(x,474,18,ink);circle(x-6,467,6,'white');g.beginPath();g.moveTo(x-40,411);g.quadraticCurveTo(x,383,x+40,411);finish();circle(x,563,31,'#ffb49a')}
+  line([[499,481],[480,538],[517,538]]);g.beginPath();g.moveTo(420,608);g.quadraticCurveTo(500,707,580,608);finish(red);
+  const [x,y]=[[613,474],[794,488],[499,535],[500,626],[613,399],[552,354],[613,563],[500,731],[500,226]][j-10];
+  line([[908,y],[x,y]]);circle(x,y,13,red);circle(908,y,19,yellow)
+ }
+ if(k===5&&(j<10||j>=19)){
   const skin='#ffcf9f';
   for(let side of [-1,1]){
    g.save();g.translate(500,0);g.scale(side,1);
@@ -1016,7 +1035,7 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
   g.beginPath();g.moveTo(362,235);g.bezierCurveTo(319,50,654,40,638,235);g.quadraticCurveTo(585,208,556,159);g.quadraticCurveTo(468,223,362,235);finish('#994f35');
   for(const x of [449,551]){circle(x,258,14,ink);circle(x-3,254,4,'white')}
   g.beginPath();g.moveTo(463,304);g.quadraticCurveTo(500,343,537,304);finish();
-  const [x,y]=[[500,145],[500,384],[611,422],[664,520],[700,596],[508,460],[500,573],[560,695],[560,769],[573,846]][j];line([[874,y],[x,y]]);circle(x,y,13,red);circle(881,y,21,yellow);hint=title}
+  const [x,y]=[[500,145],[500,384],[611,422],[664,520],[700,596],[508,460],[500,573],[560,695],[560,769],[573,846],...Array(9),[663,526],[688,562],[562,799],[560,645],[585,597]][j];line([[874,y],[x,y]]);circle(x,y,13,red);circle(881,y,21,yellow);hint=title}
  if(k===6)artAt(+f[2],135,118,730);
  if(k===7){
   circle(500,477,324,yellow);
@@ -1034,7 +1053,23 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
   if(j===9)line([[693,279],[666,333],[693,356],[715,330]],blue);
   function pinkColor(){return '#ff929b'}
  }
- if(k===8){
+ if(k===8&&j>=10){
+  if(j<=12){circle(500,475,325,'#175ab0');g.save();g.translate(500,475);g.rotate([Math.PI,Math.PI/4,Math.PI*.75][j-10]);line([[-220,-44],[50,-44],[50,-144],[230,0],[50,144],[50,44],[-220,44]],'white');g.restore()}
+  if(j===13||j===14){circle(500,475,330,red);circle(500,475,264,j===13?'white':'#175ab0');if(j===14)for(const d of [1,-1]){g.save();g.translate(500,475);g.rotate(d*Math.PI/4);rect(-32,-263,64,526,red);g.restore()}}
+  if(j===15){rect(192,167,616,616,'#175ab0');outline('P',500,487,473,414,'white')}
+  if(j===16||j===17){line(ring(500,478,350,4),'white');line(ring(500,478,262,4),yellow);if(j===17)for(let a=-2;a<=2;a++)line([[330+a*16,648+a*16],[670+a*16,308+a*16]],ink)}
+  if(j===18){circle(500,475,329,'#175ab0');outline('30',500,475,252,455,'white')}
+  if(j===19){circle(500,475,329,'white');for(let a=-2;a<=2;a++){let d=Math.sqrt(329**2/2-(a*31)**2);line([[500-d+a*31,475+d+a*31],[500+d+a*31,475-d+a*31]])}}
+  if(j>=20&&j<=24){
+   line([[500,133],[885,786],[115,786]],red);line([[500,265],[769,721],[231,721]],'white');
+   if(j===20)for(const s of [-1,1])line([[500+s*112,664],[500+s*112,584],[500+s*52,476],[500+s*52,414],[500+s*23,414],[500+s*23,486],[500+s*82,594],[500+s*82,664]],ink);
+   if(j===21){rect(448,390,104,286,ink);[red,yellow,green].forEach((col,a)=>circle(500,443+a*90,37,col))}
+   if(j===22||j===23){g.save();g.translate(500,0);g.scale(j===22?1:-1,1);g.beginPath();g.moveTo(-92,656);g.lineTo(-92,549);g.quadraticCurveTo(-92,435,66,424);g.lineTo(66,484);g.quadraticCurveTo(-32,487,-32,549);g.lineTo(-32,656);g.closePath();finish(ink);g.restore()}
+   if(j===24){for(const s of [-1,1]){g.save();g.translate(500,553);g.rotate(s*Math.PI/4);rect(-23,-132,46,264,ink);g.restore()}}
+  }
+  if(j>=25){circle(500,475,329,red);circle(500,475,262,'white');outline(['20','40','60','80','90'][j-25],500,475,252,455,ink)}
+ }
+ if(k===8&&j<10){
   if(j===0){line(ring(500,478,340,8).map(([x,y])=>[500+(x-500)*.924-(y-478)*.383,478+(x-500)*.383+(y-478)*.924]),red);outline('STOP',500,480,155,510,'white')}
   else if(j===1||j===9){let s=j===1?1:-1;for(let r of [360,272])line([[500,470+340*s*r/360],[500-r,470-258*s*r/360],[500+r,470-258*s*r/360]],r===360?red:'white');if(j===9)outline('!',500,540,248,110,ink)}
   else{circle(500,475,329,[3,4,8].includes(j)?blue:red);
@@ -1054,7 +1089,46 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
   const pts=paths[j].map(([x,y])=>[100+80*x,85+80*y]);
   if(guide)line(pts,tones[j%5]);pts.forEach(([x,y],a)=>{circle(x,y,7,ink);text(a+1,x+20,y-20,28)});hint=t('Une del 1 al ','Join 1 to ')+pts.length+t(' y vuelve al 1',' and back to 1')
  }
- if(k===11){
+ if(k===11&&j>=12){
+  const n=j-12,missing=roomChanges(n);
+  for(let side=0;side<2;side++){
+   g.save();g.translate(19+side*489,144);g.scale(.94,.94);
+   const accent=tones[n%5],wood='#d5a071',sky='#abdeff',paper='#fffcf4';
+   const has=i=>!side||!missing.includes(i);
+   rect(0,0,500,700,paper);rect(0,492,500,208,'#ffe2ba');
+   for(let x=70;x<500;x+=100)line([[x,492],[x+(x-250)*.42,700]]);
+   rect(0,479,500,17,wood);
+   // Window, sky and curtains
+   rect(37,44,199,196,wood);rect(49,56,175,172,sky);
+   if(has(0)){circle(92,99,23,yellow);for(let a=0;a<8;a++){let x=Math.sin(a*.785),y=Math.cos(a*.785);line([[92+x*30,99+y*30],[92+x*36,99+y*36]])}}
+   if(has(1)){line([[155,104],[168,114],[183,104]]);line([[181,88],[192,96],[203,88]])}
+   rect(131,56,10,172,wood);rect(49,139,175,10,wood);
+   if(has(2)){rect(72,194,33,29,red);line([[64,194],[88,169],[112,194]],accent)}
+   rect(23,231,226,13,wood);
+   circle(371,100,61,accent);circle(371,100,49,'white');
+   line([[371,64],[371,100],[396,105+n*1.6]]);
+   if(has(3))line([[358,41],[358,25],[384,25],[384,41]],yellow);
+   rect(273,273,197,17,wood);
+   if(has(4)){for(let a=0;a<3;a++)rect(286+a*20,201+a*8,20,72-a*8,tones[(n+a)%5])}
+   if(has(5)){line([[417,230],[417,184]]);circle(417,186,19,yellow);line([[386,226],[448,226],[439,271],[395,271]],accent)}
+   // Bed, pillow and quilt
+   rect(28,337,29,206,wood);rect(271,423,26,120,wood);
+   rect(57,410,214,99,accent);rect(57,470,214,37,wood);
+   if(has(6))rect(62,372,87,38,sky);
+   if(has(7))line(ring(206,440,24,10,.5),yellow);
+   rect(337,392,131,144,wood);rect(347,406,111,51,sky);rect(347,465,111,56,sky);
+   circle(402,490,7,yellow);
+   if(has(8))circle(402,432,8,yellow);
+   if(has(9)){rect(397,340,12,52,wood);line([[349,351],[370,303],[435,303],[456,351]],accent)}
+   g.beginPath();g.ellipse(245,617,155,56,0,0,Math.PI*2);finish(sky);
+   if(has(10)){circle(94,603,41,yellow);line([[53,603],[135,603]]);line([[94,562],[94,644]])}
+   if(has(11)){rect(358,567,85,80,accent);outline(String.fromCharCode(65+n),401,610,53,60,'white')}
+   if(guide&&side){g.strokeStyle='#c51466';g.lineWidth=7;g.setLineDash([12,6]);for(const idx of missing){const [x,y,r]=roomPoints[idx];g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke()}}
+   g.restore()
+  }
+  hint=t('Rodea las 5 diferencias en la segunda habitación','Circle 5 differences in the second room')
+ }
+ if(k===11&&j<12){
   for(let a=0;a<2;a++)for(let b=0;b<12;b++){
    let x=107+490*a+145*(b%3),y=222+165*Math.floor(b/3),diff=[j,(j+4)%12,(j+8)%12].includes(b);
    let type=(j*7+b*3+Math.floor(b/3)*(j%3+2)+a*Number(diff))%5;

@@ -14,3 +14,13 @@ const entries=read('sitemap.xml','utf8').match(/<url>\s*<loc>https:\/\/yourdesig
 if(!entries?.length)throw Error('Missing PinguColor sitemap entries');
 write(out+'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+adapt(entries.join('\n'))+'\n</urlset>');
 write(out+'robots.txt','User-agent: *\nDisallow: /api/\nDisallow: /regalos.html\nSitemap: '+url+'sitemap.xml\n');
+
+const flagDir=dir+'flags/',flagBase='node_modules/flag-icons/';
+mkdirSync(flagDir,{recursive:true});
+for(const code of 'es it fr de nl at be ie pl ua jp se dk fi bg hu ee ng af al dz ad ao ag ar am au az bs bh bd bb by bz bj bt bo ba bw br bn bf bi cv kh cm ca cf td cl cn co km cg cd cr ci hr cu cy cz dj dm do ec eg sv gq er sz et fj ga gm ge gh gr gd gt gn gw gy ht hn is in id ir iq il jm jo kz ke ki kp kr kw kg la lv lb ls lr ly li lt lu mg mw my mv ml mt mh mr mu mx fm md mc mn me ma mz mm na nr np nz ni ne mk no om pk pw ps pa pg py pe ph pt qa ro ru rw kn lc vc ws sm st sa sn rs sc sl sg sk si sb so za ss lk sd sr ch sy tj tz th tl tg to tt tn tr tm tv ug ae gb us uy uz vu va ve vn ye zm zw'.split(' ')){
+ const svg=read(flagBase+'flags/4x3/'+code+'.svg','utf8');
+ if(!svg.includes('<svg'))throw Error('Missing flag '+code);
+ write(flagDir+code+'.svg',svg);
+}
+const licence=readdirSync(flagBase).find(n=>/^licen[cs]e/i.test(n));
+write(flagDir+'LICENSE.txt',read(flagBase+licence));

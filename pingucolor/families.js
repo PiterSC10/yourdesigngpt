@@ -1,14 +1,14 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
- ['Fichas totales','Total sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,216],['Paletas','Palettes',1,1,12],['Fichas educativas','Learning sheets',0,0,256],['Lápiz, neón y difuminador','Pencil, neon and blend',false,false,true],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Fichas totales','Total sheets',8,120,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,0,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',12,36,216],['Paletas','Palettes',1,1,12],['Fichas educativas','Learning sheets',0,0,535],['Lápiz, neón y difuminador','Pencil, neon and blend',false,false,true],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',false,true,true],['Acceso permanente','Permanent access',false,true,true],['Neón, pastel y metalizados','Neon, pastel and metallic',false,false,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',false,false,true],['Pincel spray','Spray brush',false,false,true],['Rellenos con efectos','Pattern fills',0,0,16],['Diploma Master Artist (15 retos)','Master Artist diploma (15 challenges)',false,false,true],['Título Master Artist (20 retos)','Master Artist title (20 challenges)',false,false,true],['Certificado de mandalas (25)','Mandala certificate (25)',false,false,true],['Maestro de Mandalas (50)','Mandala Master (50)',false,false,true],['Diploma Gran Maestro (300 fichas)','Grand Master diploma (300 sheets)',false,false,true],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',false,false,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',false,false,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',false,false,true],['Color sorpresa y marcos','Random colour and frames',false,false,true]);
-const premiumTotal=()=>756+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
+const premiumTotal=()=>1035+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
@@ -126,7 +126,7 @@ async function loadAccess(){
   }catch{returnMessage='failed'}
   history.replaceState(null,'',location.pathname+location.search);
  }
- shop=await request();
+ shop=await request();if(shop.schoolV2)shop.school=shop.schoolV2;
 
  tier=shop.owned.includes('premium')?2:shop.owned.includes('plus')?1:0;
  if(!shop.plates||shop.plates.flat().length!==[8,120,500][tier])throw Error();
@@ -141,6 +141,7 @@ const packed=new Map(),preparing=new Map();
 async function ensureArt(ids){
  for(const i of ids){
   const item=art.get(i);
+  if(item?.lesson===3)await loadFlag(item.fields[2]);
   if(item?.lesson===6||item?.lesson===9)await ensureArt([+item.fields[2]]);
   if(!packed.has(i))continue;
   if(!preparing.has(i))preparing.set(i,decode([[packed.get(i)]],i,true).then(()=>packed.delete(i)).finally(()=>preparing.delete(i)));
@@ -167,7 +168,7 @@ async function decode(rows,offset=null,force=false){
  }
  await Promise.all(Array.from({length:6},next));
 }
-const hiddenChecks=new Set(read('hide-check',[])),hiddenWorks=new Set(read('hide-work',[]));
+const hiddenWorks=new Set([...read('hide-work',[]),...read('hide-check',[])]);store('hide-work',[...hiddenWorks]);store('hide-check',[]);
 const museumIds=new Set(),baseMuseum=()=>available().filter(i=>savedArtwork(i)||artworkDone(i));
 let noteTimer;
 function ping(message){
@@ -179,11 +180,12 @@ function ping(message){
 function updatePersonal(){
  const museum=$('#myMuseumCount'),fav=$('#myFavCount');
  if(museum)museum.textContent=Array.from(museumIds).filter(i=>!hiddenWorks.has(i)).length;
- if(fav)fav.textContent=Array.from(saved).filter(allowed).length;
+ document.dispatchEvent(new Event('pcProgress'));if(fav)fav.textContent=Array.from(saved).filter(allowed).length;
 }
 function celebrate(i){
  museumIds.add(i);refreshArtworkBadges(i);updatePersonal();
  const diploma=i<300&&categoryCount(Math.floor(i/15))===15;
+ if(diploma||i>=500&&i<520&&masterDone.size===20||i>=520&&mandalaDone.size===50)pcParty();
  ping(diploma?t('🏆 ¡Diploma conseguido! Mira tus logros.','🏆 Diploma earned! Check your achievements.'):t('🌟 ¡Obra terminada!','🌟 Artwork complete!'))
 }
 function museumToggle(i){
@@ -210,19 +212,11 @@ function decorateCard(el,i){
   if(!$('#collections').hidden)favorites();
   ping(fav?t('Quitado de favoritos','Removed from favourites'):t('♥ ¡En tus favoritos!','♥ Added to favourites!'))
  });
- if(!artworkDone(i))host.querySelector('.pc-check')?.remove();
- if(artworkDone(i)){
-  const on=!hiddenChecks.has(i);
-  tool('pc-check',on?t('Ocultar marca azul','Hide check'):t('Mostrar marca azul','Show check'),'✓',on,()=>{
-   if(on)hiddenChecks.add(i);else hiddenChecks.delete(i);
-   store('hide-check',[...hiddenChecks]);refreshArtworkBadges(i);
-   ping(on?t('Marca oculta. Conservas tu dibujo y tus logros.','Check hidden. Your picture and awards are safe.'):t('✓ Marca recuperada','✓ Check restored'))
-  })
- }
- if(!museumIds.has(i))host.querySelector('.pc-pin')?.remove();
- if(museumIds.has(i)&&!el.closest('#works')){
-  const visible=!hiddenWorks.has(i);
-  tool('pc-pin',visible?t('Ocultar del museo','Hide in museum'):t('Mostrar en el museo','Show in museum'),visible?'🖼️ −':'🖼️ +',visible,()=>museumToggle(i))
+ const member=museumIds.has(i);
+ if(!member)host.querySelector('.pc-check')?.remove();
+ else{
+  const on=!hiddenWorks.has(i);
+  tool('pc-check',on?t('Quitar de Mi museo','Remove from My museum'):t('Volver a Mi museo','Restore to My museum'),on?'✓':'＋',on,()=>museumToggle(i))
  }
 }
 
@@ -242,7 +236,7 @@ function showChildren(n){
  const parent=$('#pages');
  if(tier===2){
   const download=document.createElement('button');download.className='outline';download.textContent='↓ PDF · ';
-  download.textContent+=items(n).length;download.onclick=()=>pdf(download,items(n),groups[n],true);parent.append(download);
+  download.textContent+=items(n).length;download.onclick=()=>pcPreview(download,items(n),groups[n],true);parent.append(download);
  }
  items(n).forEach(i=>card(parent,i));
 }
@@ -271,7 +265,7 @@ modal.addEventListener('close',()=>modal.classList.remove('relax'));
 let viewingHidden=false;
 $('#museum').onclick=()=>{viewingHidden=false;showMuseum()};
 function showMuseum(){
- openPanel(t('Mi museo','My museum'),'<p class="works-note">'+t('✓ muestra u oculta la marca. ♡ guarda favoritos. Ocultar una obra conserva el dibujo y los diplomas en este navegador.','✓ toggles the check. ♡ saves favourites. Hiding artwork keeps your drawing and awards in this browser.')+'</p><button class="outline" id="pc-hidden"></button><div id="works" class="grid"></div>');
+ openPanel(t('Mi museo','My museum'),'<p class="works-note">'+t('✓ indica que está en Mi museo. Toca ✓ para quitarla y + para recuperarla. ♡ guarda favoritos. Ocultar una obra conserva el dibujo y los diplomas en este navegador.','✓ means in My museum. Tap ✓ to remove or + to restore. ♡ saves favourites. Hiding artwork keeps your drawing and awards in this browser.')+'</p><button class="outline" id="pc-hidden"></button><div id="works" class="grid"></div>');
  const change=$('#pc-hidden');change.textContent=viewingHidden?t('← Volver a mis obras','← Back to my art'):t('Ver obras ocultas','Show hidden art')+' ('+[...museumIds].filter(i=>hiddenWorks.has(i)).length+')';
  change.onclick=()=>{viewingHidden=!viewingHidden;showMuseum()};
  const list=$('#works');
@@ -283,7 +277,6 @@ function showMuseum(){
   if(src){const img=new Image();img.src=src;img.alt='';img.loading='lazy';card.append(img)}
   else card.append(picture(i,220));
   const label=document.createElement('span');label.textContent=names[i]+(!src?' · '+t('Ficha terminada','Finished sheet'):'');card.append(label);card.onclick=()=>studio(i);wrap.append(card);list.append(wrap);artworkBadge(card,i);
-  const remove=document.createElement('button');remove.className='outline';remove.textContent=viewingHidden?t('Volver a mostrar','Show again'):t('Ocultar del museo','Hide from museum');remove.onclick=()=>museumToggle(i);wrap.append(remove);
   if(src){
    const actions=document.createElement('div');actions.className='work-actions';
    const a=document.createElement('a');a.href=src;a.download='PinguColor.webp';a.textContent=t('Descargar','Download');
@@ -337,7 +330,7 @@ async function start(){
  masterNames.forEach((v,j)=>names[500+j]=t(...v));mandalaNames.forEach((v,j)=>names[520+j]=t(...v));homeV3();
  $('#giftRedeemButton').hidden=!shop.giftReady;
  $('#giftRedeemButton').onclick=giftDialog;
- $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 fichas originales · 256 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original sheets · 256 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
+ $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 fichas originales · 535 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original sheets · 535 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
  const first=[0,15,30,45,60,75,90,300].filter(allowed);
  first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
@@ -381,7 +374,7 @@ function awardsV3(){
  for(let n=0;n<20;n++){
   const locked=tier!==2,value=locked?0:categoryCount(n),done=value===15;
   if(done)completed++;
-  const b=vCard(list,groups[n],done?t('Descargar diploma','Download award'):value+' / 15',huesV3[n],n,()=>locked?families():done?categoryAward(n):gallery(n),locked,'PREMIUM');
+  const b=vCard(list,groups[n],done?t('Descargar diploma','Download award'):value+' / 15',huesV3[n],n,()=>locked?pcGallery(n):done?categoryAward(n):gallery(n),locked,'PREMIUM');
   b.insertAdjacentHTML('beforeend','<span class="track-v3"><span style="width:'+value/15*100+'%"></span></span>');
   if(done){b.classList.add('earned');b.querySelector('.lesson-state').textContent='✓'}
  }
@@ -419,7 +412,7 @@ function updateJourney(){
 function homeV3(){
  deckV3();
  const deck=$('#worldList');
- baseMuseum().forEach(i=>museumIds.add(i));updatePersonal();
+ baseMuseum().forEach(i=>museumIds.add(i));updatePersonal();document.querySelectorAll("[data-artwork-id]").forEach(el=>artworkBadge(el,+el.dataset.artworkId));pcPersonal();pcShowcase();
  $('#myMuseum').onclick=()=>$('#museum').click();
  $('#myFamily').onclick=()=>families();
  $('#myFamily').hidden=tier===2;
@@ -429,7 +422,7 @@ function homeV3(){
  }
  const data=[
  [t('Mis grandes logros','My achievements'),t('20 diplomas','20 diplomas'),42,'🏆','categoryAwards'],
- [t('Aprende con PinguColor','Learn with PinguColor'),t('256 fichas','256 sheets'),166,'📚','school'],
+ [t('Aprende con PinguColor','Learn with PinguColor'),t('535 fichas','535 sheets'),166,'📚','school'],
  [t('Reto de artistas','Artist challenge'),'Master Artist',334,'🎨','masterCollection'],
  [t('Mandalas mágicos','Magic mandalas'),t('50 mandalas','50 mandalas'),263,'🌸','advancedMandalas'],
  [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'] ];

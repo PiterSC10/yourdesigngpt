@@ -81,20 +81,21 @@ async function masterDiploma(button,name,count,award=null){
  button.disabled=true;
  try{
   await loadPDF();
+  if(award?.category!=null){
+   const n=award.category;
+   if(!Number.isInteger(n)||n<0||n>=20||categoryCount(n)!==15)return;
+   await ensureArt([n*15]);await document.fonts.ready;
+   const page=pcCertificate(n,2970,false,name);
+   const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
+   certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);certificate.save('PinguColor-'+award.file+'.pdf');return
+  }
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
   const w=297,h=210,center=(text,y,size,face='bold')=>{doc.setFont('helvetica',face);doc.setFontSize(size);doc.setFontSize(Math.min(size,size*249/Math.max(1,doc.getTextWidth(text))));doc.text(text,w/2,y,{align:'center'})};
   doc.setDrawColor(53,34,88);doc.setLineWidth(1.1);doc.roundedRect(9,9,279,192,6,6);doc.setLineWidth(.38);doc.roundedRect(13,13,271,184,4,4);
   // Four ornamental corners, wreaths, medal and linework remain colourable.
   const star=(x,y,r)=>{const a=[];for(let i=0;i<10;i++){let q=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.46:r;a.push([x+rr*Math.cos(q),y+rr*Math.sin(q)])}doc.lines(a.slice(1).map((p,i)=>[p[0]-a[i][0],p[1]-a[i][1]]),a[0][0],a[0][1],[1,1],'S',true)};
   for(const [x,y] of [[22,22],[275,22],[22,188],[275,188]]){star(x,y,5);doc.circle(x,y,8)}
-  if(award?.category!=null){
-   doc.setFillColor(65,32,122);doc.roundedRect(92,14,113,18,8,8,'F');
-   doc.setFillColor(255,218,101);doc.roundedRect(126,11,45,9,4,4,'F');
-   doc.setTextColor(56,28,90);center('PREMIUM',17.2,11);
-   doc.setTextColor(255,255,255);center('PINGUCOLOR',27.5,15);
-   const colors=[[248,108,159],[255,182,64],[75,204,182],[124,130,243]];
-   for(let j=0;j<4;j++){doc.setFillColor(...colors[(j+award.category)%4]);doc.roundedRect(40+54.5*j,5,53,2,1,1,'F')}
-  }else{doc.setTextColor(72,34,132);center('PINGUCOLOR',29,15)}
+  doc.setTextColor(72,34,132);center('PINGUCOLOR',29,15);
   doc.setTextColor(72,34,132);center(award?.title||(count===20?'MASTER ARTIST':t('DIPLOMA DE ARTISTA','ARTIST DIPLOMA')),45,29);
   doc.setTextColor(59,47,80);center(t('Se otorga este diploma a','This diploma is awarded to'),58,13,'normal');
   name ||= t('Pequeño artista','Little artist');doc.setTextColor(37,25,61);center(name.slice(0,48),77,31);
