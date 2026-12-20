@@ -71,7 +71,7 @@ function masterStudio(c,i,base,render){
   try{
    const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));done.add(i);refreshArtworkBadges(i);
    // Progress is independent of saved artwork, so hundreds of completions do not exhaust storage.
-   if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{categoryAwardsInit();categoryProgress(Math.floor(i/15));}
+   if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{if(!$('#categoryAwards').hidden)categoryAwardsInit();else $('#categoryAwardList').replaceChildren();categoryProgress(Math.floor(i/15));}
    status.textContent=t('¡Obra completada! Progreso guardado en este dispositivo.','Artwork completed! Progress saved on this device.');button.textContent='✓ '+t('Completada','Completed');
   }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.')}
  };
@@ -87,12 +87,20 @@ async function masterDiploma(button,name,count,award=null){
   // Four ornamental corners, wreaths, medal and linework remain colourable.
   const star=(x,y,r)=>{const a=[];for(let i=0;i<10;i++){let q=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.46:r;a.push([x+rr*Math.cos(q),y+rr*Math.sin(q)])}doc.lines(a.slice(1).map((p,i)=>[p[0]-a[i][0],p[1]-a[i][1]]),a[0][0],a[0][1],[1,1],'S',true)};
   for(const [x,y] of [[22,22],[275,22],[22,188],[275,188]]){star(x,y,5);doc.circle(x,y,8)}
-  doc.setTextColor(72,34,132);center('PINGUCOLOR',29,15);center(award?.title||(count===20?'MASTER ARTIST':t('DIPLOMA DE ARTISTA','ARTIST DIPLOMA')),45,29);
+  if(award?.category!=null){
+   doc.setFillColor(65,32,122);doc.roundedRect(92,14,113,18,8,8,'F');
+   doc.setFillColor(255,218,101);doc.roundedRect(126,11,45,9,4,4,'F');
+   doc.setTextColor(56,28,90);center('PREMIUM',17.2,11);
+   doc.setTextColor(255,255,255);center('PINGUCOLOR',27.5,15);
+   const colors=[[248,108,159],[255,182,64],[75,204,182],[124,130,243]];
+   for(let j=0;j<4;j++){doc.setFillColor(...colors[(j+award.category)%4]);doc.roundedRect(40+54.5*j,5,53,2,1,1,'F')}
+  }else{doc.setTextColor(72,34,132);center('PINGUCOLOR',29,15)}
+  doc.setTextColor(72,34,132);center(award?.title||(count===20?'MASTER ARTIST':t('DIPLOMA DE ARTISTA','ARTIST DIPLOMA')),45,29);
   doc.setTextColor(59,47,80);center(t('Se otorga este diploma a','This diploma is awarded to'),58,13,'normal');
   name ||= t('Pequeño artista','Little artist');doc.setTextColor(37,25,61);center(name.slice(0,48),77,31);
   doc.setDrawColor(124,83,168);doc.line(70,81,227,81);
   doc.setTextColor(63,49,86);center(award?.reason||t('Por completar '+count+' obras de la colección Master Artist','For completing '+count+' artworks in the Master Artist collection'),93,13,'normal');
-  const p=picture(award?.image??500,1000);doc.addImage(p.toDataURL('image/png'),'PNG',118,101,61,61);
+  await ensureArt([award?.image??500]);const p=picture(award?.image??500,1000);doc.addImage(p.toDataURL('image/png'),'PNG',118,101,61,61);
   doc.setDrawColor(82,60,117);doc.setLineWidth(.6);
   for(let side of [-1,1]){
    const x=148.5+side*64;
@@ -124,7 +132,7 @@ const categoryDone=readDone('category',0,300),mandalaDone=readDone('mandala',520
 const categoryCount=n=>items(n).filter(i=>categoryDone.has(i)).length;
 function awardDialog(award,count){
  if(tier!==2)return;
- openPanel(t('Tu diploma PinguColor','Your PinguColor diploma'),'<div class="master-award"><p>'+t('Escribe tu nombre para descargar el diploma.','Enter your name to download the diploma.')+'</p><input id="masterName" maxlength="48" placeholder="'+t('Nombre del artista','Artist name')+'" aria-label="'+t('Nombre del artista','Artist name')+'"><button id="masterDownload" class="cta">'+t('Descargar diploma A4','Download A4 diploma')+'</button></div>');
+ openPanel(t('Tu diploma PinguColor','Your PinguColor diploma'),'<div class="master-award">'+(award?.category!=null?'<div class="award-heading"><b>✦ PREMIUM ✦</b>'+award.title+'</div>':'')+'<p>'+t('Escribe tu nombre para descargar el diploma.','Enter your name to download the diploma.')+'</p><input id="masterName" maxlength="48" placeholder="'+t('Nombre del artista','Artist name')+'" aria-label="'+t('Nombre del artista','Artist name')+'"><button id="masterDownload" class="cta">'+t('Descargar diploma A4','Download A4 diploma')+'</button></div>');
  $('#masterDownload').onclick=e=>masterDiploma(e.target,$('#masterName').value.trim(),count,award);
 }
 function categoryProgress(n){
@@ -136,14 +144,11 @@ function categoryProgress(n){
 }
 function categoryAward(n){
  if(categoryCount(n)!==15||tier!==2)return;
- awardDialog({title:t('DIPLOMA · ','DIPLOMA · ')+groups[n].toUpperCase(),reason:t('Por completar las 15 fichas de '+groups[n],'For completing all 15 '+groups[n]+' sheets'),image:n*15,file:'Categoria-'+n},15);
+ awardDialog({title:t('DIPLOMA · ','DIPLOMA · ')+groups[n].toUpperCase(),reason:t('Por completar las 15 fichas de '+groups[n],'For completing all 15 '+groups[n]+' sheets'),category:n,image:n*15,file:'Categoria-'+n},15);
 }
 function categoryAwardsInit(){
  const el=$('#categoryAwards'),list=$('#categoryAwardList');el.hidden=false;list.replaceChildren();
- let completed=0;
- for(let n=0;n<20;n++){const count=categoryCount(n);if(count===15)completed++;
- const b=document.createElement('button');b.className='outline';b.textContent=(tier!==2?'🔒 ':count===15?'🏅 ':'')+groups[n]+' · '+(tier===2?count:0)+'/15';b.onclick=()=>tier!==2?families():count===15?categoryAward(n):gallery(n);list.append(b);}
- $('#categoryAwardCount').textContent=(tier===2?completed:0)+'/20';$('#categoryGrand').hidden=tier!==2||completed!==20;
+ awardsV3();
  $('#categoryGrand').onclick=()=>{if(tier!==2||Array.from({length:20},(_,n)=>categoryCount(n)).some(c=>c!==15))return;awardDialog({title:t('GRAN MAESTRO PINGUCOLOR','PINGUCOLOR GRAND MASTER'),reason:t('Por completar 300 dibujos en las 20 categorías principales','For completing 300 drawings across the 20 main categories'),image:500,file:'Gran-Maestro'},300)};
 }
 function advancedProgress(){
