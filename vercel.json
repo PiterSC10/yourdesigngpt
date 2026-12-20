@@ -22,5 +22,49 @@
       "destination": "https://leads-yourdesigngpt.vercel.app/admin/captacion/",
       "permanent": false
     }
+  ],
+  "buildCommand": "node scripts/pingucolor.mjs",
+  "outputDirectory": ".",
+  "routes": [
+    {
+      "src": "^/$",
+      "dest": "/pc-pages/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pingucolor.es"
+        }
+      ]
+    },
+    {
+      "src": "^/(favicon\\.ico)$",
+      "dest": "/pingucolor/penguin.png",
+      "has": [
+        {
+          "type": "host",
+          "value": "pingucolor.es"
+        }
+      ]
+    },
+    {
+      "src": "^/([^/]+\\.html|manifest\\.webmanifest|families\\.js|sitemap\\.xml|robots\\.txt)$",
+      "dest": "/pc-pages/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "pingucolor.es"
+        }
+      ]
+    },
+    {
+      "src": "^/(?!api/|\\.well-known/|_vercel/|pc-pages/|pingucolor/)(.+)$",
+      "dest": "/pingucolor/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "pingucolor.es"
+        }
+      ]
+    }
   ]
 }

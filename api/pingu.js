@@ -76,9 +76,9 @@ export function createShop(env,request=fetch,blobLoader){
   return body+'.'+sign(body);
  };
  const token=(purpose,data,ttl)=>tokenUntil(purpose,data,Date.now()+ttl);
- async function giftMail(email,purpose,data,path,subject){
+ async function giftMail(origin,email,purpose,data,path,subject){
   const end=(Math.floor(Date.now()/900000)+2)*900000;
-  const url=origin+path+tokenUntil(purpose,data,end);
+  const url=origin+(origin==='https://pingucolor.es'?path.replace('/pingucolor/','/'):path)+tokenUntil(purpose,data,end);
   const message=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('pingu-mail:'+purpose+':'+JSON.stringify(data)+':'+end)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[email],subject,text:'Enlace personal de PinguColor. Caduca en un máximo de 30 minutos. No lo compartas. '+url})});
   if(!message.ok)throw Error('Email unavailable');
  }
@@ -122,7 +122,11 @@ export function createShop(env,request=fetch,blobLoader){
   }
   return result;
  }
+ const defaultOrigin=origin;
  return async(req,res)=>{
+  const branded=live&&req.headers.host==='pingucolor.es';
+  const origin=branded?'https://pingucolor.es':defaultOrigin;
+  const home=origin+(branded?'/':'/pingucolor/');
   res.setHeader('Cache-Control','private, no-store');
   const send=(status,body)=>res.status(status).json(body);
   const cookie=(name,value,age)=>res.setHeader('Set-Cookie',name+'='+value+'; Path=/api/pingu; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax');
@@ -167,7 +171,7 @@ export function createShop(env,request=fetch,blobLoader){
    if(action==='gift-admin-start'&&inviteReady){
     const owner=gifts.normalizeEmail(env.PINGU_GIFT_OWNER);
     if(!owner)return send(503,{});
-    await giftMail(owner,'gift-admin',true,'/pingucolor/regalos.html#admin=','PinguColor · Acceso privado a regalos');
+    await giftMail(origin,owner,'gift-admin',true,'/pingucolor/regalos.html#admin=','PinguColor · Acceso privado a regalos');
     return send(200,{});
    }
    if(action==='gift-admin-auth'&&inviteReady){
@@ -182,7 +186,7 @@ export function createShop(env,request=fetch,blobLoader){
     const email=gifts.normalizeEmail(req.body.email),owner=gifts.normalizeEmail(env.PINGU_GIFT_OWNER);
     if(!email||!owner||!['plus','premium'].includes(plan))return send(400,{});
     const data={email,plan,nonce:randomBytes(16).toString('hex')};
-    const link=token('gift-invite',data,315360000000),code=inviteCode(data),url=origin+'/pingucolor/#gift='+link;
+    const link=token('gift-invite',data,315360000000),code=inviteCode(data),url=home+'#gift='+link;
     const message=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('invite-mail:'+data.nonce)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[owner],subject:'PinguColor · Invitación '+plan,text:'Invitación personal para '+email+'\nPlan: '+plan+'\nEnlace: '+url+'\nCódigo fijo de esta invitación: '+code+'\nEnvíale ambos al destinatario. Deberá verificar su correo. Guarda esta invitación para recuperar el acceso en otros dispositivos.'})}).catch(()=>({ok:false}));
     return send(200,{code,url,emailed:message.ok});
    }
@@ -190,7 +194,7 @@ export function createShop(env,request=fetch,blobLoader){
     if(!inviteReady||adult!==true)return send(403,{});
     const inv=invitation(link),code=String(req.body.code||'').trim().toUpperCase();
     if(!inv||code!==inviteCode(inv)||gifts.normalizeEmail(req.body.email)!==inv.email)return send(400,{});
-    await giftMail(inv.email,'gift-invite-verified',link,'/pingucolor/#access=','PinguColor · Activa tu invitación');
+    await giftMail(origin,inv.email,'gift-invite-verified',link,'/pingucolor/#access=','PinguColor · Activa tu invitación');
     return send(200,{});
    }
    if(['gift-issue','gift-list','gift-revoke'].includes(action)){
@@ -212,7 +216,7 @@ export function createShop(env,request=fetch,blobLoader){
     if(!email)return send(400,{});
     const grant=await gifts.identify(email,req.body.code);
     if(!grant)return send(400,{});
-    await giftMail(email,'gift-claim',{...grant,email},'/pingucolor/#access=','PinguColor · Confirma tu regalo');
+    await giftMail(origin,email,'gift-claim',{...grant,email},'/pingucolor/#access=','PinguColor · Confirma tu regalo');
     return send(200,{});
    }
    if(action==='checkout'){
@@ -220,7 +224,7 @@ export function createShop(env,request=fetch,blobLoader){
     const giftedUpgrade=plan==='upgrade'&&giftPlan==='plus'&&(!purchase||purchase.metadata.plan!=='plus'||!purchase.customer);
     if(plan==='upgrade'&&!giftedUpgrade&&(!purchase||purchase.metadata.plan!=='plus'||!purchase.customer))return send(403,{});
     const nonce=randomBytes(24).toString('hex');
-    const base=origin+'/pingucolor/'+(lang==='en'?'?lang=en':'');
+    const base=home+(lang==='en'?'?lang=en':'');
     const item=live?{'line_items[0][price]':await cataloguePrice(plan,stripe)}:{
       'line_items[0][price_data][tax_behavior]':'inclusive',
       'line_items[0][price_data][product_data][tax_code]':env.PINGU_TAX_CODE||'txcd_10000000',
@@ -249,7 +253,7 @@ export function createShop(env,request=fetch,blobLoader){
     const gift=giftReady?await gifts.rights(gifts.emailHash(email)):null;
     const orders=await purchases(email).catch(error=>{if(gift)return [];throw error});
     if(orders.length||gift){
-     const path=origin+'/pingucolor/#access='+token('recover',email,900000);
+     const path=home+'#access='+token('recover',email,900000);
      const mail=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign(email+Math.floor(Date.now()/900000))},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[email],subject:'PinguColor · Acceso',text:'Enlace personal de acceso · Private access link (15 min) '+path})});
      if(!mail.ok)throw Error();
     }
