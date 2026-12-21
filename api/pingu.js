@@ -1,3 +1,30 @@
+import pcInk0 from './_pingu/print0.js';
+import pcInk1 from './_pingu/print1.js';
+import pcInk2 from './_pingu/print2.js';
+import pcInk3 from './_pingu/print3.js';
+import pcInk4 from './_pingu/print4.js';
+import pcInk5 from './_pingu/print5.js';
+import pcInk6 from './_pingu/print6.js';
+import pcInk7 from './_pingu/print7.js';
+import pcInk8 from './_pingu/print8.js';
+import pcInk9 from './_pingu/print9.js';
+import pcInk10 from './_pingu/print10.js';
+import pcInk11 from './_pingu/print11.js';
+import pcInk12 from './_pingu/print12.js';
+import pcInk13 from './_pingu/print13.js';
+import pcInk14 from './_pingu/print14.js';
+import pcInk15 from './_pingu/print15.js';
+import pcInk16 from './_pingu/print16.js';
+import pcInk17 from './_pingu/print17.js';
+import pcInk18 from './_pingu/print18.js';
+import pcInk19 from './_pingu/print19.js';
+import pcInk20 from './_pingu/print20.js';
+import pcInk21 from './_pingu/print21.js';
+import pcInk22 from './_pingu/print22.js';
+import pcInk23 from './_pingu/print23.js';
+import pcInk24 from './_pingu/print24.js';
+import pcInk25 from './_pingu/print25.js';
+import pcInk26 from './_pingu/print26.js';
 import row0 from './_pingu/locked0.js';
 import row1 from './_pingu/locked1.js';
 import row2 from './_pingu/locked2.js';
@@ -160,6 +187,12 @@ export function createShop(env,request=fetch,blobLoader){
    }
    if(req.method==='GET'){
     const level=owned.includes('premium')?2:owned.includes('plus')?1:0;
+    const inkQuery=new URL(req.url||'','https://pingucolor.es').searchParams;
+    if((req.query?.collection||inkQuery.get('collection'))==='ink'){
+     const idx=Number(req.query?.id??inkQuery.get('id'))-1510;
+     if(!Number.isInteger(idx)||idx<0||idx>=27||!level||(level===1&&idx>=9))return send(403,{});
+     return send(200,{ink:[pcInk0,pcInk1,pcInk2,pcInk3,pcInk4,pcInk5,pcInk6,pcInk7,pcInk8,pcInk9,pcInk10,pcInk11,pcInk12,pcInk13,pcInk14,pcInk15,pcInk16,pcInk17,pcInk18,pcInk19,pcInk20,pcInk21,pcInk22,pcInk23,pcInk24,pcInk25,pcInk26][idx]});
+    }
     if(req.query?.collection==='mandalas'||new URL(req.url||'','https://yourdesigngpt.es').searchParams.get('collection')==='mandalas'){
      return level===2&&mandalas.length===50?send(200,{mandalas}):send(403,{});
     }

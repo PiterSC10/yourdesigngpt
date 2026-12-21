@@ -171,6 +171,7 @@ function practice(c,id,answer=false){
 }
 
 function picture(i,size){
+ if(i>=1510&&i<1546)return pcPrint(canvas(size),i);
  if(i>=1105&&i<1510)return pcEdition(canvas(size),i-1105);
 
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
@@ -212,7 +213,7 @@ function picture(i,size){
  return c;
 }
 // Completion is independent of the stored image and of award eligibility.
-const casualDone=new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1510):[]}catch{return []}})());
+const casualDone=new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1546):[]}catch{return []}})());
 function savedArtwork(i){try{return pcFamily.storage.getItem('pc2-work-'+i)}catch{return null}}
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){
@@ -463,7 +464,7 @@ async function studio(i){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
   b.style.cssText='padding:7px 10px;background:#efe9ff;color:#502b86;border-radius:14px;border:1px solid #d6c6ee;font-weight:bold';tools.append(b);return b;
  }
- const guide=i>=1105?pcEdition(canvas(900),i-1105,true):i>=570?worksheet(canvas(900),art.get(i),true):colourGuide(c,i),ref=action('',()=>{});
+ const guide=i>=1510?colourGuide(c,i):i>=1105?pcEdition(canvas(900),i-1105,true):i>=570?worksheet(canvas(900),art.get(i),true):colourGuide(c,i),ref=action('',()=>{});
  ref.style.marginLeft='auto';ref.style.padding='3px';ref.ariaLabel=t('Ampliar ejemplo pintado','Enlarge colour guide');
  guide.style.cssText='display:block;width:clamp(52px,7vw,88px);border-radius:11px';ref.append(guide,t('Ejemplo','Guide'));
  ref.onclick=()=>{

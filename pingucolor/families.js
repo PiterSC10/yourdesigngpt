@@ -1,15 +1,15 @@
 // The proposed catalogue is separate from the current free inventory.
 let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
- ['Fichas totales','Total sheets',8,136,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,1,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',216,216,216],['Paletas','Palettes',12,12,12],['Fichas educativas','Learning sheets',0,0,535],['Lápiz, neón y difuminador','Pencil, neon and blend',true,true,true],['Páginas por cuaderno','Book pages',0,20,50],
+ ['Fichas totales','Total sheets',8,145,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,1,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',216,216,216],['Paletas','Palettes',12,12,12],['Fichas educativas','Learning sheets',0,0,535],['Lápiz, neón y difuminador','Pencil, neon and blend',true,true,true],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',true,true,true],['Acceso permanente','Permanent access',false,true,true],['Tonos claros, intensos y metalizados','Light, vivid and metallic colours',true,true,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',true,true,true],['Pincel spray','Spray brush',true,true,true],['Rellenos con efectos','Pattern fills',16,16,16],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
-rows.push(['Nivel avanzado · 24 colecciones','Advanced level · 24 collections',0,0,360],['Estudio para todas las edades','All-ages studio',0,15,45]);
+rows.push(['Nivel avanzado · 24 colecciones','Advanced level · 24 collections',0,0,360],['Estudio para todas las edades','All-ages studio',0,24,81]);
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',true,true,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',true,true,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',true,true,true],['Color sorpresa y marcos','Random colour and frames',true,true,true]);
-const premiumTotal=()=>1440+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
+const premiumTotal=()=>1476+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
@@ -24,7 +24,7 @@ function comparison(){
  <thead><tr><th scope="col">${t('Plan','Plan')}</th>
  <th scope="col">${t('Gratis','Free')}<b>${t('0 €','€0')}</b></th><th scope="col">Plus<b>${t('3,99 €','€3.99')}</b></th><th scope="col">Premium<b>${t('7,99 €','€7.99')}</b></th></tr></thead>
  <tbody>${lines}</tbody><tfoot><tr><th scope="row">${t("Elige tu plan","Choose your plan")}</th><td></td><td>${plus}</td><td>${premium}</td></tr></tfoot></table><button id="pc-more" class="outline" aria-expanded="false" aria-controls="pc-plans">${t("Ver todas las diferencias","Compare all features")}</button>
- <p class="plusPitch">${t('🎁 Plus incluye todo lo de Gratis y el editor completo en las 136 fichas. Si ya tienes Plus, puedes pasar a Premium por 4 €.','🎁 Plus includes everything in Free and the full editor on all 136 sheets. Upgrade from Plus to Premium for €4.')}</p></div>`;
+ <p class="plusPitch">${t('🎁 Plus incluye todo lo de Gratis y el editor completo en las 145 fichas. Si ya tienes Plus, puedes pasar a Premium por 4 €.','🎁 Plus includes everything in Free and the full editor on all 145 sheets. Upgrade from Plus to Premium for €4.')}</p></div>`;
 }
 let checkoutPending=false;
 async function redirectToStripe(plan){
@@ -94,7 +94,7 @@ function families(selection){
  msg.textContent=choice==='recover'?t('Usa el correo de la compra. El enlace caduca en 15 minutos.','Use your purchase email. The link expires in 15 minutes.'):
  already?t('Ya tienes acceso a este plan.','You already have access.'):
  needsPlus?t('Recupera primero tu compra de Plus para pagar solo la diferencia.','Restore Plus first to pay only the difference.'):
- choice==='plus'?t('120 dibujos + 1 mandala + 15 de Navidad y Año Nuevo. Editor completo y cuadernos de hasta 20 páginas.','120 drawings + 1 mandala + 15 Christmas and New Year sheets. Full editor and books of up to 20 pages.'):
+ choice==='plus'?t('120 dibujos + 1 mandala + 24 de Navidad y Año Nuevo. Editor completo y cuadernos de hasta 20 páginas.','120 drawings + 1 mandala + 24 Christmas and New Year sheets. Full editor and books of up to 20 pages.'):
  choice?t(premiumTotal()+' fichas, 12 colecciones educativas, 12 paletas con 216 tonos, zoom al 800 %, spray, 16 efectos, cuadernos de hasta 50 páginas, colecciones exclusivas y diplomas de artista.',premiumTotal()+' sheets, 12 educational collections, 12 palettes with 216 shades, 800% zoom, spray, 16 effects, books of up to 50 pages, exclusive collections and artist diplomas.'):
  t('Compara las opciones en familia.','Compare options as a family.');
  note.append(label,msg);
@@ -172,6 +172,7 @@ const packed=new Map(),preparing=new Map();
 async function ensureArt(ids){
  for(const i of ids){
   const item=art.get(i);
+  if(item?.ink){await pcInk(i);continue}
   if(item?.edition){const base=pcSourceFor(i);if(base!=null)await ensureArt([base]);continue}
   if(item?.lesson===3)await loadFlag(item.fields[2]);
   if(item?.lesson===6||item?.lesson===9)await ensureArt([+item.fields[2]]);

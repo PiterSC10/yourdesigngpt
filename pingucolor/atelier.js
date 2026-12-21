@@ -325,6 +325,7 @@ function pcBonusName(n,j){
  return name+' · '+(n===12?t('Noche de Navidad','Christmas night'):n===4?t('Entre estrellas','Among stars'):n===7?t('En el arrecife','At the reef'):n===2||n===15?t('En la ciudad','In the city'):n===10||n===19||n===21?t('Marco de fiesta','Festive frame'):t('Escena','Scene'))+' '+(j+1)
 }
 function pcSetupEditions(){
+ pcInkNames.forEach((v,k)=>{names[1510+k]=t(...v);if(tier===2||tier===1&&k<9)art.set(1510+k,{ink:k<27})});
  for(let i=1105;i<1510;i++){
   names[i]=i<1150?t(...pcTitles[i-1105]):pcBonusName(Math.floor((i-1150)/15),(i-1150)%15);
   if(tier===2||(tier===1&&i<1120))art.set(i,{edition:true});
@@ -335,7 +336,19 @@ function pcSetupEditions(){
   const close=tabs.children[j].getAttribute('aria-pressed')==='true';
   [...tabs.children].forEach((el,k)=>el.setAttribute('aria-pressed',String(!close&&k===j)));
   list.replaceChildren();if(close)return;
-  pcEditionGrid(list,1105+j*15);root.scrollIntoView({block:'start'})
+  const choices=[
+ [[1510,t('Niños','Kids')],[1519,t('Adultos','Adults')]],
+ [[1528,t('Familia','Family')]],
+ [[1537,t('Adultos','Adults')]]
+ ][j].concat([[1105+j*15,t('Clásicos','Classics')]]);
+ const bar=document.createElement('div');bar.className='pcEditionMenu pcInkSwitch';
+ function show(first){
+  list.replaceChildren(bar);
+  [...bar.children].forEach((el,k)=>el.setAttribute('aria-pressed',String(choices[k][0]===first)));
+  pcEditionGrid(list,first)
+ }
+ choices.forEach(([first,title])=>pcButton(bar,title+' · '+(first>=1510?9:15),()=>show(first),'outline'));
+ show(choices[0][0]);root.scrollIntoView({block:'start'})
  }
  pcEditions.forEach(([es,eng],j)=>{
   const b=pcButton(tabs,'',()=>select(j),'pcEditionTab'),name=document.createElement('span');
@@ -344,17 +357,97 @@ function pcSetupEditions(){
  });
 }
 function pcEditionGrid(list,start){
- const ids=Array.from({length:15},(_,j)=>start+j);
+ const plus=start===1105||start===1510,ids=Array.from({length:start>=1510?9:15},(_,j)=>start+j);
  const menu=document.createElement('div');menu.className='pcEditionMenu';
  const count=document.createElement('strong');menu.append(count);list.append(menu);
- function refresh(){count.textContent=allowed(start)?ids.filter(artworkDone).length+'/15 '+t('terminados','finished'):start===1105?t('15 dibujos · Plus y Premium','15 drawings · Plus and Premium'):t('15 dibujos · Premium','15 drawings · Premium')}
+ function refresh(){count.textContent=allowed(start)?ids.filter(artworkDone).length+'/'+ids.length+' '+t('terminados','finished'):ids.length+t(' dibujos · ',' drawings · ')+(plus?'Plus + Premium':'Premium')}
  refresh();
- if(!allowed(start))pcButton(menu,start===1105?t('Ver plan Plus','See Plus plan'):t('Ver plan Premium','See Premium plan'),()=>families(start===1105?'plus':'premium'),'outline');
+ if(!allowed(start))pcButton(menu,plus?t('Ver plan Plus','See Plus plan'):t('Ver plan Premium','See Premium plan'),()=>families(plus?'plus':'premium'),'outline');
  else pcButton(menu,t('Vista previa PDF','Preview PDF'),e=>pcPreview(e.currentTarget,ids,t('Estudio PinguColor','PinguColor Studio'),true),'outline');
  for(const id of ids){
-  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families(start===1105?'plus':'premium'));
+  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families(plus?'plus':'premium'));
   if(!allowed(id)){b.classList.add('locked');b.lastChild.textContent='🔒 '+names[id]}
  }
  menu.pcRefresh=refresh
 }
 document.addEventListener('pcProgress',()=>document.querySelectorAll('.pcEditionMenu').forEach(el=>el.pcRefresh?.()));
+
+const pcInks=new Map(),pcAtlas=new Image();
+async function pcInk(i){
+ if(pcInks.has(i))return;
+ const r=await fetch('/api/pingu?collection=ink&id='+i,{cache:'no-store'});
+ if(!r.ok)throw Error('ink');
+ const im=new Image(); im.src='data:image/webp;base64,'+(await r.json()).ink;
+ await im.decode();pcInks.set(i,im);
+}
+function pcPrint(c,i){
+ const x=c.getContext('2d'),w=c.width,k=i-1510;
+ x.fillStyle='white';x.fillRect(0,0,w,w);
+ if(k<27){
+  if(pcInks.has(i))x.drawImage(pcInks.get(i),0,0,w,w);
+  else{
+   const draw=()=>x.drawImage(pcAtlas,k%6*150,Math.floor(k/6)*150,150,150,0,0,w,w);
+   if(pcAtlas.naturalWidth)draw();else {pcAtlas.addEventListener('load',draw,{once:true});if(!pcAtlas.src)pcAtlas.src='/prints77.webp'}
+  }
+  return c
+ }
+ const j=k-27,n=[6,8,10,12,8,6,12,10,16][j],a=Math.PI/n;
+ x.save();x.translate(w/2,w/2);x.scale(w/1000,w/1000);x.lineWidth=3.6;x.lineJoin='round';
+ function ring(r){x.beginPath();x.arc(0,0,r,0,2*Math.PI);x.fill();x.stroke()}
+ if(j%2){ring(475);ring(455)}
+ for(let l=0;l<4;l++){
+  let r=[450,332,222,118][l],style=(j+l*2)%5;
+  x.rotate(a*(j%3===0?0:1));
+  for(let m=0;m<n;m++){
+   x.rotate(2*a);
+   for(let scale of [1,.78]){
+    let h=r*scale,d=h*Math.tan(a)*.69;
+    x.beginPath();x.moveTo(0,0);
+    if(style===0){x.lineTo(-d,-.66*h);x.lineTo(0,-h);x.lineTo(d,-.66*h)}
+    if(style===1){x.bezierCurveTo(-d,-h*.5,-d,-h,0,-h);x.bezierCurveTo(d,-h*.98,d,-h*.5,0,0)}
+    if(style===2){x.lineTo(-d,-.8*h);x.lineTo(-d*.52,-h);x.lineTo(d*.52,-h);x.lineTo(d,-.8*h)}
+    if(style===3){x.quadraticCurveTo(-d*1.6,-h*.72,0,-h);x.quadraticCurveTo(d*1.6,-h*.72,0,0)}
+    if(style===4){x.lineTo(-d,-.8*h);x.lineTo(-d*.4,-.78*h);x.lineTo(0,-h);x.lineTo(d*.4,-.78*h);x.lineTo(d,-.8*h)}
+    x.closePath();x.fill();x.stroke()
+   }
+  }
+  ring(r*.65)
+ }
+ ring(50);ring(29);x.restore();return c
+}
+const pcInkNames=`El vuelo de Papá Noel|Santa takes flight
+Luces entre las astas|Twinkling antlers
+El pingüino pintor|The penguin artist
+La fiesta de las galletas|Cookie party
+Un regalo con bigotes|A whiskered gift
+El petirrojo y el muñeco|The robin and the snowman
+El tren de los ositos|Teddy bear train
+Una estrella en lo alto|A star on top
+Un oso en mi chocolate|A bear in my cocoa
+El ciervo del pinar|The pine forest stag
+El escaparate nevado|Snowy shop window
+Corona de cítricos|Citrus wreath
+Un pueblo de cristal|Glass village
+La butaca junto al fuego|By the fireside
+El expreso de los Alpes|Alpine express
+El cascanueces real|Royal nutcracker
+Las doce campanadas|Midnight chimes
+Patines de invierno|Winter skates
+Zorros en canoa|Foxes in a canoe
+Pedaleando al molino|Cycling to the mill
+El vigía del bosque|Woodland lookout
+Cocina de campamento|Campfire cooking
+Nutrias entre nenúfares|Otters and water lilies
+El mapa del oso|Bear’s map
+La cosecha del erizo|Hedgehog’s harvest
+Bajo el paraguas de seta|A mushroom umbrella
+El mapache astrónomo|Stargazing raccoon
+Cristal polar|Polar crystal
+Órbita de hielo|Ice orbit
+Diez diamantes|Ten diamonds
+Reloj de escarcha|Frost clock
+Estrella de ocho puntas|Eight-point star
+Hexágonos de nieve|Snow hexagons
+Rosetón boreal|Northern rose window
+Prismas de enero|January prisms
+Luz del solsticio|Solstice light`.split('\n').map(s=>s.split('|'));
