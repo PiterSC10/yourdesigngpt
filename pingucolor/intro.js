@@ -14,6 +14,18 @@
    <linearGradient id="hat" x2="0" y2="1"><stop stop-color="#cc7af1"/><stop offset="1" stop-color="#8226b2"/></linearGradient>
    <path id="shine" d="M0 -15Q1 -2 12 0Q1 2 0 15Q-2 2 -12 0Q-1 -2 0 -15"/>
   </defs>
+  <defs>
+   <linearGradient id="lawn" x2="0" y2="1"><stop stop-color="#b9ec66"/><stop offset="1" stop-color="#35be91"/></linearGradient>
+   <linearGradient id="peak" x2="0" y2="1"><stop stop-color="#aee7ff"/><stop offset="1" stop-color="#8294eb"/></linearGradient>
+   <clipPath id="inkSweep"><rect id="sweepRect" x="-60" y="0" width="0" height="610"/></clipPath>
+  </defs>
+  ${[false,true].map(c=>`<g ${c?'clip-path="url(#inkSweep)"':''} stroke="${c?'#463377':'#9188a5'}" stroke-linejoin="round" stroke-width="3">
+    <circle cx="542" cy="174" r="44" fill="${c?'#ffcf37':'white'}"/>
+    <path d="M25 400L119 262Q130 245 142 263L234 410L420 409L502 280Q515 258 528 279L620 405V475H25Z" fill="${c?'url(#peak)':'white'}"/>
+    <path d="M97 294L119 262Q130 245 142 263L164 298L142 291L129 306L115 290ZM487 304L502 280Q515 258 528 279L546 304L525 300L513 314L501 299Z" fill="white"/>
+    <path d="M12 392Q116 351 312 419Q493 344 628 392Q627 532 321 532Q12 532 12 392Z" fill="${c?'url(#lawn)':'white'}"/>
+    ${[72,159,490,567].map((x,i)=>`<g transform="translate(${x} ${i===0||i===3?429:462}) scale(${i===0||i===3?1:.72})"><rect x="-9" y="-62" width="18" height="62" rx="6" fill="${c?'#d78542':'white'}"/><path d="M0 -43C-74 -34 -61 -100 -36 -108C-43 -164 41 -163 36 -108C76 -82 48 -34 0 -43Z" fill="${c?['#37d5a5','#ffc23f','#ff8065','#6bd34c'][i]:'white'}"/><path d="M-29 -98Q-31 -126 -11 -130" stroke="white" fill="none" stroke-width="8" stroke-linecap="round"/></g>`).join('')}
+  </g>`).join('')}
   <ellipse cx="320" cy="556" rx="228" ry="17" fill="#9469d9" opacity=".09"/>
   <g id="dust">${Array.from({length:16},(_,i)=>`<circle cx="${i%2?595-i%4*13:32+i%4*18}" cy="${(i*87)%505+40}" r="${3+i%5}" fill="${colors[i%7]}" opacity=".35"/>`).join('')}</g>
   <g id="drops">${colors.map(c=>`<ellipse rx="5" ry="9" fill="${c}"/>`).join('')}</g>
@@ -74,6 +86,7 @@
   }
   function listen(){
    try{
+    if(closed||document.hidden)return;
     if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();audio.onstatechange=score}
     if(audio.state==='running')score();else audio.resume().then(score).catch(()=>{});
    }catch{}
@@ -81,13 +94,14 @@
   const muted=()=>document.getElementById('music')?.ariaPressed==='true';
   if(!muted()&&!reduced){
    listen();
-   layer.addEventListener('pointerup',e=>{if(!e.target.closest('#skip')&&audio?.state!=='running')listen()})
+   const unlock=e=>{if(!closed&&!e.target.closest('#skip')&&audio?.state!=='running')listen()};
+   for(const event of ['pointerup','touchend','click'])layer.addEventListener(event,unlock,{passive:true})
   }
   let resumeAudio=false;
   function resume(){
    clearTimeout(watchdog);cancelAnimationFrame(frame);start=undefined;
    if(document.visibilityState==="hidden"){resumeAudio=audio?.state==='running';if(resumeAudio)audio.suspend().catch(()=>{});return}
-   if(resumeAudio){resumeAudio=false;listen()}
+   if(!muted()&&!reduced&&(resumeAudio||!audio||audio.state==='interrupted')){resumeAudio=false;listen()}
    watchdog=setTimeout(()=>stop?.(),18000);
    frame=requestAnimationFrame(()=>{if(!closed)frame=requestAnimationFrame(draw)});
   }
@@ -104,6 +118,8 @@
    const t=reduced?8.6:elapsed/1000;
    if(t>=10)return stop();
    const walk=ease(t/1.94),open=ease((t-2.2)/.72),raise=ease((t-2.85)/.62),paint=ease((t-3.5)/3.15),back=ease((t-6.65)/.95);
+   el('sweepRect').setAttribute('width',760*ease((t-3.3)/3.6));
+   layer.style.background='radial-gradient(ellipse at 50% 40%,#fffdf5 25%,rgba(157,226,255,'+(.52*paint)+') 100%),#fff9ed';
    const wobble=sin(t*12)*(1-walk**8);
    const a=Math.PI*(1-paint),x=320+211*cos(a),y=278-211*sin(a);
    // Track the arc with the tip of the brush, then settle below the wordmark.
