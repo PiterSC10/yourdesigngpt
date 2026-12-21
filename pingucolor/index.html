@@ -25,7 +25,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PinguColor","url":"https://yourdesigngpt.es/pingucolor/","operatingSystem":"Web","applicationCategory":"EducationalApplication","inLanguage":["es","en"],"offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Gratis"},{"@type":"Offer","price":"3.99","priceCurrency":"EUR","name":"Plus"},{"@type":"Offer","price":"7.99","priceCurrency":"EUR","name":"Premium"}],"description":"PinguColor reúne 1.510 fichas para colorear e imprimir, con mandalas y actividades educativas. Prueba 8 dibujos gratis sin registro.","image":"https://yourdesigngpt.es/pingucolor/pinti-mascota.jpg","thumbnailUrl":"https://yourdesigngpt.es/pingucolor/pinti.png","isFamilyFriendly":true,"featureList":["Dibujos para colorear online","Fichas imprimibles A4","Recursos para Infantil y Primaria","Mandalas avanzados","Diplomas de artista"]}</script>
 
 
-<link rel="stylesheet" href="style.css?v=72"><script defer src="atelier.js?v=70"></script><script defer src="app.js?v=70"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=61"></script><script defer src="master-client.js?v=69"></script><link rel="stylesheet" href="learn.css?v=58"><script defer src="learn.js?v=70"></script><script defer src="families.js?v=70"></script><script defer src="visitas.js?v=61"></script>
+<link rel="stylesheet" href="style.css?v=72"><script defer src="atelier.js?v=70"></script><script defer src="app.js?v=70"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=61"></script><script defer src="master-client.js?v=69"></script><link rel="stylesheet" href="learn.css?v=58"><script defer src="learn.js?v=70"></script><script defer src="families.js?v=73"></script><script defer src="visitas.js?v=61"></script>
 <style>
 #story{z-index:2147483647!important;touch-action:none}
 #story svg{width:min(100vw,98vh,900px);max-height:100vh;height:auto}
@@ -405,6 +405,24 @@ dialog:has(#works,#body .bookgrid) #heading,.pcBar strong{background:linear-grad
 #body .pc-tray .palette-swatches button{border-radius:12px;box-shadow:inset 0 2px 3px #ffffff42,inset 0 -3px 2px #1a0d331c}
 #body .pc-tray .palette-swatches button[aria-pressed=true]{outline:3px solid #6634b6;outline-offset:1px}
 @media(max-width:680px){#pcEditionTabs button{flex-direction:column;padding:7px 3px;gap:6px;overflow-wrap:anywhere}#pcEditionList,#gallery #pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}#pcEditionList .tile,#gallery #pages .tile{font-size:13px;width:100%;padding:5px}}
+</style><style>
+#comparison .pc-recovery,.pcRestore{box-sizing:border-box;display:grid;justify-items:center;gap:10px;width:min(100%,480px);margin:18px auto;padding:20px;border-radius:26px;border:2px solid #bc96ff;background:radial-gradient(ellipse at top,#7140c7,#291557);color:white;box-shadow:0 6px 0 #301765,0 12px 26px #49238630;text-align:center;text-decoration:none}
+#comparison .pc-recovery b,.pcRestore .sendLink{display:block;background:linear-gradient(#fff092,#ffc84c);color:#28124c;border:0;border-radius:24px;padding:12px 20px;font:bold 17px F,system-ui;box-shadow:0 4px #da8826}
+#comparison .pc-recovery:hover,.pcRestore:focus-within{box-shadow:0 0 20px #58f9e3}
+.pcRestore{position:relative;overflow-wrap:anywhere;scroll-margin:20px}
+.pcRestore img{border-radius:50%;background:#fff;box-shadow:0 0 16px #75ffeb;border:3px solid #75ffeb}
+.pcRestore small{color:#ffeb8c;letter-spacing:2px}
+.pcRestore h3,.pcRestore p,.pcRestore ol,.pcRestore details{color:white;margin:0;padding:0;background:none;border:0}
+.pcRestore h3{font-size:clamp(24px,6vw,32px)}
+.pcRestore ol{display:flex;list-style:none;gap:6px;width:100%;font-size:14px}
+.pcRestore li{background:#ffffff20;border-radius:14px;padding:9px 3px;flex:1}
+.pcRestore form{min-width:0;width:100%}
+.pcRestore input{box-sizing:border-box;width:100%;min-width:0;border:2px solid #d5c6ff;border-radius:16px;padding:12px;font:16px system-ui;margin:9px 0 14px;background:white;color:#211545}
+.pcRestore button{cursor:pointer}.pcRestore .sendLink{margin:auto;width:100%}
+.pcRestore .pcExit,.pcRestore .retry{background:white;color:#381569;border-radius:22px;border:none;padding:8px 14px}
+.pcRestore .pcExit{position:absolute;right:12px;top:12px;font-size:22px}
+.pcRestore details{font-size:15px}.pcRestore summary{cursor:pointer;color:#abfff2}
+.pcRestore [hidden],.pcRestore p:empty{display:none!important}
 </style></head>
 <body><div id="pingu-start" data-nosnippet style="position:fixed;inset:0;z-index:2147483646;background:#fff9ed;display:grid;place-items:center;color:#432086;font:bold 28px system-ui"><span style="font:clamp(28px,7vw,52px) F,system-ui;color:#6435af">PinguColor</span></div><script>window.pintiReady=new Promise(function(resolve){window.pintiEnter=function(){document.documentElement.classList.remove('pinti-first');document.getElementById('pingu-start')?.remove();resolve()}});window.pintiBackup=setTimeout(window.pintiEnter,15000)</script><script src="intro.js?v=72" onerror="window.pintiEnter()"></script><noscript><style>#pingu-start{display:none!important}</style></noscript><header><a href="./" class="logo" aria-label="PinguColor"></a><nav><a href="#dibujos" data-en="Drawings">Dibujos</a><a href="#world" data-en="My world">Mi mundo</a><button hidden id="book" data-en="Books">Cuadernos</button><button id="help" data-en="How it works">Cómo funciona</button><button id="families" data-en="Plans and prices">Planes y precios</button></nav><button id="lang" aria-label="English">ES ▾</button></header>
 <main><section class="hero"><div><h1>¡Dale <span class="rainbow">color</span><br>a tu mundo!</h1>

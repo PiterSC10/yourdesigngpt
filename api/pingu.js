@@ -122,6 +122,11 @@ export function createShop(env,request=fetch,blobLoader){
   }
   return result;
  }
+ async function rememberInvite(link,inv){
+  if(!giftReady)return false;
+  const {exp}=JSON.parse(Buffer.from(link.split('.')[0],'base64url'));
+  return gifts.remember(inv.email,inv.plan,exp);
+ }
  const defaultOrigin=origin;
  return async(req,res)=>{
   const branded=live&&req.headers.host==='pingucolor.es';
@@ -142,6 +147,10 @@ export function createShop(env,request=fetch,blobLoader){
    }
    let giftPlan=null;
    const direct=inviteReady?invitation(sessionData?.giftInvite):null;
+   if(direct&&req.method==='GET'&&!req.query?.collection&&giftReady){
+    const marker=sign('indexed:'+sessionData.giftInvite);
+    if(read('pc_indexed')!==marker&&await rememberInvite(sessionData.giftInvite,direct).catch(()=>false))cookie('pc_indexed',marker,2592000);
+   }
    if(direct){giftPlan=direct.plan;if(!owned.includes('premium'))owned=[giftPlan];}
    if(giftReady&&sessionData?.giftEmail&&(req.method==='GET'||req.body?.action==='checkout')){
     giftPlan=await gifts.rights(gifts.emailHash(sessionData.giftEmail));
@@ -253,8 +262,9 @@ export function createShop(env,request=fetch,blobLoader){
     const gift=giftReady?await gifts.rights(gifts.emailHash(email)):null;
     const orders=await purchases(email).catch(error=>{if(gift)return [];throw error});
     if(orders.length||gift){
-     const path=home+'#access='+token('recover',email,900000);
-     const mail=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign(email+Math.floor(Date.now()/900000))},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[email],subject:'PinguColor · Acceso',text:'Enlace personal de acceso · Private access link (15 min) '+path})});
+     const bucket=Math.floor(Date.now()/60000);
+     const path=home+'#access='+tokenUntil('recover',email,(bucket+15)*60000);
+     const mail=await request('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':sign('restore:'+home+email+bucket)},body:JSON.stringify({from:env.YDG_BUDGET_FROM,to:[email],subject:'PinguColor · Acceso',text:'Abre este enlace en el dispositivo donde quieras pintar. Es personal y caduca en un máximo de 15 minutos. No lo compartas.\n'+path})});
      if(!mail.ok)throw Error();
     }
     return send(200,{});
@@ -262,7 +272,10 @@ export function createShop(env,request=fetch,blobLoader){
    if(action==='restore'){
     const invitationLink=inviteReady?verify('gift-invite-verified',link):null;
     const inv=invitationLink?invitation(invitationLink):null;
-    if(inv){login([inv.plan],undefined,undefined,invitationLink);return send(200,{owned:[inv.plan]});}
+    if(inv){
+     const linked=await rememberInvite(invitationLink,inv).catch(()=>false);
+     login([inv.plan],undefined,undefined,invitationLink);return send(200,{owned:[inv.plan],linked});
+    }
     const claim=giftReady?verify('gift-claim',link):null;
     const email=claim?.email||verify('recover',link);if(!gifts.normalizeEmail(email))return send(403,{});
     if(claim&&(!giftReady||gifts.emailHash(email)!==claim.hash||!await gifts.decide(claim.hash,claim.id,'active')))return send(403,{});

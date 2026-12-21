@@ -28,7 +28,37 @@ export function makeGifts(sign, opts, blobLoader=()=>import('@vercel/blob')){
    return {...grant,state:['active','revoked'].includes(decision)?decision:'pending'};
   }));
  }
- async function rights(hash){const grants=await listGrants(hash);return grants.some(g=>g.state==='active'&&g.plan==='premium')?'premium':grants.some(g=>g.state==='active'&&g.plan==='plus')?'plus':null}
+ const index=hash=>'pc-verified-v1/'+hash+'/';
+ const proof=(hash,plan,exp)=>sign('verified-invite:'+hash+':'+plan+':'+exp);
+ async function remember(email,plan,exp){
+  if(!normalizeEmail(email)||!['premium','plus'].includes(plan)||!Number.isSafeInteger(exp)||exp<=Date.now())return false;
+  const hash=emailHash(email),path=index(hash)+exp+'-'+proof(hash,plan,exp);
+  const {list,put}=await blobLoader();
+  const exists=async()=> (await list({prefix:path,limit:1,token:opts.token})).blobs.some(b=>b.pathname===path);
+  if(await exists())return true;
+  for(const access of ['public','private']){
+   try{await put(path,'1',{token:opts.token,access,addRandomSuffix:false,allowOverwrite:false,contentType:'text/plain'});return true}
+   catch{if(await exists())return true}
+  }
+  throw Error('Invitation storage unavailable')
+ }
+ async function verified(hash){
+  if(!validHash(hash))return null;
+  let cursor,plus=false;const {list}=await blobLoader();
+  do{
+   const result=await list({prefix:index(hash),cursor,token:opts.token});
+   for(const b of result.blobs){
+    const [exp,id]=b.pathname.slice(index(hash).length).split('-');
+    if(!/^\d{13}$/.test(exp)||Number(exp)<=Date.now())continue;
+    if(id===proof(hash,'premium',exp))return 'premium';
+    if(id===proof(hash,'plus',exp))plus=true;
+   }
+   cursor=result.hasMore?result.cursor:undefined
+  }while(cursor);
+  return plus?'plus':null
+ }
+ async function rights(hash){const saved=await verified(hash);if(saved==='premium')return saved;
+ const grants=await listGrants(hash);return grants.some(g=>g.state==='active'&&g.plan==='premium')?'premium':grants.some(g=>g.state==='active'&&g.plan==='plus')?'plus':saved}
  async function issue(email,plan){
   if(!['plus','premium'].includes(plan)||!normalizeEmail(email))throw Error('Invalid gift');
   const hash=emailHash(email),code='PINTI-'+randomBytes(12).toString('hex').toUpperCase(),id=codeHash(code),{put}=await blobLoader();
@@ -50,5 +80,5 @@ export function makeGifts(sign, opts, blobLoader=()=>import('@vercel/blob')){
   catch{grant=(await listGrants(hash)).find(x=>x.id===id);if(grant?.state!==action)return null}
   return grant.plan;
  }
- return {normalizeEmail,emailHash,issue,identify,listGrants,rights,decide};
+ return {remember,normalizeEmail,emailHash,issue,identify,listGrants,rights,decide};
 }

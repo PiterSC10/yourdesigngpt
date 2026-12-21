@@ -54,6 +54,35 @@ function families(selection){
  const needsPlus=choice==='upgrade'&&tier===0;
  const title=choice==='plus'?'Plus · 3,99 €':choice==='premium'?"Premium · 7,99 €":choice==='upgrade'?'Plus → Premium · 4 €':choice==='recover'?t('Recuperar acceso','Restore access'):'';
 
+ if(choice==='recover'&&shop.recovery){
+  checkout.innerHTML=`<article class="pcRestore">
+  <button type="button" class="pcExit" aria-label="${t('Cerrar','Close')}">×</button>
+  <img src="pinti.png" width="72" height="72" alt="">
+  <small>PLUS · PREMIUM</small>
+  <h3>${t('Recupera tu acceso','Restore access')}</h3>
+  <p>${t('Para familias con una compra o un regalo activado.','For families with a purchase or an activated gift.')}</p>
+  <ol><li>✉️ ${t('Tu correo','Email')}</li><li>🔗 ${t('Abre el enlace','Open link')}</li><li>🎨 ${t('¡A pintar!','Colour!')}</li></ol>
+  <form><label>${t('Correo del adulto que compró o canjeó el regalo','Email used to buy or redeem the gift')}<input type="email" required maxlength="180" autocomplete="email" autocapitalize="none" placeholder="nombre@ejemplo.com"></label>
+  <button class="sendLink">${t('Enviarme el enlace','Send me the link')}</button></form>
+  <p role="status" tabindex="-1"></p>
+  <button class="retry" hidden>${t('Cambiar correo o reenviar','Change email or resend')}</button>
+  <details><summary>${t('¿No llega el correo?','No email?')}</summary>${t('Revisa el correo no deseado y comprueba la dirección. Si recibiste una invitación antigua, abre PinguColor en el navegador donde aún tengas acceso. Si ya no lo tienes, usa el enlace y el código originales una vez y confirma tu correo.','Check spam and the address. For older invitations open PinguColor in your signed-in browser or use the original invitation and code again and confirm your email.')}</details>
+  </article>`;
+  const form=checkout.querySelector('form'),btn=form.querySelector('button'),input=form.querySelector('input'),status=checkout.querySelector('[role=status]'),retry=checkout.querySelector('.retry');
+  checkout.querySelector('.pcExit').onclick=()=>{checkout.hidden=true;checkout.replaceChildren();$('.pc-recovery')?.focus()};
+  retry.onclick=()=>{status.textContent='';form.hidden=false;retry.hidden=true;input.focus()};
+  form.onsubmit=async e=>{
+   e.preventDefault();if(btn.disabled)return;
+   btn.disabled=input.disabled=true;status.textContent=t('Un momento…','One moment…');
+   try{
+    await request({action:'recover',adult:true,email:input.value.trim()});
+    form.hidden=true;retry.hidden=false;
+    status.textContent=t('📬 Revisa tu correo. Si hay un acceso vinculado, recibirás un enlace personal. Ábrelo en este navegador antes de 15 minutos.','📬 Check your inbox. If you have access, open the personal link in this browser within 15 minutes.');status.focus()
+   }catch{status.textContent=t('No hemos podido procesar la solicitud. Inténtalo de nuevo.','We could not process your request. Try again.')}
+   finally{btn.disabled=input.disabled=false}
+  };
+  checkout.scrollIntoView({block:'center'});return
+ }
  checkout.innerHTML=
  '<details class="buy-info"><summary>'+t('¿Cómo funciona el pago?','How does payment work?')+'</summary><p>'+
  t('Un adulto elegirá el plan, revisará el importe y confirmará el pago en Stripe. Podrá utilizar tarjeta o, en dispositivos compatibles, Apple Pay o Google Pay. Tras la confirmación se desbloquearán los dibujos del plan.','An adult will select a plan, review the price and confirm payment through Stripe using a card or, on compatible devices, Apple Pay or Google Pay. Confirmation will unlock the drawings in that plan.')+
@@ -93,11 +122,11 @@ function families(selection){
    $('#testpay .row').append(btn);
   }
   if(shop.recovery&&(!shop.ready||!choice||needsPlus||choice==='recover')){
-   $('#testpay').insertAdjacentHTML('beforeend','<form><label>'+t('Correo de la persona adulta que hizo la compra','Purchasing adult’s email')+'<input autocomplete="email" type="email" placeholder="Email" required></label><button>'+t('Recuperar acceso','Restore access')+'</button></form>');
+   $('#testpay').insertAdjacentHTML('beforeend','<form><label>'+t('Correo de la compra o del regalo','Purchasing adult’s email')+'<input autocomplete="email" type="email" placeholder="Email" required></label><button>'+t('Recuperar acceso','Restore access')+'</button></form>');
    $('#testpay form').onsubmit=async e=>{e.preventDefault();
     const btn=e.currentTarget.querySelector('button');if(btn.disabled)return;
     btn.disabled=true;status.setAttribute('role','status');status.textContent=t('Buscando tu compra…','Checking your purchase…');
-    try{await request({action:'recover',adult:true,email:$('#testpay form input').value.trim()});status.textContent=t('Si hay compras, recibirás un enlace válido durante 15 minutos. Revisa también el correo no deseado.','If you have purchases, check your inbox.')}catch{status.textContent=t('No se pudo enviar el enlace. Comprueba tu conexión e inténtalo otra vez.','Could not send the link. Check your connection and try again.');btn.disabled=false}
+    try{await request({action:'recover',adult:true,email:$('#testpay form input').value.trim()});status.textContent=t('Si hay un acceso vinculado, recibirás un enlace válido durante 15 minutos. Revisa también el correo no deseado.','If you have purchases, check your inbox.')}catch{status.textContent=t('No se pudo enviar el enlace. Comprueba tu conexión e inténtalo otra vez.','Could not send the link. Check your connection and try again.');btn.disabled=false}
    };
   }
  }
@@ -118,12 +147,12 @@ async function request(data){
  if(!r.ok)throw Error();
  return r.json();
 }
-let returnMessage='';
+let returnMessage='',unlinked=false;
 async function loadAccess(){
  const hash=location.hash;
  if(/^#(paid|access)=/.test(hash)){
   try{const receipt=await request(hash.startsWith('#paid=')?{action:'confirm',session:hash.slice(6)}:{action:'restore',link:hash.slice(8)});
-   returnMessage=receipt.owned?.length?'ok':'failed';
+   unlinked=receipt.linked===false;returnMessage=receipt.owned?.length?'ok':'failed';
   }catch{returnMessage='failed'}
   history.replaceState(null,'',location.pathname+location.search);
  }
@@ -345,7 +374,7 @@ async function start(){
  $('#comparison').querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>families(button.dataset.plan));
  if(shop.recovery){
   const recovery=document.createElement('a');recovery.className='pc-recovery';recovery.href='#recuperar';
-  recovery.textContent=t('¿Ya has comprado? Recuperar acceso','Already purchased? Restore access');
+  recovery.innerHTML='<span>🔑 '+t('¿Ya tienes Plus o Premium?','Already have Plus or Premium?')+'</span><b>'+t('Recuperar acceso','Restore access')+' →</b>';
   recovery.onclick=e=>{e.preventDefault();families('recover')};
   $('#comparison').append(recovery);
  }
@@ -374,7 +403,7 @@ async function start(){
   else if(key==='cancel'||returnMessage){
    const ok=returnMessage==='ok'&&tier>0;
    const message=key==='cancel'?t('Compra cancelada','Purchase cancelled'):ok?t('Acceso confirmado','Access confirmed'):t('No se pudo verificar el acceso','Could not verify access');
-   openPanel(message,'<p>'+(ok?$('#inventory').textContent:key==='cancel'?t('Conservas tu plan actual.','You keep your current plan.'):t('Si ya pagaste, recupera tu acceso por correo antes de volver a comprar.','If you paid, restore access by email before buying again.'))+'</p><button class="cta">'+(ok?t('Ver dibujos','See drawings'):key==='cancel'?t('Volver a los planes','Back to plans'):t('Recuperar acceso','Restore access'))+'</button>');
+   openPanel(message,'<p>'+(ok?$('#inventory').textContent+(unlinked?t(' · Guarda tu invitación. No se pudo vincular el correo todavía.',' · Keep your invitation. Email linking is pending.'):''):key==='cancel'?t('Conservas tu plan actual.','You keep your current plan.'):t('Solicita otro enlace para tu compra o regalo.','If you paid, restore access by email before buying again.'))+'</p><button class="cta">'+(ok?t('Ver dibujos','See drawings'):key==='cancel'?t('Volver a los planes','Back to plans'):t('Recuperar acceso','Restore access'))+'</button>');
    $('#body .cta').onclick=()=>{if(ok){modal.close();$('#dibujos').scrollIntoView()}else families(key==='cancel'?'':'recover')};
    returnMessage='';
   }
