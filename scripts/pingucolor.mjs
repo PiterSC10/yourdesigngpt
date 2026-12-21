@@ -24,3 +24,7 @@ for(const code of 'es it fr de nl at be ie pl ua jp se dk fi bg hu ee ng af al d
 }
 const licence=readdirSync(flagBase).find(n=>/^licen[cs]e/i.test(n));
 write(flagDir+'LICENSE.txt',read(flagBase+licence));
+
+write('sitemap.xml',read('sitemap.xml','utf8').replace(/<url>\s*<loc>https:\/\/yourdesigngpt\.es\/pingucolor\/[^<]*<\/loc>[\s\S]*?<\/url>/g,''));
+write('index.html',read('index.html','utf8').replaceAll('href="/pingucolor/','href="https://pingucolor.es/'));
+write(out+'sitemap.xml',read(out+'sitemap.xml','utf8').replace(/(<loc>https:\/\/pingucolor\.es\/<\/loc><lastmod>)[^<]+/,'$1'+'2026-12-21'));

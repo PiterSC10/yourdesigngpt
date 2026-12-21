@@ -76,7 +76,7 @@ function pcPersonal(){
   d.append(choice,input);let face=artist.face||icons[0];
   for(const icon of icons){const b=pcButton(choice,icon,()=>{face=icon;for(const btn of choice.children)btn.ariaPressed=String(btn===b)});b.ariaPressed=String(icon===face)}
   pcButton(d,t('Guardar','Save'),()=>{artist={face,nick:input.value.trim()};store('artist',artist);name();d.close()},'cta');
-  const p=document.createElement('p');p.textContent=t('Solo en este navegador.','Only in this browser.')+' · ♥ '+[...saved].filter(allowed).length+' · 🖼 '+[...museumIds].filter(i=>!hiddenWorks.has(i)).length+' · 🏆 '+Array.from({length:20},(_,n)=>categoryCount(n)).filter(n=>n===15).length+'/20';d.append(p)
+  const p=document.createElement('p');p.textContent=t('Solo en este navegador.','Only in this browser.')+' · ♥ '+[...saved].filter(allowed).length+' · 🖼 '+[...museumIds].filter(i=>!hiddenWorks.has(i)).length+' · 🏆 '+Array.from({length:20},(_,n)=>categoryCount(n)).filter(n=>n===15).length+'/20';d.append(p);pcTransfer(d)
  });
  function name(){profile.textContent=(artist.face||icons[0])+' '+(artist.nick||t('Mi perfil','My profile'))}name();
  const daily=pcButton(bar,'',()=>studio(pcDaily()));
@@ -277,4 +277,29 @@ function pcAwardEditor(n){
   let job;input.oninput=()=>{cancelAnimationFrame(job);job=requestAnimationFrame(paint)};
   paint();actions.forEach(b=>b.disabled=false)
  }).catch(()=>{preview.textContent=t('Vuelve a abrir el diploma cuando tengas conexión.','Reconnect and open your award again.')})
+}
+
+function pcTransfer(d){
+ if(location.origin!=='https://pingucolor.es')return;
+ let child;
+ const from='https://yourdesigngpt.es',hint=document.createElement('p');hint.setAttribute('role','status');
+ pcButton(d,t('Recuperar dibujos de YourDesignGPT','Import artwork from YourDesignGPT'),()=>{
+  child=window.open(from+'/traslado-pingucolor.html','_blank','popup,width=530,height=580');
+  hint.textContent=child?t('Confirma la copia en la ventana nueva.','Confirm in the new window.'):t('Permite ventanas emergentes para importar.','Allow pop-ups to import.')
+ });d.append(hint);
+ function receive(e){
+  if(!child||!d.open||e.source!==child||e.origin!==from||e.data?.type!=='pc-copy')return;
+  try{
+   for(const [k,v] of Object.entries(e.data.data)){
+    if(typeof v!=='string')continue;
+    if(/^pc2-(saved|hide-work|hide-check|category-done|mandala-done|casual-done|master-done)$/.test(k)){
+     const arr=JSON.parse(v),prev=JSON.parse(localStorage.getItem(k)||'[]');
+     if(Array.isArray(arr)&&Array.isArray(prev))localStorage.setItem(k,JSON.stringify([...new Set([...prev,...arr.filter(x=>Number.isInteger(x)&&x>=0&&x<1105)])]))
+    }else if(!localStorage.getItem(k)&&(/^pc2-work-\d{1,4}$/.test(k)&&/^data:image\/(webp|png|jpeg);base64,/.test(v)||/^pc2-(practice|mandala-style)-\d{3}$/.test(k)&&['original','cards','petals'].includes(v)))localStorage.setItem(k,v)
+   }
+   child.postMessage('pc-ok',from);child=null;
+   hint.textContent=t('Dibujos copiados.','Pictures copied.');pcButton(d,t('Actualizar mi colección','Reload my collection'),()=>location.reload(),'cta')
+  }catch{hint.textContent=t('Copia incompleta. Revisa el espacio disponible.','Import incomplete. Check free space.')}
+ }
+ window.addEventListener('message',receive);d.addEventListener('close',()=>window.removeEventListener('message',receive),{once:true})
 }

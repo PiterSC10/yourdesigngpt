@@ -1,0 +1,17 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PinguColor · Recuperar dibujos</title>
+<style>body{margin:8vh auto;max-width:460px;padding:24px;font:18px/1.5 system-ui;color:#351960;background:#fff9ed}button{background:#562696;color:white;font:inherit;border:0;border-radius:22px;padding:12px 20px}</style>
+<h1>🐧 Recupera tu colección</h1><p>Copia a PinguColor.es los dibujos, los favoritos y los logros guardados en este navegador. Los originales se quedan aquí. Para recuperar una compra, usa «Recuperar acceso» en la web nueva.</p>
+<button id="go">Copiar a PinguColor.es</button><p id="msg" role="status"></p>
+<script>
+const target='https://pingucolor.es',send=document.querySelector('#go'),msg=document.querySelector('#msg');
+if(!window.opener||window.top!==window){send.hidden=true;msg.textContent='Abre Mi perfil en PinguColor.es para comenzar.'}
+send.onclick=()=>{
+ try{
+ const data={};
+ for(const k of Object.keys(localStorage))if(/^pc2-(saved|hide-work|hide-check|category-done|mandala-done|casual-done|master-done|work-\d{1,4}|practice-\d{3}|mandala-style-\d{3})$/.test(k))data[k]=localStorage.getItem(k);
+ if(!Object.keys(data).some(k=>data[k]!=='[]')){msg.textContent='No hay dibujos en este navegador. Prueba en el que usabas antes.';return}
+ window.opener.postMessage({type:'pc-copy',data},target);msg.textContent='Esperando a PinguColor.es…'
+ }catch{msg.textContent='Comprueba que el almacenamiento del navegador esté disponible.'}
+};
+addEventListener('message',e=>{if(e.origin===target&&e.source===opener&&e.data==='pc-ok'){msg.textContent='Copia terminada. Vuelve a PinguColor.es.';send.disabled=true;window.close()}})
+</script></html>
