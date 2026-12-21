@@ -228,11 +228,14 @@ function pcGrandReady(){
 function pcArtistReady(){
  return tier===2&&masterDone.size===20&&Array.from({length:20},(_,i)=>masterDone.has(500+i)).every(Boolean)
 }
-function pcGrand(width,name,artist=false){
- if(artist?!pcArtistReady():!pcGrandReady())throw Error('Locked');
+function pcMandalaReady(){
+ return tier===2&&mandalaDone.size===50&&Array.from({length:50},(_,i)=>mandalaDone.has(520+i)).every(Boolean)
+}
+function pcGrand(width,name,artist=false,mandala=false){
+ if(mandala?!pcMandalaReady():artist?!pcArtistReady():!pcGrandReady())throw Error('Locked');
  const c=canvas(width);c.height=Math.round(width*210/297);
  const g=c.getContext('2d');g.scale(width/1188,width/1188);
- const ink=artist?'#103350':'#1c1441',violet=artist?'#006465':'#412174',deep=artist?'#072b39':'#100d30';
+ const ink=mandala?'#471349':artist?'#103350':'#1c1441',violet=mandala?'#982268':artist?'#006465':'#412174',deep=mandala?'#380e3f':artist?'#072b39':'#100d30';
  const gold=g.createLinearGradient(0,0,1188,840);
  ['#b77819','#ffed95','#da9933','#fff1ad','#ae6817','#ffdb71','#ac600b'].forEach((v,j)=>gold.addColorStop(j/6,v));
  function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -249,16 +252,26 @@ function pcGrand(width,name,artist=false){
   g.restore()
  }
  box(426,106,336,52,26,ink);word('PINGUCOLOR   ✦   PREMIUM',594,133,22,'#ffdf84',304);
- word(artist?t('DIPLOMA DE HONOR','DIPLOMA OF HONOUR'):t('CERTIFICADO DE EXCELENCIA','CERTIFICATE OF EXCELLENCE'),594,203,26,violet,744,'N');
- word(artist?'Master Artist':t('Máster PinguColor','PinguColor Master'),594,266,72,ink,764);
+ if(mandala){
+  for(const x of [214,974]){
+   g.save();g.translate(x,220);
+   for(let i=0;i<16;i++){
+    g.rotate(Math.PI/8);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-27,-36,-8,-57,0,-74);g.bezierCurveTo(8,-57,27,-36,0,0);
+    g.fillStyle=['#7b33ac','#dc4588','#199b9e','#f99b36'][i%4];g.fill();g.strokeStyle='#ffdc78';g.lineWidth=2;g.stroke()
+   }
+   disc(0,0,29,gold);disc(0,0,23,ink);star(0,0,19,gold,8);g.restore()
+  }
+ }
+ word(mandala?t('MANDALAS MÁGICOS','MAGIC MANDALAS'):artist?t('DIPLOMA DE HONOR','DIPLOMA OF HONOUR'):t('CERTIFICADO DE EXCELENCIA','CERTIFICATE OF EXCELLENCE'),594,203,26,violet,744,'N');
+ word(mandala?t('Maestro del Color','Master of Colour'):artist?'Master Artist':t('Máster PinguColor','PinguColor Master'),594,266,72,ink,mandala?602:764);
  word(t('Se concede a','Awarded to'),594,332,24,violet,500,'N');
  word(name||t('Pequeño artista','Little artist'),594,391,58,'#542787',723);
  box(253,434,682,3,1,gold);
- word(artist?t('Por completar las 20 obras del reto Master Artist','For finishing all 20 Master Artist challenges'):t('Por completar los 300 dibujos de las 20 colecciones','For completing all 300 drawings across 20 collections'),594,479,28,ink,746,'N');
- word(artist?t('con imaginación, paciencia y tu propio estilo.','with imagination, patience and your own style.'):t('y conseguir los 20 diplomas de PinguColor.','and earning all 20 PinguColor diplomas.'),594,516,27,ink,704,'N');
+ word(mandala?t('Por dar vida a los 50 mandalas mágicos','For bringing all 50 magic mandalas to life'):artist?t('Por completar las 20 obras del reto Master Artist','For finishing all 20 Master Artist challenges'):t('Por completar los 300 dibujos de las 20 colecciones','For completing all 300 drawings across 20 collections'),594,479,28,ink,746,'N');
+ word(mandala?t('con cada trazo, cada forma y cada color.','with every stroke, shape and colour.'):artist?t('con imaginación, paciencia y tu propio estilo.','with imagination, patience and your own style.'):t('y conseguir los 20 diplomas de PinguColor.','and earning all 20 PinguColor diplomas.'),594,516,27,ink,704,'N');
  for(const side of [-1,1]){g.save();g.translate(594,629);g.rotate(-side*.33);box(-19,22,38,77,2,violet);box(-14,22,3,75,1,gold);g.restore()}
  star(594,624,84,gold,42);disc(594,624,75,gold);disc(594,624,66,ink);disc(594,624,60,gold);disc(594,624,57,violet);
- star(594,594,15,gold);word('20/20',594,629,31,'#fff5b4');word(artist?t('OBRAS','WORKS'):t('DIPLOMAS','AWARDS'),594,655,13,'white');
+ star(594,594,15,gold);word(mandala?'50/50':'20/20',594,629,31,'#fff5b4');word(mandala?'MANDALAS':artist?t('OBRAS','WORKS'):t('DIPLOMAS','AWARDS'),594,655,13,'white');
  const date=new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date());
  for(const x of [352,836])box(x-121,652,242,2,1,gold);
  word(date,352,627,21,ink,238,'N');word(t('FECHA','DATE'),352,680,16,violet);
@@ -266,15 +279,15 @@ function pcGrand(width,name,artist=false){
  return c
 }
 function pcAwardEditor(n){
- const grand=n==='grand',artist=n==='artist',canOpen=()=>artist?pcArtistReady():grand?pcGrandReady():tier===2&&categoryCount(n)===15;
+ const grand=n==='grand',artist=n==='artist',mandala=n==='mandala',canOpen=()=>mandala?pcMandalaReady():artist?pcArtistReady():grand?pcGrandReady():tier===2&&categoryCount(n)===15;
  if(!canOpen())return;
- const title=artist?'Master Artist':grand?t('Máster PinguColor','PinguColor Master'):groups[n];
- const draw=(w,v)=>grand||artist?pcGrand(w,v,artist):pcCertificate(n,w,false,v);
+ const title=mandala?t('Maestro del Color','Master of Colour'):artist?'Master Artist':grand?t('Máster PinguColor','PinguColor Master'):groups[n];
+ const draw=(w,v)=>grand||artist||mandala?pcGrand(w,v,artist,mandala):pcCertificate(n,w,false,v);
  const d=popPC(t('Mi diploma · ','My award · ')+title);
  const input=document.createElement('input'),label=document.createElement('label'),preview=document.createElement('div'),buttons=document.createElement('div');
  label.textContent=t('Nombre en el diploma','Name on the award');input.maxLength=48;input.placeholder=t('Escribe tu nombre','Enter your name');input.value=read('artist',{})?.nick||'';
  label.append(input);preview.className='pcFocus';d.append(label,preview,buttons);
- const pdfButton=pcButton(buttons,t('Guardar PDF','Save PDF'),()=>masterDiploma(pdfButton,input.value.trim(),artist?20:grand?300:15,artist?{file:'Master-Artist'}:grand?{file:'Gran-Maestro'}:{category:n,file:'Categoria-'+n}),'cta');
+ const pdfButton=pcButton(buttons,t('Guardar PDF','Save PDF'),()=>masterDiploma(pdfButton,input.value.trim(),mandala?50:artist?20:grand?300:15,mandala?{file:'Maestro-del-Color'}:artist?{file:'Master-Artist'}:grand?{file:'Gran-Maestro'}:{category:n,file:'Categoria-'+n}),'cta');
  const printButton=pcButton(buttons,t('Imprimir','Print'),()=>{
   if(!canOpen())return;
   const frame=document.createElement('iframe');frame.title=t('Imprimir diploma','Print award');frame.style.cssText='position:fixed;left:-4000px;width:1123px;height:794px;border:0';
@@ -289,7 +302,7 @@ function pcAwardEditor(n){
  });
  const actions=[pdfButton,printButton,imageButton];actions.forEach(b=>b.disabled=true);
  preview.textContent=t('Preparando tu diploma…','Preparing your award…');
- Promise.all([grand||artist?Promise.resolve():ensureArt([n*15]),document.fonts.ready]).then(()=>{
+ Promise.all([grand||artist||mandala?Promise.resolve():ensureArt([n*15]),document.fonts.ready]).then(()=>{
   if(!d.open)return;
   const paint=()=>preview.replaceChildren(draw(1188,input.value.trim()));
   let job;input.oninput=()=>{cancelAnimationFrame(job);job=requestAnimationFrame(paint)};

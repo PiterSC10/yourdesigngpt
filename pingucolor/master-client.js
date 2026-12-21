@@ -112,47 +112,19 @@ function masterStudio(c,i,base){
 async function masterDiploma(button,name,count,award=null){
  if(tier!==2)return;
  if(!award)return;
- if(award.file==='Master-Artist'&&(!pcArtistReady()||count!==20))return;
- if(award.category==null&&award.file!=='Master-Artist'){
-  if(award.image===520){if(count<25||count!==mandalaDone.size||count>50)return}
-  else if(award.file!=='Gran-Maestro'||count!==300||categoryDone.size!==300)return
- }
+ const n=award.category,grand=award.file==='Gran-Maestro',artist=award.file==='Master-Artist',mandala=award.file==='Maestro-del-Color';
+ const eligible=()=>grand?count===300&&pcGrandReady():artist?count===20&&pcArtistReady():mandala?count===50&&pcMandalaReady():Number.isInteger(n)&&n>=0&&n<20&&categoryCount(n)===15;
+ if(!eligible())return;
  button.disabled=true;
  try{
   await loadPDF();
-  if(award.category!=null||award.file==='Gran-Maestro'||award.file==='Master-Artist'){
-   const n=award.category,grand=award.file==='Gran-Maestro',artist=award.file==='Master-Artist';
-   if(grand||artist){if(artist?!pcArtistReady():!pcGrandReady())return}else{
-   if(!Number.isInteger(n)||n<0||n>=20||categoryCount(n)!==15)return;
-   await ensureArt([n*15])}await document.fonts.ready;
-   const page=grand||artist?pcGrand(3508,name,artist):pcCertificate(n,2970,false,name);
-   const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
-   certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);certificate.save(grand?'Master-PinguColor.pdf':'PinguColor-'+award.file+'.pdf');return
-  }
-  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
-  const w=297,h=210,center=(text,y,size,face='bold')=>{doc.setFont('helvetica',face);doc.setFontSize(size);doc.setFontSize(Math.min(size,size*249/Math.max(1,doc.getTextWidth(text))));doc.text(text,w/2,y,{align:'center'})};
-  doc.setDrawColor(53,34,88);doc.setLineWidth(1.1);doc.roundedRect(9,9,279,192,6,6);doc.setLineWidth(.38);doc.roundedRect(13,13,271,184,4,4);
-  // Four ornamental corners, wreaths, medal and linework remain colourable.
-  const star=(x,y,r)=>{const a=[];for(let i=0;i<10;i++){let q=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.46:r;a.push([x+rr*Math.cos(q),y+rr*Math.sin(q)])}doc.lines(a.slice(1).map((p,i)=>[p[0]-a[i][0],p[1]-a[i][1]]),a[0][0],a[0][1],[1,1],'S',true)};
-  for(const [x,y] of [[22,22],[275,22],[22,188],[275,188]]){star(x,y,5);doc.circle(x,y,8)}
-  doc.setTextColor(72,34,132);center('PINGUCOLOR',29,15);
-  doc.setTextColor(72,34,132);center(award?.title||(count===20?'MASTER ARTIST':t('DIPLOMA DE ARTISTA','ARTIST DIPLOMA')),45,29);
-  doc.setTextColor(59,47,80);center(t('Se otorga este diploma a','This diploma is awarded to'),58,13,'normal');
-  name ||= t('Pequeño artista','Little artist');doc.setTextColor(37,25,61);center(name.slice(0,48),77,31);
-  doc.setDrawColor(124,83,168);doc.line(70,81,227,81);
-  doc.setTextColor(63,49,86);center(award?.reason||t('Por completar '+count+' obras de la colección Master Artist','For completing '+count+' artworks in the Master Artist collection'),93,13,'normal');
-  await ensureArt([award?.image??500]);const p=picture(award?.image??500,1000);doc.addImage(p.toDataURL('image/png'),'PNG',118,101,61,61);
-  doc.setDrawColor(82,60,117);doc.setLineWidth(.6);
-  for(let side of [-1,1]){
-   const x=148.5+side*64;
-   doc.line(x,111,x+side*11,160);
-   for(let j=0;j<6;j++){const y=117+j*7;doc.ellipse(x+side*(j*1.6+1),y,3.8,1.9);doc.ellipse(x+side*(j*1.6+8),y+2,3.8,1.9)}
-   star(x+side*24,137,8);
-  }
-  for(const [x,y] of [[113,160],[184,160]])star(x,y,4.7);
-  doc.setTextColor(72,34,132);center(count===20?t('¡Colección completa!','Collection complete!'):t('¡Tu creatividad da color al mundo!','Your creativity brings colour to the world!'),174,15);
-  doc.setTextColor(74,65,86);center(new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date()),185,10,'normal');
-  doc.save('PinguColor-'+(award?.file||(count===20?'Master-Artist':'Diploma'))+'.pdf');
+  if(!grand&&!artist&&!mandala)await ensureArt([n*15]);
+  await document.fonts.ready;
+  if(!eligible())return;
+  const page=grand||artist||mandala?pcGrand(3508,name,artist,mandala):pcCertificate(n,2970,false,name);
+  const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
+  certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);
+  certificate.save(grand?'Master-PinguColor.pdf':'PinguColor-'+award.file+'.pdf');
  }catch{alert(t('No se pudo crear el diploma.','Could not create the diploma.'))}
  finally{button.disabled=false}
 }
@@ -192,11 +164,15 @@ function categoryAwardsInit(){
  awardsV3();
  $('#categoryGrand').onclick=()=>{if(pcGrandReady())pcAwardEditor('grand')};
 }
+function pcMandalaHint(count){
+ return count===50?t('¡Has completado los 50 mandalas mágicos!','You finished all 50 magic mandalas!'):(count>=25?t('🏅 Medalla de mitad de camino · ','🏅 Halfway medal · '):'')+t('Completa 50 mandalas para ganar el diploma Maestro del Color.','Finish 50 mandalas for the Master of Colour diploma.')
+}
 function advancedProgress(){
  const count=mandalaDone.size;$('#mandalaCount').textContent=count+'/50';$('#mandalaProgress').value=count;
- $('#mandalaDiploma').hidden=tier!==2||count<25;
- $('#mandalaDiploma').textContent=count<25?'':count===50?t('Certificado maestro de mandalas','Mandala master certificate'):t('Certificado de 25 mandalas','25 mandalas certificate');
- $('#mandalaDiploma').onclick=()=>{if(tier!==2||mandalaDone.size<25)return;const done=mandalaDone.size;awardDialog({title:done===50?t('MAESTRO DE MANDALAS','MANDALA MASTER'):t('ARTISTA DE MANDALAS','MANDALA ARTIST'),reason:t('Por completar '+done+' mandalas avanzados','For completing '+done+' advanced mandalas'),image:520,file:'Mandalas-'+done},done)};
+ $('#mandalaMilestone').textContent=pcMandalaHint(count);
+ $('#mandalaDiploma').hidden=!pcMandalaReady();
+ $('#mandalaDiploma').textContent=t('🏅 Mi diploma Maestro del Color','🏅 My Master of Colour diploma');
+ $('#mandalaDiploma').onclick=()=>pcAwardEditor('mandala');
 }
 function advancedInit(){
  $('#advancedMandalas').hidden=!shop.mandalasAvailable;if(!shop.mandalasAvailable)return;

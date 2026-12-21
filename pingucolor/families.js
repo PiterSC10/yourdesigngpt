@@ -186,6 +186,7 @@ function celebrate(i){
  museumIds.add(i);refreshArtworkBadges(i);updatePersonal();
  const diploma=i<300&&categoryCount(Math.floor(i/15))===15;
  if(diploma||i>=500&&i<520&&masterDone.size===20||i>=520&&mandalaDone.size===50)pcParty();
+ if(i>=520&&i<570&&pcMandalaReady())return ping(t('🏅 ¡Maestro del Color! Tu diploma está listo.','🏅 Master of Colour! Your diploma is ready.'));
  if(diploma&&pcGrandReady())return ping(t('👑 ¡20 de 20! Abre tu certificado final en Mis grandes logros.','👑 20 of 20! Open your final certificate in My achievements.'));
  if(i>=500&&i<520&&pcArtistReady())return ping(t('🏅 ¡Has ganado el diploma Master Artist!','🏅 You earned the Master Artist diploma!'));
  ping(diploma?t('🏆 ¡Diploma conseguido! Mira tus logros.','🏆 Diploma earned! Check your achievements.'):t('🌟 ¡Obra terminada!','🌟 Artwork complete!'))
@@ -431,11 +432,14 @@ function awardsV3(){
   button.hidden=!final&&!won;button.disabled=!won;button.textContent=final?(won?t('👑 Abrir certificado final','👑 Open final certificate'):t('🔒 Certificado final','🔒 Final certificate')):t('🏅 Abrir diploma Master Artist','🏅 Open Master Artist diploma');
  }
  artist.onclick=()=>pcAwardEditor('artist');
- let honours=$('#pcHonours');if(!honours){honours=document.createElement('div');honours.id='pcHonours';$('#pcFinals').after(honours)}
- honours.replaceChildren();
- if(!locked){
-  if(mandalaDone.size>=25&&shop.mandalasAvailable)pcButton(honours,mandalaDone.size===50?t('🏆 Maestro de mandalas','🏆 Mandala Master'):t('🏅 25 mandalas','🏅 25 mandalas'),()=>{advancedProgress();$('#mandalaDiploma').click()})
- }
+ const mg=$('#pcMandalaGoal'),won=pcMandalaReady();
+ mg.hidden=locked||!shop.mandalasAvailable;
+ mg.classList.toggle('won',won);
+ $('#pcMandalaBar').value=mandalaDone.size;
+ $('#pcMandalaCount').textContent=mandalaDone.size+'/50 '+t('mandalas mágicos','magic mandalas');
+ $('#pcMandalaHint').textContent=pcMandalaHint(mandalaDone.size);
+ $('#pcMandalaClaim').hidden=!won;
+ $('#pcMandalaClaim').onclick=()=>pcAwardEditor('mandala');
 }
 const panels=['categoryAwards','school','masterCollection','advancedMandalas','collections'];
 function showV3(id){
