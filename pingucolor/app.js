@@ -141,6 +141,7 @@ function practice(c,id,answer=false){
 }
 
 function picture(i,size){
+ if(i>=1105&&i<1510)return pcEdition(canvas(size),i-1105);
 
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
@@ -181,7 +182,7 @@ function picture(i,size){
  return c;
 }
 // Completion is independent of the stored image and of award eligibility.
-const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1105):[]}catch{return []}})());
+const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1510):[]}catch{return []}})());
 function savedArtwork(i){try{return localStorage.getItem('pc2-work-'+i)}catch{return null}}
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){
@@ -250,7 +251,7 @@ async function book(education=false){
  openPanel(t('Crea tu cuaderno','Create your book'),input+'<div class="grid bookgrid"></div><div class="sticky"><button class="cta" disabled></button></div>');
  const chosen=new Set(),save=$('.sticky button');
  function update(){save.disabled=!chosen.size;save.textContent=t('Vista previa PDF','Preview PDF')+' · '+chosen.size+'/'+limit()}
- const ids=available().filter(i=>!education||i>=570),grid=$('.bookgrid'),nav=document.createElement('div');nav.className='row';grid.before(nav);
+ const ids=available().filter(i=>!education||i>=570&&i<1105),grid=$('.bookgrid'),nav=document.createElement('div');nav.className='row';grid.before(nav);
  function pageAt(start){
   grid.replaceChildren();nav.replaceChildren();
   for(const [label,pos] of [['←',start-24],[(start+1)+' – '+Math.min(start+24,ids.length)+' / '+ids.length,-1],['→',start+24]]){
@@ -397,6 +398,7 @@ function colourGuide(source,id,n=900){
 let studioTicket=0;
 async function studio(i){
  if(!allowed(i))return families();
+ const premium=tier===2||pcDemoIds.includes(i);
  const ticket=++studioTicket;
  try{await ensureArt([i])}catch{alert(t('No se pudo abrir la ficha. Inténtalo otra vez.','Unable to open the sheet. Please try again.'));return}
  if(ticket!==studioTicket)return;
@@ -405,8 +407,8 @@ async function studio(i){
  <input type="range" min="4" max="90" value="24" aria-label="${t('Grosor','Width')}">
  <div class="row"><button id="undo">↶ ${t('Deshacer','Undo')}</button><button id="redo">↷ ${t('Rehacer','Redo')}</button></div>
  ${input}<div class="row"><button class="cta" id="png">${t('Guardar','Save')} PNG</button><button id="pdf">${t('Vista previa','Preview')} PDF</button><button id="award">${t('Diploma','Award')}</button></div></div></div>`);
- if(tier>0){
-  $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(tier===2?'<button>'+'Spray'+'</button>':''));
+ if(premium||tier>0){
+  $('.modes').insertAdjacentHTML('beforeend','<button>'+t('Rotulador','Marker')+'</button>'+(premium?'<button>'+'Spray'+'</button>':''));
   $('#title').placeholder=t('Título para imprimir','Print title');
   const decoration=document.createElement('div');decoration.className='pc-print';
   decoration.innerHTML='<span>'+t('Título del PDF','PDF title')+'</span><input type="hidden" id="deco">';
@@ -419,7 +421,7 @@ async function studio(i){
  }
  const size=1440,c=picture(i,size),view=canvas(640);
  view.id='art';$('#art').replaceWith(view);
- const premium=tier===2;
+ 
  let panButton,zoom=1,ox=0,oy=0,pan=false;
  const stage=document.createElement('div');
  stage.style.cssText='min-width:0;align-self:start;position:relative;background:white;z-index:1;border-radius:16px';
@@ -431,7 +433,7 @@ async function studio(i){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
   b.style.cssText='padding:7px 10px;background:#efe9ff;color:#502b86;border-radius:14px;border:1px solid #d6c6ee;font-weight:bold';tools.append(b);return b;
  }
- const guide=i>=570?worksheet(canvas(900),art.get(i),true):colourGuide(c,i),ref=action('',()=>{});
+ const guide=i>=1105?pcEdition(canvas(900),i-1105,true):i>=570?worksheet(canvas(900),art.get(i),true):colourGuide(c,i),ref=action('',()=>{});
  ref.style.marginLeft='auto';ref.style.padding='3px';ref.ariaLabel=t('Ampliar ejemplo pintado','Enlarge colour guide');
  guide.style.cssText='display:block;width:clamp(52px,7vw,88px);border-radius:11px';ref.append(guide,t('Ejemplo','Guide'));
  ref.onclick=()=>{
@@ -527,21 +529,9 @@ async function studio(i){
  modes.forEach((b,j)=>b.onclick=()=>{if(pan)panButton.click();mode=j;select(b)});modes[0].click();
  const free='ef4444 ff913b ffda32 85cc42 19b797 29b9fc 3167df 9848cd f65ab0 955332 303040 ffffff'.split(' ');
  const basic=['ef4444','b91c1c','ff8989','ff913b','d65d13','ffc58b','ffda32','e0ac00','fff0a1','85cc42','358a34','c5e99b','19b797','00796c','9ce7d7','29b9fc','087fbc','b5e9ff','3167df','193d9c','a6baf8','9848cd','64228a','dbb7fa','f65ab0','bd256a','ffc0dd','955332','6e361e','d3a484','303040','15151c','777787','b9b9c5','e4e4eb','ffffff'];
- const palettes=tier===0?[[null,free]]:tier===1?[[null,basic]]:[[t('Básicos · 36','Basic · 36'),basic],[t('Neón · 28','Neon · 28'),special.slice(0,28)],[t('Pastel · 28','Pastel · 28'),special.slice(28,56)],[t('Metalizados · 28','Metallic · 28'),special.slice(56)]];
+ const palettes=premium?pcArtistTones():[[null,tier===1?basic:free]];
  const colorsRoot=$('.colors');colorsRoot.classList.add('tone-palette');
  let metallicTone=false;
- if(premium){
-  for(const [label,hues] of [
-   [t('Pieles y cabello','Skin and hair'),'ffebda f9d5b9 f1bb93 d99a72 b97852 925a3e 6c402d 45271e 2c1c19 f4ce82 b76636 492e24'],
-   [t('Princesas','Princesses'),'ffe4f4 ffb6e8 ff74c0 c84190 963965 8549bc c298ff dad6ff 81d8f8 a6ffed ffdf93 d89c37'],
-   [t('Dinosaurios','Dinosaurs'),'deef80 a6d731 67b441 35875b 24533d 507b78 239899 93d3b6 f9aa39 e36b33 a94d36 72432d'],
-   [t('Galaxia','Galaxy'),'120f31 272354 3245a2 344ff3 6935e9 9650ff e77bff fc55a9 23d6ff 83fff0 fef2b4 f3f2ff'],
-   [t('Navidad','Christmas'),'ba1634 ed2935 ff9381 0c4737 0b815f 50b362 fcd251 f4b231 924422 bcecff ddf6fd fffbed'],
-   [t('Naturaleza','Nature'),'f0ee89 c7de63 91c54a 64a440 267e48 14563c 78d29a 419475 a59755 83502d 5c382c d2af7b'],
-   [t('Océano','Ocean'),'d7fcfa 92edeb 40e2dc 17baba 038e99 096778 59ceff 27a5ed 106dc5 2251a4 18367f 132551'],
-   [t('Atardecer','Sunset'),'ffe78c ffc65a ffa557 ff7047 ed454e ef5685 df478f bf4caa 904cac 643b95 432c75 2d214d']
-  ])palettes.push([label+' · 12',hues.split(' ')]);
- }
  const moreColors=boxOf('pc-trays'),swatches=[];
  function showColor(hex,metal=false){
   color=hex;metallicTone=metal;chip.style.background='#'+hex;chip.title='#'+hex;
@@ -551,11 +541,11 @@ async function studio(i){
  }
  palettes.forEach(([label,hues],group)=>{
   const tray=boxOf('pc-tray'),grid=boxOf('palette-swatches');
-  tray.append(heading(label||t('Colores','Colours')),grid);
+  tray.style.setProperty('--tone','#'+hues[3]);tray.append(heading(label||t('Colores','Colours')),grid);
   for(const hex of hues){
    const b=document.createElement('button');b.style.background='#'+hex;b.dataset.hex=hex;b.ariaLabel=(label||'')+' #'+hex;b.title=b.ariaLabel;
-   if(group===3)b.classList.add('metallic-swatch');
-   b.onclick=()=>{showColor(hex,group===3);if(mode===2||mode===8||mode===13)modes[1].click()};grid.append(b);swatches.push(b)
+   if(group===11)b.classList.add('metallic-swatch');
+   b.onclick=()=>{showColor(hex,group===11);if(mode===2||mode===8||mode===13)modes[1].click()};grid.append(b);swatches.push(b)
   }
   (group?moreColors:colorsRoot).append(tray)
  });
@@ -902,7 +892,7 @@ async function studio(i){
  };
  if(premium)view.onwheel=e=>{if(e.ctrlKey||e.metaKey||!e.shiftKey)return;e.preventDefault();scale(zoom*(e.deltaY<0?1.2:1/1.2),...norm(e))};
  $('#png').onclick=()=>{const a=document.createElement('a');a.download='PinguColor.png';a.href=c.toDataURL();a.click();};
- $('#pdf').onclick=async e=>{pcPreview(e.target,[c],tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false);};
+ $('#pdf').onclick=async e=>{pcPreview(e.target,[c],premium||tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false);};
  pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(!(art.get(i)?.lesson===11&&art.get(i).j>=12))progressChanged=masterStudio(c,i,base);
  // Reopen saved artwork on every plan; reset is deliberately non-destructive.
  let restored=true;const original=savedArtwork(i);
