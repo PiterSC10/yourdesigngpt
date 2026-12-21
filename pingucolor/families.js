@@ -422,6 +422,7 @@ function awardsV3(){
  updateJourney();
  $('#categoryAwardCount').textContent='🏆 '+completed+' / 20 '+t('diplomas','awards');
  $('#pcFinals').hidden=false;
+ pcGoal($('#pcFlagPlace'),'flags',pcFlagCount(),195);
  pcGoal($('#pcGrandPlace'),'grand',completed,20);
  if(shop.masterAvailable)pcGoal($('#pcArtistPlace'),'artist',masterDone.size,20);
  if(shop.mandalasAvailable)pcGoal($('#pcMandalaPlace'),'mandala',mandalaDone.size,50);
@@ -431,17 +432,19 @@ function pcGoalSample(kind,title){
  const d=popPC(t('Muestra · ','Sample · ')+title);
   const stage=document.createElement('div');stage.className='pcMockStage';
   stage.innerHTML='<div class="pcMockSheet"><div class="pcMockBrand" role="img" aria-label="PinguColor"></div><div class="pcMockBird" role="img" aria-label="PinguColor"></div><div class="pcMockCopy"><small>✦ PREMIUM ✦</small>'+t('Máster<br>PinguColor','PinguColor<br>Master')+'<i>✦ ★ ✦</i></div><div class="pcMockSeal">★</div><div class="pcMockTag">'+t('MUESTRA','SAMPLE')+'</div></div>';
+  if(kind==='flags')stage.classList.add('pcWorldSample');
   const credit=document.createElement('div');credit.className='pcMockCredit';credit.textContent=pcIssueLine();stage.firstChild.append(credit);
   stage.querySelector('.pcMockCopy').replaceChildren(stage.querySelector('small'),document.createTextNode(title));
   const note=document.createElement('p');
-  note.textContent=kind==='grand'?t('Consigue los 20 diplomas de las 300 fichas para descubrir tu certificado final.','Earn 20 diplomas across 300 drawings to reveal the final certificate.'):kind==='artist'?t('Completa los 20 retos Master Artist para descubrir tu diploma.','Finish all 20 Master Artist challenges to reveal your diploma.'):t('Completa los 50 mandalas mágicos para descubrir tu diploma.','Finish all 50 magic mandalas to reveal your diploma.');
+  note.textContent=kind==='flags'?t('Completa las 195 banderas para descubrir tu certificado de Gran Explorador del Mundo.','Finish all 195 flags to reveal your Great World Explorer certificate.'):kind==='grand'?t('Consigue los 20 diplomas de las 300 fichas para descubrir tu certificado final.','Earn 20 diplomas across 300 drawings to reveal the final certificate.'):kind==='artist'?t('Completa los 20 retos Master Artist para descubrir tu diploma.','Finish all 20 Master Artist challenges to reveal your diploma.'):t('Completa los 50 mandalas mágicos para descubrir tu diploma.','Finish all 50 magic mandalas to reveal your diploma.');
   d.append(stage,note)
 }
 function pcGoal(box,kind,amount,max){
  const grand=kind==='grand',artist=kind==='artist',mandala=kind==='mandala';
- const title=grand?t('Máster PinguColor','PinguColor Master'):artist?'Master Artist':mandala?t('Maestro del Color','Master of Colour'):groups[kind];
+ const flags=kind==='flags';
+ const title=flags?t('Gran Explorador del Mundo','Great World Explorer'):grand?t('Máster PinguColor','PinguColor Master'):artist?'Master Artist':mandala?t('Maestro del Color','Master of Colour'):groups[kind];
  const count=tier===2?amount:0,percent=Math.floor(count*100/max);
- const won=tier===2&&count===max&&(grand?pcGrandReady():artist?pcArtistReady():mandala?pcMandalaReady():categoryCount(kind)===15);
+ const won=tier===2&&count===max&&(flags?pcExplorerReady():grand?pcGrandReady():artist?pcArtistReady():mandala?pcMandalaReady():categoryCount(kind)===15);
  box.hidden=false;box.className='pcGoal';
  box.innerHTML='<div class="pcScore"><b></b><span aria-live="polite"></span></div><div class="pcTrack" role="progressbar" aria-valuemin="0"><i></i></div><div class="pcControls"></div>';
  box.querySelector('b').textContent=title;
@@ -449,7 +452,7 @@ function pcGoal(box,kind,amount,max){
  const bar=box.querySelector('.pcTrack');bar.setAttribute('aria-valuenow',count);bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-label',title);bar.firstChild.style.width=percent+'%';
  const buttons=box.querySelector('.pcControls');
  pcButton(buttons,t('✦ Vista previa','✦ Preview'),()=>pcGoalSample(kind,title),'pcPreviewTab');
- const earn=pcButton(buttons,(won?'🏅 ':'🔒 ')+(grand?t('Certificado final','Final certificate'):won?t('Abrir diploma','Open diploma'):t('Diploma','Diploma')),()=>pcAwardEditor(kind),'pcEarn');
+ const earn=pcButton(buttons,(won?'🏅 ':'🔒 ')+(flags?t('Certificado','Certificate'):grand?t('Certificado final','Final certificate'):won?t('Abrir diploma','Open diploma'):t('Diploma','Diploma')),()=>pcAwardEditor(kind),'pcEarn');
  earn.disabled=!won;
  if(box.id==='masterProgressWrap'||box.id==='mandalaProgressWrap'||grand)earn.id=grand?'categoryGrand':artist?'masterDiploma':'mandalaDiploma';
  if(grand||mandala&&count>=25&&count<50){

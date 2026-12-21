@@ -958,7 +958,14 @@ function school(){
   button.innerHTML='<span class="lesson-sky">'+lessonSticker(k)+'<span class="lesson-state" aria-hidden="true">'+(unlocked?'→':'<svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10V7a5 5 0 0110 0v3"/><rect x="2" y="9" width="16" height="11" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#38205a"/></svg>')+'</span></span><span class="lesson-name">'+name+'</span><span class="lesson-count">'+count+'</span>';
   button.setAttribute('aria-pressed','false');
   let sampleList;
+  const goal=k===3?document.createElement('div'):null;
+  if(goal){
+   goal.id='pcFlagProgress';goal.hidden=true;search.before(goal);
+   document.addEventListener('pcProgress',()=>{if(!goal.hidden)pcGoal(goal,'flags',pcFlagCount(),195)})
+  }
   button.onclick=async()=>{
+   const flagPanel=$('#pcFlagProgress');flagPanel.hidden=k!==3;
+   if(goal)pcGoal(goal,'flags',pcFlagCount(),195);
    if(!unlocked){
     for(const card of list.children)card.setAttribute('aria-pressed',String(card===button));
     search.hidden=true;search.style.display='none';pages.replaceChildren();
@@ -987,7 +994,7 @@ function school(){
       }
       next+=12;if(next<entries.length)pages.append(more)
      }
-     more.onclick=drawBatch;drawBatch();pages.scrollIntoView({block:'start'})
+     more.onclick=drawBatch;drawBatch();(goal||pages).scrollIntoView({block:'start'})
     }catch{status.textContent=t('No se pudieron cargar las fichas. Vuelve a tocar la colección.','Could not load sheets. Tap the collection again.')}
     return
    }
@@ -1001,7 +1008,7 @@ function school(){
    search.hidden=ids.length<=20;search.style.display=search.hidden?'none':'block';search.value='';search.placeholder=t('Buscar en ','Search ')+name;search.ariaLabel=search.placeholder;
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    search.oninput=()=>{next=0;pages.replaceChildren();shown=ids.filter(i=>clean(art.get(i).title).includes(clean(search.value.trim())));batch();if(!shown.length)pages.textContent=t('Prueba otra palabra','Try another word')};
-   more.onclick=batch;batch();(search.hidden?pages:search).scrollIntoView({block:'center'});
+   more.onclick=batch;batch();(goal||(search.hidden?pages:search)).scrollIntoView({block:'center'});
   };
  });
 }

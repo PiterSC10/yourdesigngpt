@@ -92,7 +92,7 @@ function masterStudio(c,i,base){
   try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94))}catch{}
   if(!challenge){
    museumIds.add(i);refreshArtworkBadges(i);updatePersonal();pcParty();
-   ping(art.get(i)?.lesson===3?t('¡Sello conseguido!','Stamp collected!'):t('¡Obra terminada!','Artwork complete!'));return
+   ping(art.get(i)?.lesson===3&&pcExplorerReady()?t('🌍 ¡195/195! Tu certificado ya está en Mi pasaporte.','🌍 195/195! Find your certificate in My passport.'):art.get(i)?.lesson===3?t('¡Sello conseguido!','Stamp collected!'):t('¡Obra terminada!','Artwork complete!'));return
   }
   celebrate(i);updateJourney();
   if(i>=520)advancedProgress();else if(i>=500)masterProgress();else{
@@ -106,16 +106,16 @@ function masterStudio(c,i,base){
 async function masterDiploma(button,name,count,award=null){
  if(tier!==2)return;
  if(!award)return;
- const n=award.category,grand=award.file==='Gran-Maestro',artist=award.file==='Master-Artist',mandala=award.file==='Maestro-del-Color';
- const eligible=()=>grand?count===300&&pcGrandReady():artist?count===20&&pcArtistReady():mandala?count===50&&pcMandalaReady():Number.isInteger(n)&&n>=0&&n<20&&categoryCount(n)===15;
+ const n=award.category,grand=award.file==='Gran-Maestro',artist=award.file==='Master-Artist',mandala=award.file==='Maestro-del-Color',flags=award.file==='Gran-Explorador-del-Mundo';
+ const eligible=()=>flags?count===195&&pcExplorerReady():grand?count===300&&pcGrandReady():artist?count===20&&pcArtistReady():mandala?count===50&&pcMandalaReady():Number.isInteger(n)&&n>=0&&n<20&&categoryCount(n)===15;
  if(!eligible())return;
  button.disabled=true;
  try{
   await loadPDF();
-  if(!grand&&!artist&&!mandala)await ensureArt([n*15]);
+  if(!flags&&!grand&&!artist&&!mandala)await ensureArt([n*15]);
   await Promise.all([document.fonts.ready,pcBrandSource.decode()]);
   if(!eligible())return;
-  const page=grand||artist||mandala?pcGrand(3508,name,artist,mandala):pcCertificate(n,2970,false,name);
+  const page=grand||artist||mandala||flags?pcGrand(3508,name,artist,mandala,flags):pcCertificate(n,2970,false,name);
   const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
   certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);
   certificate.save(grand?'Master-PinguColor.pdf':'PinguColor-'+award.file+'.pdf');
