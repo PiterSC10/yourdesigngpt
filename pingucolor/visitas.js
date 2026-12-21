@@ -12,14 +12,18 @@
  function decide(value){
    choice=value;box.hidden=true;
    try{localStorage.setItem(pref,JSON.stringify({value,until:Date.now()+180*86400000}))}catch{}
-   if(value==='yes')refresh(true);else try{sessionStorage.removeItem(key)}catch{}
+   if(value==='yes')refresh(true);else{try{sessionStorage.removeItem(key)}catch{}refresh(false)}
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
- let serial=0;
+ let serial=0,stamp=0,missing=false;
+ const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(missing&&choice==='yes')};
+ document.addEventListener('visibilitychange',update);
+ window.addEventListener('pageshow',e=>{if(e.persisted)update()});
+ setInterval(()=>{if(panel.getBoundingClientRect().top<innerHeight)update()},65000);
  refresh(choice==='yes');
  async function refresh(consent){
- const turn=++serial;
+ const turn=++serial;stamp=Date.now();
  let session;
  if(consent)
  try{
@@ -38,7 +42,11 @@
    return r.json();
  };
  try{
-   const d=await read(session).catch(()=>read(false));
+   let missed=consent&&!session;
+   const d=await read(session).catch(async()=>{
+    if(!session)throw Error('offline');
+    missed=true;return read(false)
+   });
    if(turn!==serial)return;
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
@@ -68,7 +76,10 @@
      more.innerHTML='<summary>'+(en?'Daily breakdown':'Ver por día')+'</summary>';more.append(rows);box.append(more);
      charts.append(box);
    }
-   panel.hidden=false;
- }catch{if(turn===serial)panel.hidden=true}
+   missing=!!missed;
+   const note=document.createElement('small');note.style.cssText='display:block;grid-column:1/-1;text-align:center;padding:8px';
+   note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'One visit per session with optional statistics enabled.':'Una visita por sesión con estadísticas opcionales aceptadas.');
+   panel.append(note);panel.hidden=false;
+ }catch{if(turn===serial){missing=choice==='yes'&&!!consent;panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}
  }
 })();

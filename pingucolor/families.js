@@ -134,8 +134,8 @@ function families(selection){
 }
 $('#families').onclick=()=>families();
 
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('pc2-'+k)??JSON.stringify(f))}catch{return f}};
-function store(k,v){try{localStorage.setItem('pc2-'+k,JSON.stringify(v))}catch{}}
+const read=(k,f)=>{try{return JSON.parse(pcFamily.storage.getItem('pc2-'+k)??JSON.stringify(f))}catch{return f}};
+function store(k,v){try{pcFamily.storage.setItem('pc2-'+k,JSON.stringify(v))}catch{}}
 let tier=0;
 
 const saved=new Set(read('saved',[])),limit=()=>[0,20,50][tier],extraColors=()=>[0,24,204][tier];
@@ -310,7 +310,7 @@ function gallery(n){
 function extras(c,i){
  const add=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.onclick=action;$('.controls').append(b)};
  add(t('Guardar en este dispositivo','Save on device'),e=>{
- try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));ping(t('Dibujo guardado en este dispositivo.','Drawing saved on this device.'));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
+ try{pcFamily.storage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94));ping(t('Dibujo guardado en este dispositivo.','Drawing saved on this device.'));e.target.textContent='✓ '+t('Guardado','Saved')}catch{alert(t('Sin espacio. Guarda en PNG.','Storage full. Save a PNG.'))}});
  add(t('Tarjeta de cumpleaños','Birthday card'),()=>{
  const a=canvas(1200);a.height=1500;const g=a.getContext('2d');g.fillStyle='#fff4cb';g.fillRect(0,0,1200,1500);g.fillStyle='#5e249a';g.textAlign='center';g.font='86px F';g.fillText(t('¡Feliz cumpleaños!','Happy birthday!'),600,130,1100);g.drawImage(c,70,200,1060,1060);g.fillText($('#title').value||'PinguColor',600,1400,1100);const link=document.createElement('a');link.download='PinguColor.png';link.href=a.toDataURL();link.click()});
  add(t('Compartir dibujo','Share drawing'),()=>c.toBlob(async b=>{const files=[new File([b],'PinguColor.png',{type:'image/png'})];if(navigator.canShare?.({files})){try{await navigator.share({title:'PinguColor',files})}catch{}}else $('#png').click()}));
@@ -337,7 +337,7 @@ function showMuseum(){
    const actions=document.createElement('div');actions.className='work-actions';
    const a=document.createElement('a');a.href=src;a.download='PinguColor.webp';a.textContent=t('Descargar','Download');
    const del=document.createElement('button');del.type='button';del.textContent=t('Eliminar copia','Delete copy');
-   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{localStorage.removeItem('pc2-work-'+i);if(!artworkDone(i))museumIds.delete(i);refreshArtworkBadges(i);updatePersonal();showMuseum()}catch{}}};
+   del.onclick=()=>{if(confirm(t('¿Borrar la copia guardada? El progreso de la ficha se conserva.','Delete the saved copy? Sheet progress is kept.'))){try{pcFamily.storage.removeItem('pc2-work-'+i);if(!artworkDone(i))museumIds.delete(i);refreshArtworkBadges(i);updatePersonal();showMuseum()}catch{}}};
    actions.append(a,del);wrap.append(actions);
   }
   list.append(wrap);
@@ -408,6 +408,7 @@ async function start(){
    returnMessage='';
   }
  }
+ pcFamily.init();
  await window.pintiReady;
  window.addEventListener('hashchange',route);route();
  const cat=new URLSearchParams(location.search).get('category');if(!modal.open&&cat!==null&&groups[+cat])gallery(+cat);

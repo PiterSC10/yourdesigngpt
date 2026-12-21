@@ -87,8 +87,8 @@ const contours=new Map();
 function useNewMandala(i){
  try{
   const k='pc2-mandala-style-'+i;
-  if(!localStorage.getItem(k))localStorage.setItem(k,savedArtwork(i)||mandalaDone.has(i)?'original':'petals');
-  return localStorage.getItem(k)==='petals'
+  if(!pcFamily.storage.getItem(k))pcFamily.storage.setItem(k,savedArtwork(i)||mandalaDone.has(i)?'original':'petals');
+  return pcFamily.storage.getItem(k)==='petals'
  }catch{return false}
 }
 // Preserve the geometry of any worksheet already saved on this device.
@@ -96,8 +96,8 @@ function newPractice(id){
  if(id<420||id>=450||!allowed(id))return false;
  try{
   const k='pc2-practice-'+id;
-  if(!localStorage.getItem(k))localStorage.setItem(k,savedArtwork(id)?'original':'cards');
-  return localStorage.getItem(k)==='cards'
+  if(!pcFamily.storage.getItem(k))pcFamily.storage.setItem(k,savedArtwork(id)?'original':'cards');
+  return pcFamily.storage.getItem(k)==='cards'
  }catch{return false}
 }
 function practice(c,id,answer=false){
@@ -146,7 +146,7 @@ function picture(i,size){
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
  if(i>=520&&i<570&&allowed(i)&&!pcVintage(i)){
-  try{localStorage.setItem('pc2-mandala-style-'+i,'vip')}catch{}
+  try{pcFamily.storage.setItem('pc2-mandala-style-'+i,'vip')}catch{}
   return pcMagic(c,i-520)
  }
  if([523,544,548].includes(i)&&allowed(i)&&useNewMandala(i)){
@@ -182,8 +182,8 @@ function picture(i,size){
  return c;
 }
 // Completion is independent of the stored image and of award eligibility.
-const casualDone=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1510):[]}catch{return []}})());
-function savedArtwork(i){try{return localStorage.getItem('pc2-work-'+i)}catch{return null}}
+const casualDone=new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1510):[]}catch{return []}})());
+function savedArtwork(i){try{return pcFamily.storage.getItem('pc2-work-'+i)}catch{return null}}
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){
  if(awardDrawing(i))return i<300?categoryDone.has(i):i<520?masterDone.has(i):mandalaDone.has(i);
@@ -400,7 +400,7 @@ async function studio(i){
  if(!allowed(i))return families();
  const premium=tier>=1||pcDemoIds.includes(i);
  const ticket=++studioTicket;
- try{await ensureArt([i])}catch{alert(t('No se pudo abrir la ficha. Inténtalo otra vez.','Unable to open the sheet. Please try again.'));return}
+ let resumeDraft;try{await ensureArt([i]);await pcFamily.wait();resumeDraft=await pcFamily.draft(i)}catch{alert(t('No se pudo abrir la ficha. Inténtalo otra vez.','Unable to open the sheet. Please try again.'));return}
  if(ticket!==studioTicket)return;
  openPanel(names[i],`<div class="studio"><canvas id="art"></canvas><div class="controls">
  <div class="colors"></div><div class="row modes"><button>${t('Rellenar','Fill')}</button><button>${t('Pincel','Brush')}</button><button>${t('Goma','Eraser')}</button></div>
@@ -481,7 +481,7 @@ async function studio(i){
  render();
  const g=c.getContext('2d'),snap=()=>g.getImageData(0,0,size,size),base=snap();
  const back=[],forward=[],undo=$('#undo'),redo=$('#redo');
- let progressChanged;
+ let progressChanged,saveDraft;
  const maxSteps=matchMedia('(pointer:coarse)').matches?5:9;
  function sync(){
   for(const [b,count] of [[undo,back.length],[redo,forward.length]]){
@@ -489,7 +489,7 @@ async function studio(i){
    const name=b===undo?t('Deshacer','Undo'):t('Rehacer','Redo');
    b.title=name+' · '+count;b.setAttribute('aria-label',b.title)
   }
-  progressChanged?.()
+  progressChanged?.();saveDraft?.()
  }
  function restore(from,to){if(from.length){to.push(snap());g.putImageData(from.pop(),0,0);render();sync()}}
  undo.onclick=()=>restore(back,forward);redo.onclick=()=>restore(forward,back);sync();
@@ -895,8 +895,18 @@ async function studio(i){
  $('#pdf').onclick=async e=>{pcPreview(e.target,[c],premium||tier?[($('#deco').value),$('#title').value||names[i],$('#deco').value].join(' '):$('#title').value||names[i],false);};
  pcStudio(c,i,ref,guide,action);extras(c,i);$('#award').remove();if(!(art.get(i)?.lesson===11&&art.get(i).j>=12))progressChanged=masterStudio(c,i,base);
  // Reopen saved artwork on every plan; reset is deliberately non-destructive.
- let restored=true;const original=savedArtwork(i);
- if(original){const im=new Image();im.onload=()=>{if(restored&&!back.length&&!forward.length&&view.isConnected){g.drawImage(im,0,0,size,size);render();sync()}};im.src=original}
+ let restored=true;const manual=savedArtwork(i),original=resumeDraft?.src||manual;
+ const bindDraft=()=>{saveDraft=pcFamily.attach(c,i,notice)};
+ if(manual&&resumeDraft?.src&&manual!==resumeDraft.src){
+  const copy=document.createElement('button');copy.textContent=t('Abrir la versión guardada','Open saved version');
+  copy.onclick=()=>{const old=new Image();old.onload=()=>{if(!view.isConnected)return;restored=false;back.push(snap());forward.length=0;g.drawImage(old,0,0,size,size);render();sync()};old.src=manual};
+  $('.controls').append(copy)
+ }
+ if(original){
+  const im=new Image();view.style.pointerEvents='none';
+  im.onload=()=>{if(!view.isConnected)return;if(restored&&!back.length&&!forward.length){g.drawImage(im,0,0,size,size);render();sync()}view.style.pointerEvents='';bindDraft()};
+  im.onerror=()=>{if(view.isConnected){view.style.pointerEvents='';bindDraft();alert(t('No se pudo abrir la copia.','Could not open the copy.'))}};im.src=original
+ }else bindDraft();
  const reset=document.createElement('button');reset.type='button';reset.textContent=t('Volver a colorear desde cero','Colour again from scratch');
  reset.onclick=()=>{restored=false;back.push(snap());if(back.length>maxSteps)back.shift();forward.length=0;g.putImageData(base,0,0);sync();render()};
  $('.controls').append(reset);

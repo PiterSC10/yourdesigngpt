@@ -1,4 +1,4 @@
-const masterDone=new Set((()=>{try{const v=JSON.parse(localStorage.getItem('pc2-master-done')||'[]');return Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=500&&i<520):[]}catch{return []}})());
+const masterDone=new Set((()=>{try{const v=JSON.parse(pcFamily.storage.getItem('pc2-master-done')||'[]');return Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=500&&i<520):[]}catch{return []}})());
 function masterProgress(){
  pcGoal($('#masterProgressWrap'),'artist',masterDone.size,20);
  return masterDone.size;
@@ -86,10 +86,10 @@ function masterStudio(c,i,base){
  button.onclick=()=>{
   if(!check())return;
   try{
-   const next=new Set(done);next.add(i);localStorage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));
+   const next=new Set(done);next.add(i);pcFamily.storage.setItem('pc2-'+key+'-done',JSON.stringify([...next]));
   }catch{status.textContent=t('No se pudo guardar. Libera espacio y vuelve a intentarlo.','Could not save. Free some space and try again.');return}
   done.add(i);finished();
-  try{localStorage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94))}catch{}
+  try{pcFamily.storage.setItem('pc2-work-'+i,c.toDataURL('image/webp',.94))}catch{}
   if(!challenge){
    museumIds.add(i);refreshArtworkBadges(i);updatePersonal();pcParty();
    ping(art.get(i)?.lesson===3&&pcExplorerReady()?t('🌍 ¡195/195! Tu certificado ya está en Mi pasaporte.','🌍 195/195! Find your certificate in My passport.'):art.get(i)?.lesson===3?t('¡Sello conseguido!','Stamp collected!'):t('¡Obra terminada!','Artwork complete!'));return
@@ -134,7 +134,7 @@ function giftDialog(invite=''){
  finally{button.disabled=false}
  };
 }
-const readDone=(key,min,max)=>new Set((()=>{try{const a=JSON.parse(localStorage.getItem('pc2-'+key+'-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=min&&i<max):[]}catch{return []}})());
+const readDone=(key,min,max)=>new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-'+key+'-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=min&&i<max):[]}catch{return []}})());
 const categoryDone=readDone('category',0,300),mandalaDone=readDone('mandala',520,570);
 const categoryCount=n=>items(n).filter(i=>categoryDone.has(i)).length;
 function awardDialog(award,count){
