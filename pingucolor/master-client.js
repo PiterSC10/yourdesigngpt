@@ -1,13 +1,7 @@
 const masterDone=new Set((()=>{try{const v=JSON.parse(localStorage.getItem('pc2-master-done')||'[]');return Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=500&&i<520):[]}catch{return []}})());
 function masterProgress(){
- const valid=[...masterDone].filter(i=>Number.isInteger(i)&&i>=500&&i<520);
- const count=valid.length;
- $('#masterCount').textContent=count+'/20';
- $('#masterProgress').value=count;
- $('#masterMilestone').textContent=count===20?t('🏆 ¡Diploma Master Artist conseguido!','🏆 Master Artist diploma earned!'):t('Obras que te faltan para el diploma: ','Works left for your diploma: ')+(20-count);
- $('#masterDiploma').hidden=!pcArtistReady();
- $('#masterDiploma').textContent=t('Mi diploma Master Artist','My Master Artist diploma');
- return count;
+ pcGoal($('#masterProgressWrap'),'artist',masterDone.size,20);
+ return masterDone.size;
 }
 function masterInit(){
  const section=$('#masterCollection');
@@ -26,11 +20,11 @@ function masterInit(){
   }
   const label=document.createElement('span');label.textContent=(tier!==2?'🔒 ':'')+names[id];card.append(label);list.append(card);artworkBadge(card,id);
  });
- $('#masterProgressWrap').hidden=tier!==2;
+
  $('#masterToggle').hidden=tier===2;
  $('#masterToggle').onclick=()=>families('premium');
  masterProgress();
- $('#masterDiploma').onclick=()=>pcAwardEditor('artist');
+
 }
 
 // Count only the enclosed colouring regions, never the white sheet exterior.
@@ -149,11 +143,14 @@ function awardDialog(award,count){
  $('#masterDownload').onclick=e=>masterDiploma(e.target,$('#masterName').value.trim(),count,award);
 }
 function categoryProgress(n){
- if(tier!==2||n>=20||$('#gallery').hidden||$('#gallery h2').textContent!==groups[n])return;
- $('#categoryProgress')?.remove();
- const box=document.createElement('div');box.id='categoryProgress';box.className='category-progress';const count=categoryCount(n);
- box.innerHTML='<strong>'+t('Diploma de '+groups[n],'Diploma: '+groups[n])+' · '+count+'/15 · '+Math.floor(count*100/15)+' %</strong><progress max="15" value="'+count+'"></progress>';
- const btn=document.createElement('button');btn.className='outline';btn.textContent=t('Abrir diploma','Open award');btn.disabled=count<15;btn.onclick=()=>categoryAward(n);box.append(btn);$('#pages').prepend(box);
+ if($('#gallery').hidden||$('#gallery h2').textContent!==groups[n])return;
+ $('#categoryProgress')?.remove();$('#pcGalleryPlan')?.remove();
+ if(n<0||n>=20)return;
+ const box=document.createElement('div');box.id='categoryProgress';$('#pages').before(box);
+ if(tier!==2){
+  const plan=document.createElement('button');plan.id='pcGalleryPlan';plan.type='button';plan.textContent=t('Ver plan Premium','See Premium plan');plan.onclick=()=>families('premium');box.before(plan)
+ }
+ pcGoal(box,n,categoryCount(n),15)
 }
 function categoryAward(n){
  if(categoryCount(n)!==15||tier!==2)return;
@@ -164,15 +161,8 @@ function categoryAwardsInit(){
  awardsV3();
  $('#categoryGrand').onclick=()=>{if(pcGrandReady())pcAwardEditor('grand')};
 }
-function pcMandalaHint(count){
- return count===50?t('¡Has completado los 50 mandalas mágicos!','You finished all 50 magic mandalas!'):(count>=25?t('🏅 Medalla de mitad de camino · ','🏅 Halfway medal · '):'')+t('Completa 50 mandalas para ganar el diploma Maestro del Color.','Finish 50 mandalas for the Master of Colour diploma.')
-}
 function advancedProgress(){
- const count=mandalaDone.size;$('#mandalaCount').textContent=count+'/50';$('#mandalaProgress').value=count;
- $('#mandalaMilestone').textContent=pcMandalaHint(count);
- $('#mandalaDiploma').hidden=!pcMandalaReady();
- $('#mandalaDiploma').textContent=t('🏅 Mi diploma Maestro del Color','🏅 My Master of Colour diploma');
- $('#mandalaDiploma').onclick=()=>pcAwardEditor('mandala');
+ pcGoal($('#mandalaProgressWrap'),'mandala',mandalaDone.size,50)
 }
 function advancedInit(){
  $('#advancedMandalas').hidden=!shop.mandalasAvailable;if(!shop.mandalasAvailable)return;
@@ -183,6 +173,6 @@ function advancedInit(){
  else{const im=pcMagic(canvas(156),j);im.setAttribute('aria-hidden','true');im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families('premium');}
  const label=document.createElement('span');label.textContent=(allowed(id)?'':'🔒 ')+names[id];b.append(label);list.append(b);artworkBadge(b,id);
  });
- $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families('premium');advancedProgress();
+ $('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families('premium');advancedProgress();
 }
 

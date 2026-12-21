@@ -415,39 +415,48 @@ function awardsV3(){
   b.onclick=()=>gallery(n);card.append(b);
   const cert=pcButton(card,(done?'🏅 ':'🔒 ')+t('Diploma','Award'),()=>categoryAward(n),'pcClaim');
   cert.disabled=!done;cert.ariaLabel=t('Diploma de ','Award for ')+groups[n];
+  pcButton(card,t("Vista previa","Preview"),()=>pcGallery(n),"pcMiniSample");
   list.append(card)
 
  }
  updateJourney();
  $('#categoryAwardCount').textContent='🏆 '+completed+' / 20 '+t('diplomas','awards');
  $('#pcFinals').hidden=false;
- $('#pcSampleTab').onclick=()=>{
-  const d=popPC(t('Muestra · Certificado final','Sample · Final certificate'));
+ pcGoal($('#pcGrandPlace'),'grand',completed,20);
+ if(shop.masterAvailable)pcGoal($('#pcArtistPlace'),'artist',masterDone.size,20);
+ if(shop.mandalasAvailable)pcGoal($('#pcMandalaPlace'),'mandala',mandalaDone.size,50);
+}
+function pcGoalSample(kind,title){
+ if(typeof kind==='number')return pcGallery(kind);
+ const d=popPC(t('Muestra · ','Sample · ')+title);
   const stage=document.createElement('div');stage.className='pcMockStage';
   stage.innerHTML='<div class="pcMockSheet"><div class="pcMockBrand" role="img" aria-label="PinguColor"></div><div class="pcMockBird" role="img" aria-label="PinguColor"></div><div class="pcMockCopy"><small>✦ PREMIUM ✦</small>'+t('Máster<br>PinguColor','PinguColor<br>Master')+'<i>✦ ★ ✦</i></div><div class="pcMockSeal">★</div><div class="pcMockTag">'+t('MUESTRA','SAMPLE')+'</div></div>';
   const credit=document.createElement('div');credit.className='pcMockCredit';credit.textContent=pcIssueLine();stage.firstChild.append(credit);
-  const note=document.createElement('p');note.textContent=t('¡Tu nombre irá en el certificado de verdad! Completa los 300 dibujos de las 20 colecciones para descubrirlo.','Your name goes on the real certificate! Finish all 300 drawings in the 20 collections to reveal it.');
+  stage.querySelector('.pcMockCopy').replaceChildren(stage.querySelector('small'),document.createTextNode(title));
+  const note=document.createElement('p');
+  note.textContent=kind==='grand'?t('Consigue los 20 diplomas de las 300 fichas para descubrir tu certificado final.','Earn 20 diplomas across 300 drawings to reveal the final certificate.'):kind==='artist'?t('Completa los 20 retos Master Artist para descubrir tu diploma.','Finish all 20 Master Artist challenges to reveal your diploma.'):t('Completa los 50 mandalas mágicos para descubrir tu diploma.','Finish all 50 magic mandalas to reveal your diploma.');
   d.append(stage,note)
- };
- const grand=$('#categoryGrand'),artist=$('#pcArtistClaim'),ac=masterDone.size;
- $('#pcArtistGoal').hidden=locked||!shop.masterAvailable;
- for(const [button,key,done] of [[grand,'Final',completed],[artist,'Artist',ac]]){
-  const final=key==='Final',won=!locked&&done===20;
-  button.closest('article').classList.toggle('won',won);
-  $('#pc'+key+'Bar').value=done;
-  $('#pc'+key+'Count').textContent=final?completed+'/20 '+t('diplomas','diplomas')+' · '+(locked?0:categoryDone.size)+'/300 '+t('dibujos','drawings'):ac+'/20 '+t('obras de Master Artist','Master Artist works');
-  $('#pc'+key+'Hint').textContent=won?t('¡Lo conseguiste! Personaliza tu premio.','You did it! Personalise your award.'):final?t('🔒 Completa las 20 colecciones de arriba.','🔒 Finish all 20 collections above.'):t('🔒 Completa los 20 retos de artista por separado.','🔒 Complete the separate set of 20 artist challenges.');
-  button.hidden=!final&&!won;button.disabled=!won;button.textContent=final?(won?t('👑 Abrir certificado final','👑 Open final certificate'):t('🔒 Certificado final','🔒 Final certificate')):t('🏅 Abrir diploma Master Artist','🏅 Open Master Artist diploma');
+}
+function pcGoal(box,kind,amount,max){
+ const grand=kind==='grand',artist=kind==='artist',mandala=kind==='mandala';
+ const title=grand?t('Máster PinguColor','PinguColor Master'):artist?'Master Artist':mandala?t('Maestro del Color','Master of Colour'):groups[kind];
+ const count=tier===2?amount:0,percent=Math.floor(count*100/max);
+ const won=tier===2&&count===max&&(grand?pcGrandReady():artist?pcArtistReady():mandala?pcMandalaReady():categoryCount(kind)===15);
+ box.hidden=false;box.className='pcGoal';
+ box.innerHTML='<div class="pcScore"><b></b><span aria-live="polite"></span></div><div class="pcTrack" role="progressbar" aria-valuemin="0"><i></i></div><div class="pcControls"></div>';
+ box.querySelector('b').textContent=title;
+ box.querySelector('span').textContent=count+'/'+max+' · '+percent+' %';
+ const bar=box.querySelector('.pcTrack');bar.setAttribute('aria-valuenow',count);bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-label',title);bar.firstChild.style.width=percent+'%';
+ const buttons=box.querySelector('.pcControls');
+ pcButton(buttons,t('✦ Vista previa','✦ Preview'),()=>pcGoalSample(kind,title),'pcPreviewTab');
+ const earn=pcButton(buttons,(won?'🏅 ':'🔒 ')+(grand?t('Certificado final','Final certificate'):won?t('Abrir diploma','Open diploma'):t('Diploma','Diploma')),()=>pcAwardEditor(kind),'pcEarn');
+ earn.disabled=!won;
+ if(box.id==='masterProgressWrap'||box.id==='mandalaProgressWrap'||grand)earn.id=grand?'categoryGrand':artist?'masterDiploma':'mandalaDiploma';
+ if(grand||mandala&&count>=25&&count<50){
+  const hint=document.createElement('div');hint.className='pcHalf';
+  hint.textContent=grand?(tier===2?categoryDone.size:0)+'/300 '+t('dibujos · 20 diplomas para el certificado final','drawings · 20 diplomas for the final certificate'):t('🏅 Medalla de mitad de camino','🏅 Halfway medal');box.append(hint)
  }
- artist.onclick=()=>pcAwardEditor('artist');
- const mg=$('#pcMandalaGoal'),won=pcMandalaReady();
- mg.hidden=locked||!shop.mandalasAvailable;
- mg.classList.toggle('won',won);
- $('#pcMandalaBar').value=mandalaDone.size;
- $('#pcMandalaCount').textContent=mandalaDone.size+'/50 '+t('mandalas mágicos','magic mandalas');
- $('#pcMandalaHint').textContent=pcMandalaHint(mandalaDone.size);
- $('#pcMandalaClaim').hidden=!won;
- $('#pcMandalaClaim').onclick=()=>pcAwardEditor('mandala');
+
 }
 const panels=['categoryAwards','school','masterCollection','advancedMandalas','collections'];
 function showV3(id){
@@ -460,7 +469,7 @@ function showV3(id){
  if(id==='categoryAwards')categoryAwardsInit();
  if(id==='collections')favorites();
  const panel=$('#'+id);if(!panel)return;
- const detail=panel.querySelector('.master-gallery');if(detail)detail.open=true;
+
  panel.scrollIntoView({block:'start'})
 }
 function deckV3(page=0){
