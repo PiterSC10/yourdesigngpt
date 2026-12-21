@@ -87,7 +87,7 @@ function pcPersonal(){
    const all=available().filter(i=>art.get(i)?.lesson===3),stamps=all.filter(artworkDone);
    const d=popPC(t('Mi pasaporte','My passport')+' · '+stamps.length+'/'+all.length),grid=document.createElement('div');grid.className='pcStamps';d.append(grid);
    for(const i of [...stamps,...all.filter(i=>!artworkDone(i))]){
-    const b=pcButton(grid,art.get(i).title,()=>{d.close();studio(i)}),im=new Image();im.loading='lazy';im.alt='';im.src='flags/'+art.get(i).fields[2]+'.svg';b.prepend(im);if(!artworkDone(i))b.classList.add('pcPending')
+    const b=pcButton(grid,art.get(i).title,()=>{d.close();studio(i)}),im=new Image();im.loading='lazy';im.alt='';pcFlagOutline(im,art.get(i).fields[2]);b.prepend(im);if(!artworkDone(i))b.classList.add('pcPending')
    }
   });
   pcButton(bar,t('📚 Cuaderno educativo','📚 Learning book'),()=>book(true))
@@ -99,12 +99,27 @@ function roomHints(n){
  const hints=t(['¿Hace sol?','¿Vuelan pájaros?','Mira abajo a la izquierda de la ventana','Mira encima del reloj','¿Hay libros en la estantería?','Busca una planta','Mira la cabecera de la cama','Fíjate en la manta','Cuenta los pomos','¿Hay luz sobre la mesita?','Busca una pelota','¿Ves una letra en el suelo?'],['Is it sunny?','Are birds flying?','Look at the bottom left of the window','Look above the clock','Any books on the shelf?','Look for a plant','Check the head of the bed','Look at the quilt','Count the drawer knobs','Any light on the bedside table?','Look for a ball','Can you see a letter on the floor?']);
  if(n%2)hints[2]=t('Mira abajo a la derecha de la ventana','Look at the bottom right of the window');return roomChanges(n).map(i=>hints[i])
 }
-function drawFlag(g,img,guide,size){
+// Show only the printable outline, including while the source SVG loads.
+function pcFlagOutline(im,code){
+ im.width=240;im.height=180;im.style.height='auto';im.style.opacity='0';
+ im.onload=()=>{
+  im.onload=null;
+  const paper=canvas(320);paper.height=240;
+  const g=paper.getContext('2d');
+  g.fillStyle='white';g.fillRect(0,0,320,240);
+  g.setTransform(.4,0,0,.4,-40,-98);g.lineWidth=10;
+  drawFlag(g,im,false,410,true);
+  im.onload=()=>{im.onload=null;im.style.removeProperty('opacity')};
+  im.src=paper.toDataURL('image/png')
+ };
+ im.src='flags/'+code+'.svg'
+}
+function drawFlag(g,img,guide,size,thumbnail=false){
  const w=Math.min(1200,Math.max(240,Math.round(size*.76))),h=Math.round(w*.75);
  const temp=canvas(w);temp.height=h;const ctx=temp.getContext('2d');
  ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
  if(!guide){
-  const px=ctx.getImageData(0,0,w,h),src=px.data.slice(),r=Math.max(1,Math.round(w/340));
+  const px=ctx.getImageData(0,0,w,h),src=px.data.slice(),r=thumbnail?4:Math.max(1,Math.round(w/340));
   px.data.fill(255);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const a=(y*w+x)*4;

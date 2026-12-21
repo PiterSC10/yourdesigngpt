@@ -981,7 +981,7 @@ function school(){
       for(const row of entries.slice(next,next+12)){
        const b=document.createElement('button'),img=new Image(),label=document.createElement('span');
        b.type='button';b.className='tile locked';img.alt='';img.loading='lazy';img.draggable=false;
-       img.src=k===3?'flags/'+row[2]+'.svg':'data:image/webp;base64,'+row[2];
+       if(k===3)pcFlagOutline(img,row[2]);else img.src='data:image/webp;base64,'+row[2];
        label.textContent='🔒 '+row[+en]+' · Premium';
        b.append(img,label);b.onclick=()=>families('premium');pages.append(b)
       }
