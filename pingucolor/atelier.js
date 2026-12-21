@@ -327,7 +327,7 @@ function pcBonusName(n,j){
 function pcSetupEditions(){
  for(let i=1105;i<1510;i++){
   names[i]=i<1150?t(...pcTitles[i-1105]):pcBonusName(Math.floor((i-1150)/15),(i-1150)%15);
-  if(tier===2)art.set(i,{edition:true});
+  if(tier===2||(tier===1&&i<1120))art.set(i,{edition:true});
  }
  const root=$('#pcEditions'),tabs=$('#pcEditionTabs'),list=$('#pcEditionList');
  const covers=[0,16,42];
@@ -339,7 +339,7 @@ function pcSetupEditions(){
  }
  pcEditions.forEach(([es,eng],j)=>{
   const b=pcButton(tabs,'',()=>select(j),'pcEditionTab'),name=document.createElement('span');
-  name.textContent=t(es,eng);b.setAttribute('aria-pressed','false');
+  name.textContent=t(es,eng);const badge=document.createElement("small");badge.textContent=j===0?"PLUS · PREMIUM":"PREMIUM";name.append(badge);b.setAttribute('aria-pressed','false');
   b.append(pcEdition(canvas(210),covers[j],true),name)
  });
 }
@@ -347,12 +347,12 @@ function pcEditionGrid(list,start){
  const ids=Array.from({length:15},(_,j)=>start+j);
  const menu=document.createElement('div');menu.className='pcEditionMenu';
  const count=document.createElement('strong');menu.append(count);list.append(menu);
- function refresh(){count.textContent=tier===2?ids.filter(artworkDone).length+'/15 '+t('terminados','finished'):t('15 dibujos · Premium','15 drawings · Premium')}
+ function refresh(){count.textContent=allowed(start)?ids.filter(artworkDone).length+'/15 '+t('terminados','finished'):start===1105?t('15 dibujos · Plus y Premium','15 drawings · Plus and Premium'):t('15 dibujos · Premium','15 drawings · Premium')}
  refresh();
- if(tier!==2)pcButton(menu,t('Ver plan Premium','See Premium plan'),()=>families('premium'),'outline');
+ if(!allowed(start))pcButton(menu,start===1105?t('Ver plan Plus','See Plus plan'):t('Ver plan Premium','See Premium plan'),()=>families(start===1105?'plus':'premium'),'outline');
  else pcButton(menu,t('Vista previa PDF','Preview PDF'),e=>pcPreview(e.currentTarget,ids,t('Estudio PinguColor','PinguColor Studio'),true),'outline');
  for(const id of ids){
-  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families('premium'));
+  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families(start===1105?'plus':'premium'));
   if(!allowed(id)){b.classList.add('locked');b.lastChild.textContent='🔒 '+names[id]}
  }
  menu.pcRefresh=refresh

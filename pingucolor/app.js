@@ -398,7 +398,7 @@ function colourGuide(source,id,n=900){
 let studioTicket=0;
 async function studio(i){
  if(!allowed(i))return families();
- const premium=tier===2||pcDemoIds.includes(i);
+ const premium=tier>=1||pcDemoIds.includes(i);
  const ticket=++studioTicket;
  try{await ensureArt([i])}catch{alert(t('No se pudo abrir la ficha. Inténtalo otra vez.','Unable to open the sheet. Please try again.'));return}
  if(ticket!==studioTicket)return;
