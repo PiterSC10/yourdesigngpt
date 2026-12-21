@@ -133,6 +133,24 @@ function drawFlag(g,img,guide,size,thumbnail=false){
  }
  g.drawImage(temp,120,260,760,570);g.strokeStyle='#182139';g.strokeRect(120,260,760,570)
 }
+const pcBrandSource=new Image();
+pcBrandSource.src='portada.webp';
+function pcIssueLine(){
+ return new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date())+t(' · Certificado por PinguColor.es',' · Certified by PinguColor.es')
+}
+function pcBrand(g,x,y,w,bird=false){
+ const img=pcBrandSource;if(!img.naturalWidth)return;
+ const sw=img.naturalWidth/(bird?1.79:3.34),sh=sw/(bird?1.55:4.85),h=w*sh/sw;
+ const sx=(img.naturalWidth-sw)*(bird?1.04:.055),sy=(img.naturalHeight-sh)*(bird?.106:0);
+ g.save();g.translate(x,y);g.globalCompositeOperation='multiply';
+ if(bird){
+  g.beginPath();g.ellipse(0,0,w*.479,h*.496,0,0,Math.PI*2);g.clip()
+ }
+ g.drawImage(img,sx,sy,sw,sh,-w/2,-h/2,w,h);g.restore();
+ if(bird){
+  g.save();g.beginPath();g.ellipse(x,y,w*.479,h*.496,0,0,Math.PI*2);g.strokeStyle='#e2b34f';g.lineWidth=3;g.stroke();g.restore()
+ }
+}
 function pcCertificate(n,width,sample=true,artist=''){
  const sheet=canvas(width);sheet.height=Math.round(width*210/297);
  const g=sheet.getContext('2d'),accent='hsl('+huesV3[n]+' 76% 40%)',ink='#301356',gold='#ffd362';
@@ -141,7 +159,7 @@ function pcCertificate(n,width,sample=true,artist=''){
  function txt(s,y,size,color=ink,x=594,max=960){g.fillStyle=color;g.font='bold '+size+'px N,sans-serif';g.fillText(s,x,y,max)}
  function star(x,y,r,c){g.beginPath();for(let j=0;j<10;j++){let a=j*Math.PI/5,l=j%2?r*.46:r;g.lineTo(x+l*Math.sin(a),y-l*Math.cos(a))}g.closePath();g.fillStyle=c;g.fill()}
  box(0,0,1188,840,0,'white');box(28,28,1132,784,35,ink);box(37,37,1114,766,29,accent);box(49,49,1090,742,21,'#fffcf3');box(62,62,1064,716,15,'#e8bb5c');box(65,65,1058,710,12,'white');
- box(385,44,418,88,35,ink);box(495,24,198,45,22,gold);txt('PREMIUM',47,26);txt('PinguColor',99,38,'white');
+ box(385,44,418,88,35,ink);box(495,24,198,45,22,gold);txt('PREMIUM',47,26);box(431,72,326,56,22,'#fffaf0');pcBrand(g,594,100,253);
  for(const x of [112,1076])for(const y of [114,726]){star(x,y,36,accent);star(x,y,23,gold)}
  txt('DIPLOMA',192,68);txt(groups[n].toUpperCase(),254,39,accent);
  txt(t('Se otorga a','Awarded to'),313,26);
@@ -153,10 +171,10 @@ function pcCertificate(n,width,sample=true,artist=''){
  else g.drawImage(picture(id,720),494,476,200,200);
  for(const dir of [-1,1]){
   for(let j=0;j<9;j++){g.save();g.translate(594+dir*(144+48*Math.sin(j/4)),660-20*j);g.rotate(dir*(.4+j*.21));g.fillStyle=j%2?gold:accent;g.beginPath();g.ellipse(0,0,19,7,0,0,7);g.fill();g.restore()}
-  star(594+dir*291,575,35,accent);star(594+dir*321,542,14,gold)
+  if(dir<0){star(594+dir*291,575,35,accent);star(594+dir*321,542,14,gold)}else pcBrand(g,924,572,207,true)
  }
  txt(t('¡Tu creatividad da color al mundo!','Your creativity brings colour to the world!'),706,30,accent);
- txt(sample?t('Ejemplo de diploma personalizado','Personalised award example'):new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date()),747,20);
+ txt(pcIssueLine(),747,21);
  if(sample){g.translate(594,420);g.rotate(-.36);txt(t('MUESTRA','SAMPLE'),0,131,'#63329536',0,850)}
  return sheet
 }
@@ -251,7 +269,8 @@ function pcGrand(width,name,artist=false,mandala=false){
   for(let i=0;i<19;i++){const a=i*.112-1.01;g.save();g.translate(337+118*Math.cos(a),228*Math.sin(a));g.rotate(a*.8);for(let sign of [-1,1]){g.save();g.rotate(sign*.92);g.fillStyle=gold;g.beginPath();g.ellipse(sign*13,0,16,5.6,0,0,Math.PI*2);g.fill();g.restore()}g.restore()}
   g.restore()
  }
- box(426,106,336,52,26,ink);word('PINGUCOLOR   ✦   PREMIUM',594,133,22,'#ffdf84',304);
+ pcBrand(g,594,132,260);
+ box(506,161,176,26,13,ink);word('✦ PREMIUM ✦',594,174,15,'#ffdf84',154);
  if(mandala){
   for(const x of [214,974]){
    g.save();g.translate(x,220);
@@ -262,7 +281,7 @@ function pcGrand(width,name,artist=false,mandala=false){
    disc(0,0,29,gold);disc(0,0,23,ink);star(0,0,19,gold,8);g.restore()
   }
  }
- word(mandala?t('MANDALAS MÁGICOS','MAGIC MANDALAS'):artist?t('DIPLOMA DE HONOR','DIPLOMA OF HONOUR'):t('CERTIFICADO DE EXCELENCIA','CERTIFICATE OF EXCELLENCE'),594,203,26,violet,744,'N');
+ word(mandala?t('MANDALAS MÁGICOS','MAGIC MANDALAS'):artist?t('DIPLOMA DE HONOR','DIPLOMA OF HONOUR'):t('CERTIFICADO DE EXCELENCIA','CERTIFICATE OF EXCELLENCE'),594,211,24,violet,744,'N');
  word(mandala?t('Maestro del Color','Master of Colour'):artist?'Master Artist':t('Máster PinguColor','PinguColor Master'),594,266,72,ink,mandala?602:764);
  word(t('Se concede a','Awarded to'),594,332,24,violet,500,'N');
  word(name||t('Pequeño artista','Little artist'),594,391,58,'#542787',723);
@@ -274,8 +293,9 @@ function pcGrand(width,name,artist=false,mandala=false){
  star(594,594,15,gold);word(mandala?'50/50':'20/20',594,629,31,'#fff5b4');word(mandala?'MANDALAS':artist?t('OBRAS','WORKS'):t('DIPLOMAS','AWARDS'),594,655,13,'white');
  const date=new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date());
  for(const x of [352,836])box(x-121,652,242,2,1,gold);
- word(date,352,627,21,ink,238,'N');word(t('FECHA','DATE'),352,680,16,violet);
- word('PinguColor',836,624,30,ink);word(t('CERTIFICADO POR','CERTIFIED BY'),836,680,16,violet);
+ word(date,352,627,21,ink,238,'N');word(t('FECHA DE EMISIÓN','ISSUE DATE'),352,680,16,violet);
+ pcBrand(g,836,593,145,true);
+ word(t('CERTIFICADO POR','CERTIFIED BY'),836,678,15,violet);word('PinguColor.es',836,707,24,ink);
  return c
 }
 function pcAwardEditor(n){
@@ -302,7 +322,7 @@ function pcAwardEditor(n){
  });
  const actions=[pdfButton,printButton,imageButton];actions.forEach(b=>b.disabled=true);
  preview.textContent=t('Preparando tu diploma…','Preparing your award…');
- Promise.all([grand||artist||mandala?Promise.resolve():ensureArt([n*15]),document.fonts.ready]).then(()=>{
+ Promise.all([grand||artist||mandala?Promise.resolve():ensureArt([n*15]),document.fonts.ready,pcBrandSource.decode()]).then(()=>{
   if(!d.open)return;
   const paint=()=>preview.replaceChildren(draw(1188,input.value.trim()));
   let job;input.oninput=()=>{cancelAnimationFrame(job);job=requestAnimationFrame(paint)};

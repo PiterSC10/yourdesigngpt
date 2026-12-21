@@ -119,7 +119,7 @@ async function masterDiploma(button,name,count,award=null){
  try{
   await loadPDF();
   if(!grand&&!artist&&!mandala)await ensureArt([n*15]);
-  await document.fonts.ready;
+  await Promise.all([document.fonts.ready,pcBrandSource.decode()]);
   if(!eligible())return;
   const page=grand||artist||mandala?pcGrand(3508,name,artist,mandala):pcCertificate(n,2970,false,name);
   const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});

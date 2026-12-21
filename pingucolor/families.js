@@ -253,6 +253,13 @@ const special=Array.from({length:84},(_,i)=>{
 function gallery(n){
  panels.forEach(key=>$('#'+key).hidden=true);
  $('#gallery').hidden=false;$('#gallery h2').textContent=groups[n];
+ const icon=iconIDs[n],source=thumbs[Math.floor(icon/100)],face=$('#gallery .pcFace');
+ $('#gallery').style.setProperty('--light','hsl('+huesV3[n]+' 95% 70%)');
+ face.replaceChildren();
+ if(source?.naturalWidth){
+  const pic=canvas(168);pic.getContext('2d').drawImage(source,icon%10*168,Math.floor(icon%100/10)*168,168,168,0,0,168,168);
+  face.append(colourGuide(pic,icon,168))
+ }else face.textContent='🎨';
  const pages=$('#pages');pages.replaceChildren();
  const share=document.createElement('button');share.className='outline';share.textContent=t('Compartir colección','Share collection');
  share.onclick=async()=>{const url=location.origin+location.pathname+'?category='+n+(en?'&lang=en':'');try{if(navigator.share)await navigator.share({title:'PinguColor · '+groups[n],text:'PinguColor · '+groups[n],url});else{await navigator.clipboard.writeText(url);share.textContent=t('Enlace copiado','Link copied')}}catch{share.textContent=url}};
@@ -418,6 +425,7 @@ function awardsV3(){
   const d=popPC(t('Muestra · Certificado final','Sample · Final certificate'));
   const stage=document.createElement('div');stage.className='pcMockStage';
   stage.innerHTML='<div class="pcMockSheet"><div class="pcMockBrand" role="img" aria-label="PinguColor"></div><div class="pcMockBird" role="img" aria-label="PinguColor"></div><div class="pcMockCopy"><small>✦ PREMIUM ✦</small>'+t('Máster<br>PinguColor','PinguColor<br>Master')+'<i>✦ ★ ✦</i></div><div class="pcMockSeal">★</div><div class="pcMockTag">'+t('MUESTRA','SAMPLE')+'</div></div>';
+  const credit=document.createElement('div');credit.className='pcMockCredit';credit.textContent=pcIssueLine();stage.firstChild.append(credit);
   const note=document.createElement('p');note.textContent=t('¡Tu nombre irá en el certificado de verdad! Completa los 300 dibujos de las 20 colecciones para descubrirlo.','Your name goes on the real certificate! Finish all 300 drawings in the 20 collections to reveal it.');
   d.append(stage,note)
  };
@@ -446,7 +454,9 @@ function showV3(id){
  for(const key of panels)$('#'+key).hidden=key!==id;
  $('#gallery').hidden=true;
  if(id==='masterCollection'&&!$('#masterCards').childElementCount)masterInit();
- if(id==='advancedMandalas'&&!$('#mandalaCards').childElementCount)advancedInit();
+ if(id==='advancedMandalas'&&!$('#mandalaCards').childElementCount){
+  advancedInit();$('.pcRosette').replaceChildren(colourGuide(pcMagic(canvas(550),0),520,550))
+ }
  if(id==='categoryAwards')categoryAwardsInit();
  if(id==='collections')favorites();
  const panel=$('#'+id);if(!panel)return;
