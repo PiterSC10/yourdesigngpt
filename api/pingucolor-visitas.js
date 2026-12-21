@@ -16,7 +16,7 @@ export function createHandler({fetcher=fetch,endpoint=BACKEND}={}){
   try{
    const response=await fetcher(url,{redirect:'follow',signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('Backend unavailable');
    const data=await response.json();if(data.sitio!=='pingucolor'||!count(data.mes)||data.mes<data.hoy||data.mes>data.total||data.error||!count(data.total)||!count(data.hoy)||data.hoy>data.total||!/^\d{4}-\d{2}-\d{2}$/.test(data.fecha)||data.registroPausado!==false)throw Error('Invalid aggregate');
-   const out={mes:data.mes,total:data.total,hoy:data.hoy,fecha:data.fecha,zona:'Europe/Madrid',criterio:'Una visita por sesión de navegador',registroPausado:false};
+   const out={mes:data.mes,total:data.total,hoy:data.hoy,fecha:data.fecha,zona:'Europe/Madrid',criterio:'Una visita por entrada o recarga con estadísticas aceptadas',registroPausado:false};
    if(req.method==='POST'){if(typeof data.registrada!=='boolean')throw Error('Write not acknowledged');out.registrada=data.registrada;}
    if(url.searchParams.has('stats')){if(!Array.isArray(data.historial)||!data.historial.every(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.fecha)&&count(r.visitas)))throw Error('Invalid history');out.historial=data.historial.map(r=>({fecha:r.fecha,visitas:r.visitas}));}
    return send(200,out);

@@ -74,7 +74,7 @@ const pcFamily=(()=>{
  }
  function switchTo(p){
   localStorage.setItem('pc-current',p);
-  const u=new URL(location.href);u.searchParams.delete('category');u.hash='world';history.replaceState(null,'',u.href);location.reload()
+  const u=new URL(location.href);u.searchParams.delete('category');u.hash='world';history.replaceState({pcSwitch:true},'',u.href);location.reload()
  }
  async function create(raw){
   await pending;const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -179,5 +179,5 @@ const pcFamily=(()=>{
   pcButton(section,t('☁️ Copias y dispositivos','☁️ Backups and devices'),backups,'pcPill');
   const root=document.createElement('div');root.id='pcResume';document.getElementById('free').before(root);refresh()
  }
- return {storage,init,attach,draft,wait:()=>pending}
+ return {profileMenu,backups,storage,init,attach,draft,wait:()=>pending}
 })();

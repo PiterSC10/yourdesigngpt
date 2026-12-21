@@ -17,7 +17,37 @@ function openPanel(heading,html){
  $('#heading').textContent=heading;body.innerHTML=html;modal.showModal();modal.scrollTop=0;
 }
 $('#close').onclick=()=>modal.close();
-$('#help').onclick=()=>openPanel(t('Cómo funciona','How it works'),t('<p>1. Elige un dibujo o pulsa «Sorpréndeme».</p><p>2. Toca un color y luego una zona blanca. También puedes dibujar con el pincel y borrar tus trazos.</p><p>3. Guarda tu obra en PNG o descarga un PDF para imprimir en A4. Combina tus favoritos en un cuaderno con Plus o Premium.</p><p>Guarda tu dibujo antes de cerrar el estudio.</p>','<p>1. Pick a drawing or press Surprise me.</p><p>2. Choose a colour and tap a white area. Try the brush and eraser too.</p><p>3. Save your art as a PNG or print the A4 PDF. Create books with Plus or Premium.</p><p>Save your art before closing the studio.</p>'));
+function pcHelp(){
+ if(document.querySelector('dialog.pcGuide[open]'))return;
+ const d=popPC(t('Descubre PinguColor','Discover PinguColor'));d.classList.add('pcGuide');
+ const intro=document.createElement('div');intro.className='pcHelloGuide';
+ const img=document.createElement('img');img.src='pinti.png';img.alt='PinguColor';intro.append(img);
+ const welcome=document.createElement('strong');welcome.textContent=t('¡Hola, artista! ¿Qué quieres hacer?','Hi, artist! What would you like to do?');intro.append(welcome);d.append(intro);
+ const grid=document.createElement('div');grid.className='pcGuideGrid';d.append(grid);
+ const jump=id=>$(id).scrollIntoView({block:'start'});
+ const steps=[
+ ['🐧','Mi perfil','My profile','En Mi mundo, elige un avatar y un apodo. También puedes pintar directamente sin registrarte.','Choose an avatar and nickname in My world. You can also paint without signing up.',()=>$('#pcArtistProfile').click()],
+ ['👨‍👩‍👧‍👦','Mi familia','My family','¿Compartís la tablet? Crea hasta cuatro perfiles. Elige el tuyo antes de pintar para tener tu propio museo.','Sharing a tablet? Create up to four profiles. Pick yours before painting to keep your own museum.',()=>pcFamily.profileMenu()],
+ ['🎨','Empieza a pintar','Start painting','Elige uno de los ocho dibujos gratis o pulsa «Sorpréndeme». Las fichas con candado indican qué plan necesitas.','Pick a free sheet or try Surprise me. Locked pictures need a plan.',()=>jump('#samples')],
+ ['🖌️','Prueba el pincel','Try the brush','Practica con la jirafa. Elige un color y toca una zona para rellenarla. Arrastra el pincel, amplía con el zoom y usa ↶ para deshacer.','Try the giraffe. Choose a colour and tap an area to fill it. Drag the brush, zoom in or press ↶ to undo.',()=>studio(0)],
+ ['💾','Sigue pintando','Keep painting','Espera a ver «Borrador guardado». Al volver, pulsa «Continuar donde lo dejaste». Con Guardar conservas otra versión en este navegador.','Wait for Draft saved. Next time, choose Continue where you left off. Save keeps a separate version in this browser.',()=>$('#pcResume button')?.click()||(!$('#pcResume button')&&jump('#samples'))],
+ ['❤️','Mis favoritos','Favourites','Toca el corazón antes o después de pintar. Vuelve a tocarlo para quitar el favorito. Tu museo queda igual.','Tap the heart at any time. Tap again to remove a favourite. Your museum stays the same.',()=>$('#favV3').click()],
+ ['🖼️','Mi museo','My museum','Colorea el 60 % del interior y pulsa «Terminar obra». La marca azul muestra u oculta la obra en el museo.','Colour 60% of the inside and press Finish artwork. The blue tick shows or hides it in your museum.',()=>$('#myMuseum').click()],
+ ['🏆','Mis grandes logros','My achievements','En Premium, termina 15 dibujos de una colección para lograr su diploma. Reúne los 20 para el certificado final. También hay retos de banderas, mandalas y Master Artist.','With Premium, finish 15 pictures per collection for a diploma. Collect 20 for the final certificate. Try flags, mandalas and Master Artist too.',()=>showV3('categoryAwards')],
+ ['📚','Mis cuadernos','My books','Descarga o imprime una ficha desde el editor. Con Plus reúne hasta 20 páginas en un PDF y con Premium hasta 50.','Print a sheet in the studio or create a PDF book with up to 20 pages on Plus or 50 on Premium.',()=>tier?book():families('plus')],
+ ['☁️','Copias y dispositivos','Backups and devices','Con un adulto, guarda una copia del perfil y ábrela en otro dispositivo. Se abre por separado. La nube de Plus y Premium requiere verificar el correo y guardar la copia manualmente.','With an adult, save your profile and open it separately on another device. Plus and Premium cloud backups require a verified email and a manual save.',()=>pcFamily.backups()],
+ ['⭐','Planes en familia','Family plans','Compara Gratis, Plus y Premium con un adulto. Los ocho dibujos gratuitos incluyen todas las herramientas de pintura.','Compare Free, Plus and Premium with an adult. All eight free pictures include every painting tool.',()=>jump('#planes')],
+ ['🔑','Recuperar acceso','Restore access','Pide a un adulto que use el correo de compra o del regalo y abra el enlace en 15 minutos. Para traer los dibujos, abre también tu copia.','Use the adult purchase or gift email and open the link within 15 minutes. Open your backup separately for your artwork.',()=>families('recover')]
+ ];
+ steps.forEach(([icon,es,eng,body,english,go],j)=>{
+  const card=document.createElement('article');card.style.setProperty('--glow',['#6affeb','#ffb8ea','#ffe481','#b5caff'][j%4]);
+  const h=document.createElement('h3'),p=document.createElement('p'),symbol=document.createElement('span');
+  symbol.textContent=icon;symbol.setAttribute('aria-hidden','true');h.append(symbol,(j+1)+'. '+t(es,eng));p.textContent=t(body,english);card.append(h,p);
+  const b=pcButton(card,t('¡Llévame allí!','Take me there')+' →',()=>{d.close();go()},'pcTake');
+  b.setAttribute('aria-label',b.textContent+' '+t(es,eng));grid.append(card)
+ })
+}
+$('#help').onclick=pcHelp;
 function canvas(size){
  const c=document.createElement('canvas');c.width=c.height=size;return c;
 }

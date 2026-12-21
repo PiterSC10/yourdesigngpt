@@ -78,6 +78,7 @@ function pcPersonal(){
   pcButton(d,t('Guardar','Save'),()=>{artist={face,nick:input.value.trim()};store('artist',artist);name();d.close()},'cta');
   const p=document.createElement('p');p.textContent=t('Solo en este navegador.','Only in this browser.')+' · ♥ '+[...saved].filter(allowed).length+' · 🖼 '+[...museumIds].filter(i=>!hiddenWorks.has(i)).length+' · 🏆 '+Array.from({length:20},(_,n)=>categoryCount(n)).filter(n=>n===15).length+'/20';d.append(p);pcTransfer(d)
  });
+ profile.id='pcArtistProfile';
  function name(){profile.textContent=(artist.face||icons[0])+' '+(artist.nick||t('Mi perfil','My profile'))}name();
  const daily=pcButton(bar,'',()=>studio(pcDaily()));
  function update(){daily.textContent=(artworkDone(pcDaily())?'✓ ':'⭐ ')+t('Reto del día','Daily challenge')}

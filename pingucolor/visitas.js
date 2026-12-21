@@ -2,7 +2,9 @@
  const panel=document.getElementById('pcStats');
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const fmt=new Intl.NumberFormat(en?'en-GB':'es-ES');
- const key='pingucolor.visit.v1';
+ let visitId='',counted=history.state?.pcSwitch===true;
+ if(counted)history.replaceState(null,'',location.href);
+ try{sessionStorage.removeItem('pingucolor.visit.v1')}catch{}
  const pref='pc-consent-v1',box=document.getElementById('pcConsent');
  let choice;
  try{const item=JSON.parse(localStorage.getItem(pref));if(item?.until>Date.now())choice=item.value}catch{}
@@ -12,28 +14,27 @@
  function decide(value){
    choice=value;box.hidden=true;
    try{localStorage.setItem(pref,JSON.stringify({value,until:Date.now()+180*86400000}))}catch{}
-   if(value==='yes')refresh(true);else{try{sessionStorage.removeItem(key)}catch{}refresh(false)}
+   if(value==='yes')refresh(true);else{refresh(false)}
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
  let serial=0,stamp=0,missing=false;
  const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(missing&&choice==='yes')};
  document.addEventListener('visibilitychange',update);
- window.addEventListener('pageshow',e=>{if(e.persisted)update()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){
+   visitId='';counted=false;
+   try{const item=JSON.parse(localStorage.getItem(pref));choice=item?.until>Date.now()?item.value:null}catch{}
+   refresh(choice==='yes')
+ }});
  setInterval(()=>{if(panel.getBoundingClientRect().top<innerHeight)update()},65000);
  refresh(choice==='yes');
  async function refresh(consent){
  const turn=++serial;stamp=Date.now();
  let session;
- if(consent)
- try{
-   session=sessionStorage.getItem(key);
-   if(!/^[a-f0-9]{32}$/.test(session)){
-     const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-     sessionStorage.setItem(key,id);
-     session=id;
-   }
- }catch{session=null}
+ if(consent&&!counted){
+   visitId ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+   session=visitId
+ }
  const read=async write=>{
    const r=await fetch('/api/pingucolor-visitas',{cache:'no-store',...(write?{
      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session})
@@ -42,12 +43,13 @@
    return r.json();
  };
  try{
-   let missed=consent&&!session;
+   let missed=false;
    const d=await read(session).catch(async()=>{
     if(!session)throw Error('offline');
     missed=true;return read(false)
    });
    if(turn!==serial)return;
+   if(session&&!missed)counted=true;
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
    panel.innerHTML='<div class="welcome"><div class="portrait" aria-hidden="true"></div><div class="bubble">'+
@@ -78,7 +80,7 @@
    }
    missing=!!missed;
    const note=document.createElement('small');note.style.cssText='display:block;grid-column:1/-1;text-align:center;padding:8px';
-   note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'One visit per session with optional statistics enabled.':'Una visita por sesión con estadísticas opcionales aceptadas.');
+   note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'With optional statistics, each page entry or reload counts once.':'Con estadísticas aceptadas, cada entrada o recarga cuenta una vez.');
    panel.append(note);panel.hidden=false;
  }catch{if(turn===serial){missing=choice==='yes'&&!!consent;panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}
  }

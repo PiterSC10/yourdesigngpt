@@ -395,6 +395,7 @@ async function start(){
  $('#book').onclick=$('#make').onclick=book;
  function route(){
   const key=location.hash.slice(1);
+  if(key==='guia')return pcHelp();
   if(panels.includes(key))return showV3(key);
   if(key==='pcEditions'&&!$('#pcEditionList').childElementCount)$('#pcEditionTabs button').click();
   if(['world','dibujos','planes','samples','pcEditions'].includes(key))$('#'+key).scrollIntoView();
