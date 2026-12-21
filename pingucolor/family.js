@@ -2,8 +2,8 @@
 // Preserve all original pc2 keys for the first artist. Each open tab stays bound to its artist.
 const pcFamily=(()=>{
  const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
- const ids=()=>{try{return ['home',...JSON.parse(get('pc-artists')||'[]').filter(x=>/^[a-f0-9]{24}$/.test(x))]}catch{return ['home']}};
- const current=ids().includes(get('pc-current'))?get('pc-current'):'home';
+ const ids=()=>{try{const rest=JSON.parse(get('pc-artists')||'[]').filter(x=>/^[a-f0-9]{24}$/.test(x));return rest.length&&get('pc-home-removed')==='1'?rest:['home',...rest]}catch{return ['home']}};
+ const current=ids().includes(get('pc-current'))?get('pc-current'):ids()[0];
  const prefix=p=>p==='home'?'':'pc-f-'+p+'-';
  const key=k=>prefix(current)+k;
  const storage={getItem:k=>localStorage.getItem(key(k)),setItem:(k,v)=>localStorage.setItem(key(k),v),removeItem:k=>localStorage.removeItem(key(k))};
@@ -91,7 +91,7 @@ const pcFamily=(()=>{
     if(copy.drafts.some(d=>!valid(d.i)||!picture(d.src)))throw Error('invalid');
     await access('readwrite',a=>{for(const d of copy.drafts)a.put({i:d.i,src:d.src,at:Number(d.at)||0},draftKey(id,d.i))})
    }
-   localStorage.setItem('pc-artists',JSON.stringify([...ids().slice(1),id]))
+   localStorage.setItem('pc-artists',JSON.stringify([...ids().filter(p=>p!=='home'),id]))
   }catch(e){for(const k of keys)localStorage.removeItem(k);throw e}
   switchTo(id)
  }
@@ -104,6 +104,21 @@ const pcFamily=(()=>{
   const img=document.createElement('img');img.alt='';b.prepend(img);
   const caption=document.createElement('small');caption.textContent=title(current)+' · '+names[last];b.append(caption);
   draft(last).then(d=>{if(d?.src)img.src=d.src;else if(savedArtwork(last))img.src=savedArtwork(last);else b.remove()})
+ }
+ async function removeProfile(){
+  if(!ids().includes(current))return;
+  const who=title(current);
+  if(!confirm(t('¿Seguro que quieres eliminar el perfil de ','Delete the profile of ')+who+t('? Se borrarán sus dibujos, borradores, favoritos y avances de este navegador. La compra, las copias externas y los demás perfiles se conservan. Esta acción no se puede deshacer.','? This permanently removes their artwork, drafts, favourites and progress from this browser. Purchases, external backups and other profiles stay intact.')))return;
+  await pending;
+  if(failed||!ids().includes(current))throw Error('offline');
+  const pre=prefix(current)+'pc2-',keys=Object.keys(localStorage).filter(k=>k.startsWith(pre));
+  await access('readwrite',a=>a.delete(IDBKeyRange.bound(current+':',current+':\uffff')));
+  const rest=ids().filter(p=>p!==current);
+  for(const k of keys)localStorage.removeItem(k);
+  if(current==='home'&&rest.length)localStorage.setItem('pc-home-removed','1');
+  if(!rest.length)localStorage.removeItem('pc-home-removed');
+  localStorage.setItem('pc-artists',JSON.stringify(rest.filter(p=>p!=='home')));
+  switchTo(rest[0]||'home')
  }
  function profileMenu(){
   const d=popPC(t('Mi familia','My family'));
@@ -175,9 +190,9 @@ const pcFamily=(()=>{
   if(!valid(last))access('readonly',a=>a.getAll(IDBKeyRange.bound(current+':',current+':\uffff'))).then(pics=>{if(!valid(last)&&pics.length){last=pics.sort((a,b)=>b.at-a.at).find(d=>allowed(d.i))?.i;refresh()}}).catch(()=>{});
   const section=document.createElement('div');section.className='pcFamilyBar';
   document.querySelector('#world .pc-personal').before(section);
-  pcButton(section,'👥 '+t('Mi familia','My family')+' · '+title(current),profileMenu,'pcPill');
+  pcButton(section,'👥 '+t('Mi familia','My family')+' · '+title(current),profileMenu,'pcPill').classList.add('pcFamilyName');
   pcButton(section,t('☁️ Copias y dispositivos','☁️ Backups and devices'),backups,'pcPill');
   const root=document.createElement('div');root.id='pcResume';document.getElementById('free').before(root);refresh()
  }
- return {profileMenu,backups,storage,init,attach,draft,wait:()=>pending}
+ return {removeProfile,profileMenu,backups,storage,init,attach,draft,wait:()=>pending}
 })();

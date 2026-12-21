@@ -209,8 +209,10 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',welcome,{once:true});else welcome();
  document.addEventListener('DOMContentLoaded',()=>{document.getElementById('play').onclick=play},{once:true});
- window.addEventListener('pageshow',e=>{
-  if(e.persisted&&!document.querySelector('dialog[open]'))play()
- });
- try{play()}catch(e){if(stop)stop();document.getElementById('story')?.remove();window.pintiEnter()}
+ window.addEventListener('pageshow',e=>{if(e.persisted){if(stop)stop();window.pintiEnter()}});
+ let skip=history.state?.pcSwitch===true||performance.getEntriesByType?.('navigation')?.[0]?.type==='back_forward';
+ for(const key of ['localStorage','sessionStorage']){
+  try{const mem=window[key];skip=skip||mem.getItem('pc-intro-seen')==='1';mem.setItem('pc-intro-seen','1');break}catch{}
+ }
+ try{if(skip)window.pintiEnter();else play()}catch(e){if(stop)stop();document.getElementById('story')?.remove();window.pintiEnter()}
 })();

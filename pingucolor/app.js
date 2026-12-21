@@ -941,6 +941,7 @@ async function studio(i){
  const reset=document.createElement('button');reset.type='button';reset.textContent=t('Volver a colorear desde cero','Colour again from scratch');
  reset.onclick=()=>{restored=false;back.push(snap());if(back.length>maxSteps)back.shift();forward.length=0;g.putImageData(base,0,0);sync();render()};
  $('.controls').append(reset);
+ if(premium)pcMobileDesk(controls,notice,stage);
 }
 const lessons=t(['Abecedario','Números del 1 al 100','Colorea por números','Banderas del mundo','Sistema solar','Cuerpo humano','Aprende inglés','Emociones','Señales de tráfico','Animales y hábitats','Une los puntos','Busca las diferencias'],['Spanish alphabet','Numbers 1–100','Colour by number','World flags','Solar system','Human body','Learn Spanish','Emotions','Road signs','Animals and habitats','Connect the dots','Spot the differences']);
 function lessonSticker(k){
@@ -1220,3 +1221,29 @@ function worksheet(c,{lesson:k,j,fields:f,title},guide=false){
  text(hint,500,925,42);g.restore();return c
 }
 
+
+function pcMobileDesk(controls,notice,stage){
+ const tabs=document.createElement('nav');tabs.className='pcDesk';tabs.ariaLabel=t('Herramientas','Tools');
+ const groups=[
+ [t('Color','Colour'),'#973ee5','M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6h2c6 0 3-12-6-12Z','M7 11h.2M10 7h.2M15 8h.2'],
+ [t('Relleno','Fill'),'#008a98','M3 13 12 4l8 8-9 9ZM6 3l7 7M5 13h13','M21 17v2'],
+ [t('Pincel','Brush'),'#d44771','M9 14 18 3q5-2 3 3L11 16ZM10 15Q4 13 3 21q9 0 7-6Z'],
+ [t('Sellos','Stamps'),'#b36906','M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z'],
+ [t('Guardar','Save'),'#375cca','M4 13v7h16v-7M12 3v12m-5-5 5 5 5-5']
+ ];
+ for(const el of controls.children){
+  if(el===notice)continue;
+  el.dataset.pcPage=el.matches('.colors,.pc-trays')?0:el.matches('.pc-fill-modes,.pc-how,.pc-patterns,.modes')?1:el.matches('.pc-width,.pc-brushes,input[type=range]')?2:el.matches('.pc-decor')?3:el.matches('.pc-caption')?(el.nextElementSibling?.matches('.pc-width')?2:1):4
+ }
+ function select(i){
+  controls.dataset.shelf=i;
+  [...tabs.children].forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+  controls.scrollTop=0
+ }
+ groups.forEach(([label,color,path,dots],i)=>{
+  const b=document.createElement('button');b.type='button';b.style.setProperty('--ink',color);
+  b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/><path stroke-width="3" d="'+(dots||'')+'"/></svg>'+label;
+  b.onclick=()=>select(i);tabs.append(b)
+ });
+ stage.after(tabs);select(0);
+}

@@ -71,15 +71,23 @@ function pcPersonal(){
  const bar=$('#world .pc-personal'),icons=['🐧','🐼','🦊','🐸','🦁','🐳'];
  let artist=read('artist',{})||{};
  const profile=pcButton(bar,'',()=>{
-  const d=popPC(t('Mi perfil de artista','My artist profile')),input=document.createElement('input'),choice=document.createElement('div');
+  const d=popPC(artist.nick?t('Mi perfil · Cambiar nombre','My profile · Rename'):t('Crear perfil','Create profile')),input=document.createElement('input'),choice=document.createElement('div');
   input.placeholder=t('Apodo, sin apellidos','Nickname only');input.ariaLabel=input.placeholder;input.maxLength=18;input.value=artist.nick||'';
   d.append(choice,input);let face=artist.face||icons[0];
   for(const icon of icons){const b=pcButton(choice,icon,()=>{face=icon;for(const btn of choice.children)btn.ariaPressed=String(btn===b)});b.ariaPressed=String(icon===face)}
-  pcButton(d,t('Guardar','Save'),()=>{artist={face,nick:input.value.trim()};store('artist',artist);name();d.close()},'cta');
-  const p=document.createElement('p');p.textContent=t('Solo en este navegador.','Only in this browser.')+' · ♥ '+[...saved].filter(allowed).length+' · 🖼 '+[...museumIds].filter(i=>!hiddenWorks.has(i)).length+' · 🏆 '+Array.from({length:20},(_,n)=>categoryCount(n)).filter(n=>n===15).length+'/20';d.append(p);pcTransfer(d)
+  input.required=true;
+  pcButton(d,artist.nick?t('Guardar cambios','Save changes'):t('Crear perfil','Create profile'),()=>{
+   const nick=input.value.trim().replace(/[<>&"']/g,'').trim();
+   if(!nick){input.value='';input.reportValidity();return}
+   try{pcFamily.storage.setItem('pc2-artist',JSON.stringify({face,nick}))}catch{return alert(t('No se pudo guardar el perfil.','Could not save your profile.'))}
+   artist={face,nick};name();d.close();
+   const family=document.querySelector('#world .pcFamilyName');if(family)family.textContent='👥 '+t('Mi familia','My family')+' · '+face+' '+nick
+  },'cta');
+  const p=document.createElement('p');p.textContent=t('Solo en este navegador.','Only in this browser.')+' · ♥ '+[...saved].filter(allowed).length+' · 🖼 '+[...museumIds].filter(i=>!hiddenWorks.has(i)).length+' · 🏆 '+Array.from({length:20},(_,n)=>categoryCount(n)).filter(n=>n===15).length+'/20';d.append(p);pcTransfer(d);
+  const del=pcButton(d,t('Eliminar perfil','Delete profile'),()=>pcFamily.removeProfile().catch(()=>alert(t('No se pudo completar la eliminación. Comprueba el almacenamiento del navegador.','Could not finish deleting the profile. Check browser storage.'))),'outline');del.style.cssText='display:block;margin:20px auto 4px;color:#a21c42;border-color:#edb3c2;background:white'
  });
  profile.id='pcArtistProfile';
- function name(){profile.textContent=(artist.face||icons[0])+' '+(artist.nick||t('Mi perfil','My profile'))}name();
+ function name(){profile.textContent=(artist.face||icons[0])+' '+(artist.nick?t('Mi perfil · ','My profile · ')+artist.nick:t('Crear perfil','Create profile'))}name();
  const daily=pcButton(bar,'',()=>studio(pcDaily()));
  function update(){daily.textContent=(artworkDone(pcDaily())?'✓ ':'⭐ ')+t('Reto del día','Daily challenge')}
  update();document.addEventListener('pcProgress',update);
