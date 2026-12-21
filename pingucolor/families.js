@@ -186,6 +186,8 @@ function celebrate(i){
  museumIds.add(i);refreshArtworkBadges(i);updatePersonal();
  const diploma=i<300&&categoryCount(Math.floor(i/15))===15;
  if(diploma||i>=500&&i<520&&masterDone.size===20||i>=520&&mandalaDone.size===50)pcParty();
+ if(diploma&&pcGrandReady())return ping(t('👑 ¡20 de 20! Abre tu certificado final en Mis grandes logros.','👑 20 of 20! Open your final certificate in My achievements.'));
+ if(i>=500&&i<520&&pcArtistReady())return ping(t('🏅 ¡Has ganado el diploma Master Artist!','🏅 You earned the Master Artist diploma!'));
  ping(diploma?t('🏆 ¡Diploma conseguido! Mira tus logros.','🏆 Diploma earned! Check your achievements.'):t('🌟 ¡Obra terminada!','🌟 Artwork complete!'))
 }
 function museumToggle(i){
@@ -410,11 +412,28 @@ function awardsV3(){
  }
  updateJourney();
  $('#categoryAwardCount').textContent='🏆 '+completed+' / 20 '+t('diplomas','awards');
- const grand=$('#categoryGrand');grand.hidden=locked||completed!==20;grand.textContent=grand.hidden?'':t('👑 Mi certificado Máster PinguColor · 20/20','👑 My PinguColor Master certificate · 20/20');
- let honours=$('#pcHonours');if(!honours){honours=document.createElement('div');honours.id='pcHonours';list.before(honours)}
+ $('#pcFinals').hidden=false;
+ $('#pcSampleTab').onclick=()=>{
+  const d=popPC(t('Muestra · Certificado final','Sample · Final certificate'));
+  const stage=document.createElement('div');stage.className='pcMockStage';
+  stage.innerHTML='<div class="pcMockSheet"><div class="pcMockBrand" role="img" aria-label="PinguColor"></div><div class="pcMockBird" role="img" aria-label="PinguColor"></div><div class="pcMockCopy"><small>✦ PREMIUM ✦</small>'+t('Máster<br>PinguColor','PinguColor<br>Master')+'<i>✦ ★ ✦</i></div><div class="pcMockSeal">★</div><div class="pcMockTag">'+t('MUESTRA','SAMPLE')+'</div></div>';
+  const note=document.createElement('p');note.textContent=t('¡Tu nombre irá en el certificado de verdad! Completa los 300 dibujos de las 20 colecciones para descubrirlo.','Your name goes on the real certificate! Finish all 300 drawings in the 20 collections to reveal it.');
+  d.append(stage,note)
+ };
+ const grand=$('#categoryGrand'),artist=$('#pcArtistClaim'),ac=masterDone.size;
+ $('#pcArtistGoal').hidden=locked||!shop.masterAvailable;
+ for(const [button,key,done] of [[grand,'Final',completed],[artist,'Artist',ac]]){
+  const final=key==='Final',won=!locked&&done===20;
+  button.closest('article').classList.toggle('won',won);
+  $('#pc'+key+'Bar').value=done;
+  $('#pc'+key+'Count').textContent=final?completed+'/20 '+t('diplomas','diplomas')+' · '+(locked?0:categoryDone.size)+'/300 '+t('dibujos','drawings'):ac+'/20 '+t('obras de Master Artist','Master Artist works');
+  $('#pc'+key+'Hint').textContent=won?t('¡Lo conseguiste! Personaliza tu premio.','You did it! Personalise your award.'):final?t('🔒 Completa las 20 colecciones de arriba.','🔒 Finish all 20 collections above.'):t('🔒 Completa los 20 retos de artista por separado.','🔒 Complete the separate set of 20 artist challenges.');
+  button.hidden=!final&&!won;button.disabled=!won;button.textContent=final?(won?t('👑 Abrir certificado final','👑 Open final certificate'):t('🔒 Certificado final','🔒 Final certificate')):t('🏅 Abrir diploma Master Artist','🏅 Open Master Artist diploma');
+ }
+ artist.onclick=()=>pcAwardEditor('artist');
+ let honours=$('#pcHonours');if(!honours){honours=document.createElement('div');honours.id='pcHonours';$('#pcFinals').after(honours)}
  honours.replaceChildren();
  if(!locked){
-  if(masterDone.size>=15&&shop.masterAvailable)pcButton(honours,masterDone.size===20?'🏆 Master Artist':t('🏅 Diploma de artista','🏅 Artist award'),()=>awardDialog(null,masterDone.size));
   if(mandalaDone.size>=25&&shop.mandalasAvailable)pcButton(honours,mandalaDone.size===50?t('🏆 Maestro de mandalas','🏆 Mandala Master'):t('🏅 25 mandalas','🏅 25 mandalas'),()=>{advancedProgress();$('#mandalaDiploma').click()})
  }
 }
@@ -461,7 +480,7 @@ function updateJourney(){
  const count=categoryDone.size,total=Array.from({length:20},(_,i)=>categoryCount(i)).filter(n=>n===15).length;
  const cabinet=$('#pcCabinet');
  if(cabinet){
-  cabinet.querySelector('.lesson-sky').classList.toggle('pcWon',total>0||masterDone.size>=15||mandalaDone.size>=25);
+  cabinet.querySelector('.lesson-sky').classList.toggle('pcWon',total>0||masterDone.size===20||mandalaDone.size>=25);
   cabinet.querySelector('.lesson-count').textContent=total+'/20 '+t('diplomas','awards')
  }
  bar.innerHTML='<span>🎨 '+count+'/300 '+t('obras','artworks')+'</span><progress aria-label="'+t('Obras terminadas','Finished artwork')+'" value="'+count+'" max="300"></progress><span>🏆 '+total+'/20 '+t('diplomas','awards')+'</span>';

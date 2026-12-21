@@ -4,9 +4,9 @@ function masterProgress(){
  const count=valid.length;
  $('#masterCount').textContent=count+'/20';
  $('#masterProgress').value=count;
- $('#masterMilestone').textContent=count>=20?t('🏆 Master Artist · Colección completa','🏆 Master Artist · Collection complete'):count>=15?t('🏅 Diploma de artista desbloqueado','🏅 Artist diploma unlocked'):count>=10?t('🥈 Artista de plata · Próximo reto: 15','🥈 Silver artist · Next goal: 15'):count>=5?t('🥉 Artista de bronce · Próximo reto: 10','🥉 Bronze artist · Next goal: 10'):t('Próximo reto: 5 obras terminadas','Next goal: 5 finished pictures');
- $('#masterDiploma').hidden=tier!==2||count<15;
- $('#masterDiploma').textContent=count<15?'':count===20?t('Mi diploma Master Artist','My Master Artist diploma'):t('Mi diploma de artista','My artist diploma');
+ $('#masterMilestone').textContent=count===20?t('🏆 ¡Diploma Master Artist conseguido!','🏆 Master Artist diploma earned!'):t('Obras que te faltan para el diploma: ','Works left for your diploma: ')+(20-count);
+ $('#masterDiploma').hidden=!pcArtistReady();
+ $('#masterDiploma').textContent=t('Mi diploma Master Artist','My Master Artist diploma');
  return count;
 }
 function masterInit(){
@@ -30,11 +30,7 @@ function masterInit(){
  $('#masterToggle').hidden=tier===2;
  $('#masterToggle').onclick=()=>families('premium');
  masterProgress();
- $('#masterDiploma').onclick=()=>{
-  if(tier!==2||masterProgress()<15)return;
-  openPanel(t('Tu diploma PinguColor','Your PinguColor diploma'),'<div class="master-award"><p>'+t('¡Enhorabuena! Escribe tu nombre para descargar el diploma.','Congratulations! Enter your name to download the diploma.')+'</p><input id="masterName" maxlength="48" placeholder="'+t('Nombre del artista','Artist name')+'" aria-label="'+t('Nombre del artista','Artist name')+'"><button id="masterDownload" class="cta">'+t('Descargar diploma A4','Download A4 diploma')+'</button></div>');
-  $('#masterDownload').onclick=e=>masterDiploma(e.target,$('#masterName').value.trim(),masterProgress());
- };
+ $('#masterDiploma').onclick=()=>pcAwardEditor('artist');
 }
 
 // Count only the enclosed colouring regions, never the white sheet exterior.
@@ -115,20 +111,21 @@ function masterStudio(c,i,base){
 }
 async function masterDiploma(button,name,count,award=null){
  if(tier!==2)return;
- if(!award&&(count<15||count!==masterDone.size||count>20))return;
- if(award&&award.category==null){
+ if(!award)return;
+ if(award.file==='Master-Artist'&&(!pcArtistReady()||count!==20))return;
+ if(award.category==null&&award.file!=='Master-Artist'){
   if(award.image===520){if(count<25||count!==mandalaDone.size||count>50)return}
   else if(award.file!=='Gran-Maestro'||count!==300||categoryDone.size!==300)return
  }
  button.disabled=true;
  try{
   await loadPDF();
-  if(award?.category!=null||award?.file==='Gran-Maestro'){
-   const n=award.category,grand=award.file==='Gran-Maestro';
-   if(grand){if(!pcGrandReady())return}else{
+  if(award.category!=null||award.file==='Gran-Maestro'||award.file==='Master-Artist'){
+   const n=award.category,grand=award.file==='Gran-Maestro',artist=award.file==='Master-Artist';
+   if(grand||artist){if(artist?!pcArtistReady():!pcGrandReady())return}else{
    if(!Number.isInteger(n)||n<0||n>=20||categoryCount(n)!==15)return;
    await ensureArt([n*15])}await document.fonts.ready;
-   const page=grand?pcGrand(2970,name):pcCertificate(n,2970,false,name);
+   const page=grand||artist?pcGrand(3508,name,artist):pcCertificate(n,2970,false,name);
    const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
    certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);certificate.save(grand?'Master-PinguColor.pdf':'PinguColor-'+award.file+'.pdf');return
   }
