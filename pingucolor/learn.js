@@ -295,7 +295,7 @@ function pcTransfer(d){
     if(/^pc2-(saved|hide-work|hide-check|category-done|mandala-done|casual-done|master-done)$/.test(k)){
      const arr=JSON.parse(v),prev=JSON.parse(localStorage.getItem(k)||'[]');
      if(Array.isArray(arr)&&Array.isArray(prev))localStorage.setItem(k,JSON.stringify([...new Set([...prev,...arr.filter(x=>Number.isInteger(x)&&x>=0&&x<1105)])]))
-    }else if(!localStorage.getItem(k)&&(/^pc2-work-\d{1,4}$/.test(k)&&/^data:image\/(webp|png|jpeg);base64,/.test(v)||/^pc2-(practice|mandala-style)-\d{3}$/.test(k)&&['original','cards','petals'].includes(v)))localStorage.setItem(k,v)
+    }else if(!localStorage.getItem(k)&&(/^pc2-work-\d{1,4}$/.test(k)&&/^data:image\/(webp|png|jpeg);base64,/.test(v)||/^pc2-(practice|mandala-style)-\d{3}$/.test(k)&&['original','cards','petals','vip'].includes(v)))localStorage.setItem(k,v)
    }
    child.postMessage('pc-ok',from);child=null;
    hint.textContent=t('Dibujos copiados.','Pictures copied.');pcButton(d,t('Actualizar mi colección','Reload my collection'),()=>location.reload(),'cta')

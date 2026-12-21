@@ -144,6 +144,10 @@ function picture(i,size){
 
  const c=canvas(size),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='white';g.fillRect(0,0,size,size);
+ if(i>=520&&i<570&&allowed(i)&&!pcVintage(i)){
+  try{localStorage.setItem('pc2-mandala-style-'+i,'vip')}catch{}
+  return pcMagic(c,i-520)
+ }
  if([523,544,548].includes(i)&&allowed(i)&&useNewMandala(i)){
   const petals=({523:8,544:12,548:16})[i];g.translate(size/2,size/2);g.scale(size/1000,size/1000);g.lineWidth=4.4;g.strokeStyle='#171526';
   for(let band=0;band<3;band++){
@@ -462,7 +466,7 @@ async function studio(i){
   if(target!==view.width)view.width=view.height=target;
   const ctx=view.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(c,ox*size,oy*size,size/zoom,size/zoom,0,0,target,target);
   // Repaint contours in display coordinates at high zoom without touching saved pixels.
-  if(zoom>1&&typeof art.get(i)==='string'&&contours.has(i)&&!newPractice(i)){
+  if(zoom>1&&typeof art.get(i)==='string'&&contours.has(i)&&!(i>=520&&i<570&&!pcVintage(i))&&!newPractice(i)){
    const k=target*zoom;
    ctx.save();ctx.translate((.04-ox)*k,(.04-oy)*k);ctx.scale(.92*k/600,.92*k/600);
    ctx.lineJoin='round';ctx.lineWidth=1.15;ctx.fillStyle=ctx.strokeStyle='#000';

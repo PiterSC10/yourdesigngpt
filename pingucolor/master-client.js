@@ -204,10 +204,10 @@ function advancedProgress(){
 function advancedInit(){
  $('#advancedMandalas').hidden=!shop.mandalasAvailable;if(!shop.mandalasAvailable)return;
  const list=$('#mandalaCards');list.replaceChildren();mandalaNames.forEach(([es,eng],j)=>{
- const id=520+j;names[id]=t(es,eng);
+ const id=520+j;names[id]=pcVintage(id)?t(...pcOldNames[j]):t(es,eng);
  const b=document.createElement('button');b.className='tile master-card';b.type='button';
  if(tier===2&&allowed(id)){b.append(picture(id,320));b.onclick=()=>studio(id);}
- else{const im=new Image();im.src=mandalaPreviews[j];im.alt='';im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families();}
+ else{const im=pcMagic(canvas(156),j);im.setAttribute('aria-hidden','true');im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families();}
  const label=document.createElement('span');label.textContent=(allowed(id)?'':'🔒 ')+names[id];b.append(label);list.append(b);artworkBadge(b,id);
  });
  $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families();advancedProgress();

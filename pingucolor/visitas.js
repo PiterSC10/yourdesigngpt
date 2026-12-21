@@ -3,7 +3,25 @@
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const fmt=new Intl.NumberFormat(en?'en-GB':'es-ES');
  const key='pingucolor.visit.v1';
+ const pref='pc-consent-v1',box=document.getElementById('pcConsent');
+ let choice;
+ try{const item=JSON.parse(localStorage.getItem(pref));if(item?.until>Date.now())choice=item.value}catch{}
+ const edit=document.getElementById('pcConsentEdit');
+ edit.onclick=e=>{e.preventDefault();box.hidden=false;document.getElementById('pcNo').focus()};
+ box.hidden=!!choice&&location.hash!=='#cookies';
+ function decide(value){
+   choice=value;box.hidden=true;
+   try{localStorage.setItem(pref,JSON.stringify({value,until:Date.now()+180*86400000}))}catch{}
+   if(value==='yes')refresh(true);else try{sessionStorage.removeItem(key)}catch{}
+ }
+ document.getElementById('pcYes').onclick=()=>decide('yes');
+ document.getElementById('pcNo').onclick=()=>decide('no');
+ let serial=0;
+ refresh(choice==='yes');
+ async function refresh(consent){
+ const turn=++serial;
  let session;
+ if(consent)
  try{
    session=sessionStorage.getItem(key);
    if(!/^[a-f0-9]{32}$/.test(session)){
@@ -21,6 +39,7 @@
  };
  try{
    const d=await read(session).catch(()=>read(false));
+   if(turn!==serial)return;
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
    panel.innerHTML='<div class="welcome"><div class="portrait" aria-hidden="true"></div><div class="bubble">'+
@@ -50,5 +69,6 @@
      charts.append(box);
    }
    panel.hidden=false;
- }catch{panel.hidden=true}
+ }catch{if(turn===serial)panel.hidden=true}
+ }
 })();

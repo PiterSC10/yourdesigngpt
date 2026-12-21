@@ -327,7 +327,7 @@ async function start(){
  seq.forEach((id,j)=>names[id]=(n===22?[t('Laberinto','Maze'),t('Laberinto','Maze'),t('Calcula','Calculate'),t('Cuenta','Count'),t('Completa','Complete')][Math.floor(j/10)]:name)+' · '+(j+1));
 
  });
- masterNames.forEach((v,j)=>names[500+j]=t(...v));mandalaNames.forEach((v,j)=>names[520+j]=t(...v));homeV3();
+ masterNames.forEach((v,j)=>names[500+j]=t(...v));mandalaNames.forEach((v,j)=>names[520+j]=t(...(pcVintage(520+j)?pcOldNames[j]:v)));homeV3();
  $('#giftRedeemButton').hidden=!shop.giftReady;
  $('#giftRedeemButton').onclick=giftDialog;
  $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 fichas originales · 535 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original sheets · 535 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
@@ -432,10 +432,25 @@ function deckV3(page=0){
   const seq=items(n),have=seq.filter(allowed).length;
   vCard(deck,groups[n],seq.length+t(' dibujos',' drawings'),huesV3[n],n,()=>gallery(n),!have)
  }
- $('#pageV3').replaceChildren();
- for(let j=0;j<3;j++){
-  const b=document.createElement('button');b.textContent=['1 – 8','9 – 16','17 – 24'][j];b.setAttribute('aria-pressed',String(j===page));b.onclick=()=>{deckV3(j);$('#dibujos').scrollIntoView()};$('#pageV3').append(b)
+ const nav=$('#pageV3');nav.replaceChildren();nav.setAttribute('role','navigation');nav.ariaLabel=t('Páginas de colecciones','Collection pages');
+ function go(j){
+  if(j<0||j>2||j===page)return;
+  deckV3(j);$('#dibujos').scrollIntoView({block:'start'});
+  nav.querySelector('[aria-pressed=true]').focus({preventScroll:true})
  }
+ function add(label,j,aria){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.disabled=j<0||j>2;btn.onclick=()=>go(j);
+  if(aria){btn.ariaLabel=aria;btn.className='pcDir'}else btn.setAttribute('aria-pressed',String(j===page));
+  nav.append(btn)
+ }
+ add('‹',page-1,t('Página anterior','Previous page'));
+ for(let j=0;j<3;j++)add((8*j+1)+'–'+(8*j+8),j);
+ add('›',page+1,t('Página siguiente','Next page'));
+ nav.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(page+(e.key==='ArrowRight'?1:-1))}}
+ let x,y;
+ nav.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
+ nav.ontouchend=e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y)*1.6)go(page+(dx<0?1:-1))};
+
 }
 function updateJourney(){
  const bar=$('#pc-journey');if(!bar||tier!==2)return;
@@ -460,12 +475,12 @@ function homeV3(){
  }
  const data=[
  [t('Mis grandes logros','My achievements'),t('20 diplomas','20 diplomas'),42,'🏆','categoryAwards'],
- [t('Aprende con PinguColor','Learn with PinguColor'),t('535 fichas','535 sheets'),166,'📚','school'],
  [t('Reto de artistas','Artist challenge'),'Master Artist',334,'🎨','masterCollection'],
  [t('Mandalas mágicos','Magic mandalas'),t('50 mandalas','50 mandalas'),263,'🌸','advancedMandalas'],
+ [t('Aprende con PinguColor','Learn with PinguColor'),t('535 fichas','535 sheets'),166,'📚','school'],
  [t('Crea tu libro','Make a book'),t('Hasta ','Up to ')+(tier===1?20:50)+t(' páginas',' pages'),203,'📖','book'] ];
  data.forEach(([title,subtitle,hue,icon,key],n)=>{
-  if(n===2&&!shop.masterAvailable||n===3&&!shop.mandalasAvailable)return;
+  if(key==='masterCollection'&&!shop.masterAvailable||key==='advancedMandalas'&&!shop.mandalasAvailable)return;
   const entry=vCard(deck,title,subtitle,hue,icon,()=>key==='book'?book():showV3(key),n<4?tier!==2:n===4&&!tier,n<4?'PREMIUM':n===4?'PLUS + PREMIUM':'');
   if(key==='categoryAwards'){entry.id='pcCabinet';updateJourney()}
  });
