@@ -224,7 +224,11 @@ function card(parent,i){
  const wrap=document.createElement('div');wrap.className='wrap';parent.append(wrap);
  const open=allowed(i);
  const rank=Math.min(2,Math.floor((i<300?i%15:(i-300)%50)/(i<300?5:17)));const b=tile(wrap,i,names[i]+' · '+t(['4+ Fácil','6+ Medio','9+ Difícil'],['4+ Easy','6+ Medium','9+ Hard'])[rank],()=>studio(i));
- if(!open){b.onclick=()=>families();b.classList.add('locked');b.lastChild.textContent='🔒 '+(i<180&&i%15<10?'Plus':'Premium');return}
+ if(!open){
+  const plus=i<180&&i%15<10;
+  b.onclick=()=>families(plus?'plus':'premium');b.classList.add('locked');
+  b.lastChild.textContent='🔒 '+names[i]+' · '+(plus?'Plus':'Premium');return
+ }
 
 }
 function favorites(){

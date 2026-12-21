@@ -22,13 +22,13 @@ function masterInit(){
    card.onclick=()=>studio(id);
   }else{
    const preview=new Image();preview.src=masterPreviews[j];preview.alt='';preview.className='master-preview';card.classList.add('locked');
-   card.append(preview);card.onclick=()=>families();
+   card.append(preview);card.onclick=()=>families('premium');
   }
   const label=document.createElement('span');label.textContent=(tier!==2?'🔒 ':'')+names[id];card.append(label);list.append(card);artworkBadge(card,id);
  });
  $('#masterProgressWrap').hidden=tier!==2;
  $('#masterToggle').hidden=tier===2;
- $('#masterToggle').onclick=()=>families();
+ $('#masterToggle').onclick=()=>families('premium');
  masterProgress();
  $('#masterDiploma').onclick=()=>{
   if(tier!==2||masterProgress()<15)return;
@@ -207,9 +207,9 @@ function advancedInit(){
  const id=520+j;names[id]=pcVintage(id)?t(...pcOldNames[j]):t(es,eng);
  const b=document.createElement('button');b.className='tile master-card';b.type='button';
  if(tier===2&&allowed(id)){b.append(picture(id,320));b.onclick=()=>studio(id);}
- else{const im=pcMagic(canvas(156),j);im.setAttribute('aria-hidden','true');im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families();}
+ else{const im=pcMagic(canvas(156),j);im.setAttribute('aria-hidden','true');im.className='master-preview';b.classList.add('locked');b.append(im);b.onclick=()=>families('premium');}
  const label=document.createElement('span');label.textContent=(allowed(id)?'':'🔒 ')+names[id];b.append(label);list.append(b);artworkBadge(b,id);
  });
- $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families();advancedProgress();
+ $('#mandalaProgressWrap').hidden=tier!==2;$('#mandalaToggle').hidden=tier===2;$('#mandalaToggle').onclick=()=>families('premium');advancedProgress();
 }
 

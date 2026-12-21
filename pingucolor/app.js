@@ -956,9 +956,41 @@ function school(){
   const count=number+t(' fichas',' sheets');
   button.setAttribute('aria-label',name+' · '+count+(unlocked?'':t(' · Premium bloqueado',' · Premium locked')));
   button.innerHTML='<span class="lesson-sky">'+lessonSticker(k)+'<span class="lesson-state" aria-hidden="true">'+(unlocked?'→':'<svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10V7a5 5 0 0110 0v3"/><rect x="2" y="9" width="16" height="11" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#38205a"/></svg>')+'</span></span><span class="lesson-name">'+name+'</span><span class="lesson-count">'+count+'</span>';
-  if(unlocked)button.setAttribute('aria-pressed','false');
-  button.onclick=()=>{
-   if(!unlocked)return families(tier?'upgrade':'premium');
+  button.setAttribute('aria-pressed','false');
+  let sampleList;
+  button.onclick=async()=>{
+   if(!unlocked){
+    for(const card of list.children)card.setAttribute('aria-pressed',String(card===button));
+    search.hidden=true;search.style.display='none';pages.replaceChildren();
+    const status=document.createElement('p');status.textContent=t('Cargando fichas…','Loading sheets…');pages.append(status);
+    try{
+     if(!sampleList){
+      const response=await fetch('samples-'+k+'.json?v=62');
+      if(!response.ok)throw Error('preview');
+      sampleList=await response.json()
+     }
+     if(!pages.contains(status))return;
+     pages.replaceChildren();
+     const more=document.createElement('button');more.className='outline';more.textContent=t('Ver más','Show more');
+     const entries=sampleList.slice();
+     if(k===3)entries.sort((a,b)=>a[+en].localeCompare(b[+en],en?'en':'es'));
+     if(k===11)entries.push(...entries.splice(0,12));
+     let next=0;
+     function drawBatch(){
+      more.remove();
+      for(const row of entries.slice(next,next+12)){
+       const b=document.createElement('button'),img=new Image(),label=document.createElement('span');
+       b.type='button';b.className='tile locked';img.alt='';img.loading='lazy';img.draggable=false;
+       img.src=k===3?'flags/'+row[2]+'.svg':'data:image/webp;base64,'+row[2];
+       label.textContent='🔒 '+row[+en]+' · Premium';
+       b.append(img,label);b.onclick=()=>families('premium');pages.append(b)
+      }
+      next+=12;if(next<entries.length)pages.append(more)
+     }
+     more.onclick=drawBatch;drawBatch();pages.scrollIntoView({block:'start'})
+    }catch{status.textContent=t('No se pudieron cargar las fichas. Vuelve a tocar la colección.','Could not load sheets. Tap the collection again.')}
+    return
+   }
    for(const card of list.children)card.setAttribute('aria-pressed',String(card===button));
    pages.replaceChildren();let next=0;
    const more=document.createElement('button');more.className='outline';more.textContent=t('Ver más','Show more');
