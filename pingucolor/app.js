@@ -565,7 +565,7 @@ async function studio(i){
  let metallicTone=false;
  const moreColors=boxOf('pc-trays'),swatches=[];
  function showColor(hex,metal=false){
-  color=hex;metallicTone=metal;chip.style.background='#'+hex;chip.title='#'+hex;
+  color=hex;metallicTone=metal;controls.querySelector('.pcNib')?.refresh?.();chip.style.background='#'+hex;chip.title='#'+hex;
   updatePointer();
   for(const b of swatches)b.ariaPressed=String(b.dataset.hex===hex&&b.classList.contains('metallic-swatch')===metal);
   if(premium&&samples.length)previewFill()
@@ -573,7 +573,7 @@ async function studio(i){
  palettes.forEach(([label,hues],group)=>{
   const tray=boxOf('pc-tray'),grid=boxOf('palette-swatches');
   tray.style.setProperty('--tone','#'+hues[3]);tray.append(heading(label||t('Colores','Colours')),grid);
-  for(const hex of hues){
+  for(const hex of (group?hues:['ffffff','000000',...hues.filter(v=>!['ffffff','000000'].includes(v))])){
    const b=document.createElement('button');b.style.background='#'+hex;b.dataset.hex=hex;b.ariaLabel=(label||'')+' #'+hex;b.title=b.ariaLabel;
    if(group===11)b.classList.add('metallic-swatch');
    b.onclick=()=>{showColor(hex,group===11);if(mode===2||mode===8||mode===13)modes[1].click()};grid.append(b);swatches.push(b)
@@ -627,7 +627,7 @@ async function studio(i){
   t(['Madera','Ladrillo','Hierba','Arena','Agua'],['Wood','Brick','Grass','Sand','Water']).forEach(v=>effects.push(v));
   const actions=$('.modes'),fillModes=boxOf('pc-fill-modes'),patterns=boxOf('pc-patterns'),brushes=boxOf('pc-brushes');
   const width=$('.controls input[type=range]'),widthLabel=document.createElement('label');
-  widthLabel.className='pc-width';widthLabel.append(t('Grosor','Width'),width);
+  widthLabel.className='pc-width';widthLabel.append(t('Grosor','Width'),width);pcNib(width,()=>'#'+color);
   modes[0].textContent=t('Una zona','One area');
   fillModes.append(modes[0],modes[9]);
   function chooseFill(id){
@@ -1246,4 +1246,16 @@ function pcMobileDesk(controls,notice,stage){
   b.onclick=()=>select(i);tabs.append(b)
  });
  stage.after(tabs);select(0);
+}
+function pcNib(r,ink){
+ const box=document.createElement('span'),dot=document.createElement('i'),label=document.createElement('span');
+ box.className='pcNib';r.parentElement.classList.add('pcRange');
+ const refresh=()=>{let px=4+26*(+r.value-r.min)/(r.max-r.min);dot.style.cssText='width:'+px+'px;height:'+px+'px;background:'+ink();label.textContent=r.value};
+ box.refresh=refresh;
+ for(const step of [-1,1]){
+  const b=document.createElement('button');b.type='button';b.textContent=step<0?'−':'+';b.ariaLabel=(step<0?'−':'+')+' '+r.ariaLabel;
+  b.onclick=e=>{e.preventDefault();r.value=+r.value+step;r.dispatchEvent(new Event('input',{bubbles:true}))};
+  box.append(b);if(step<0){const slot=document.createElement('span');slot.append(dot);box.append(slot,label)}
+ }
+ r.after(box);r.addEventListener('input',refresh);refresh()
 }
