@@ -406,7 +406,7 @@ function awardsV3(){
  }
  updateJourney();
  $('#categoryAwardCount').textContent='🏆 '+completed+' / 20 '+t('diplomas','awards');
- const grand=$('#categoryGrand');grand.hidden=locked||completed!==20;grand.textContent=grand.hidden?'':t('👑 Diploma Gran Maestro','👑 Grand Master diploma');
+ const grand=$('#categoryGrand');grand.hidden=locked||completed!==20;grand.textContent=grand.hidden?'':t('👑 Mi certificado Máster PinguColor · 20/20','👑 My PinguColor Master certificate · 20/20');
  let honours=$('#pcHonours');if(!honours){honours=document.createElement('div');honours.id='pcHonours';list.before(honours)}
  honours.replaceChildren();
  if(!locked){

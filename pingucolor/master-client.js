@@ -123,13 +123,14 @@ async function masterDiploma(button,name,count,award=null){
  button.disabled=true;
  try{
   await loadPDF();
-  if(award?.category!=null){
-   const n=award.category;
+  if(award?.category!=null||award?.file==='Gran-Maestro'){
+   const n=award.category,grand=award.file==='Gran-Maestro';
+   if(grand){if(!pcGrandReady())return}else{
    if(!Number.isInteger(n)||n<0||n>=20||categoryCount(n)!==15)return;
-   await ensureArt([n*15]);await document.fonts.ready;
-   const page=pcCertificate(n,2970,false,name);
+   await ensureArt([n*15])}await document.fonts.ready;
+   const page=grand?pcGrand(2970,name):pcCertificate(n,2970,false,name);
    const certificate=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
-   certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);certificate.save('PinguColor-'+award.file+'.pdf');return
+   certificate.addImage(page.toDataURL('image/jpeg',.98),'JPEG',0,0,297,210);certificate.save(grand?'Master-PinguColor.pdf':'PinguColor-'+award.file+'.pdf');return
   }
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
   const w=297,h=210,center=(text,y,size,face='bold')=>{doc.setFont('helvetica',face);doc.setFontSize(size);doc.setFontSize(Math.min(size,size*249/Math.max(1,doc.getTextWidth(text))));doc.text(text,w/2,y,{align:'center'})};
@@ -192,7 +193,7 @@ function categoryAward(n){
 function categoryAwardsInit(){
  const el=$('#categoryAwards'),list=$('#categoryAwardList');el.hidden=false;list.replaceChildren();
  awardsV3();
- $('#categoryGrand').onclick=()=>{if(tier!==2||Array.from({length:20},(_,n)=>categoryCount(n)).some(c=>c!==15))return;awardDialog({title:t('GRAN MAESTRO PINGUCOLOR','PINGUCOLOR GRAND MASTER'),reason:t('Por completar 300 dibujos en las 20 categorías principales','For completing 300 drawings across the 20 main categories'),image:500,file:'Gran-Maestro'},300)};
+ $('#categoryGrand').onclick=()=>{if(pcGrandReady())pcAwardEditor('grand')};
 }
 function advancedProgress(){
  const count=mandalaDone.size;$('#mandalaCount').textContent=count+'/50';$('#mandalaProgress').value=count;

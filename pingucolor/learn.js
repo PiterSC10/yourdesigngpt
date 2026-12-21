@@ -207,30 +207,73 @@ function pcNameStrip(value){
  letters.forEach((ch,j)=>{g.strokeText(ch,x,y);g.fillText(ch,x,y);x+=widths[j]+gap});
  return sheet
 }
+function pcGrandReady(){
+ return tier===2&&Array.from({length:20},(_,n)=>categoryCount(n)).every(v=>v===15)
+}
+function pcGrand(width,name){
+ if(!pcGrandReady())throw Error('Locked');
+ const c=canvas(width);c.height=Math.round(width*210/297);
+ const g=c.getContext('2d');g.scale(width/1188,width/1188);
+ const ink='#1c1441',violet='#412174',deep='#100d30';
+ const gold=g.createLinearGradient(0,0,1188,840);
+ ['#b77819','#ffed95','#da9933','#fff1ad','#ae6817','#ffdb71','#ac600b'].forEach((v,j)=>gold.addColorStop(j/6,v));
+ function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+ function disc(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+ function star(x,y,r,col,m=5){g.fillStyle=col;g.beginPath();for(let i=0;i<2*m;i++){let a=i*Math.PI/m,d=i%2?r*.42:r;g.lineTo(x+d*Math.sin(a),y-d*Math.cos(a))}g.closePath();g.fill()}
+ function word(str,x,y,size,col,max=980,f='F'){g.font=''+size+'px '+f+',sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(str,x,y,max)}
+ box(0,0,1188,840,0,'#fffaf0');box(22,22,1144,796,34,ink);box(32,32,1124,776,28,gold);box(37,37,1114,766,24,deep);
+ for(let j=0;j<20;j++){const x=119+j*50;star(x,58,11,gold);star(x,782,11,gold)}
+ box(64,78,1060,684,42,gold);box(70,84,1048,672,36,'#fffae9');box(84,98,1020,644,28,'#d9b866');box(86,100,1016,640,26,'#fffdf7');
+ for(const x of [70,1118])for(const y of [81,759]){disc(x,y,31,gold);disc(x,y,25,violet);star(x,y,20,gold,4)}
+ for(const side of [-1,1]){
+  g.save();g.translate(594,431);g.scale(side,1);
+  for(let i=0;i<19;i++){const a=i*.112-1.01;g.save();g.translate(337+118*Math.cos(a),228*Math.sin(a));g.rotate(a*.8);for(let sign of [-1,1]){g.save();g.rotate(sign*.92);g.fillStyle=gold;g.beginPath();g.ellipse(sign*13,0,16,5.6,0,0,Math.PI*2);g.fill();g.restore()}g.restore()}
+  g.restore()
+ }
+ box(426,106,336,52,26,ink);word('PINGUCOLOR   ✦   PREMIUM',594,133,22,'#ffdf84',304);
+ word(t('CERTIFICADO DE EXCELENCIA','CERTIFICATE OF EXCELLENCE'),594,203,26,violet,744,'N');
+ word(t('Máster PinguColor','PinguColor Master'),594,266,72,ink,764);
+ word(t('Se concede a','Awarded to'),594,332,24,violet,500,'N');
+ word(name||t('Pequeño artista','Little artist'),594,391,58,'#542787',723);
+ box(253,434,682,3,1,gold);
+ word(t('Por completar los 300 dibujos de las 20 colecciones','For completing all 300 drawings across 20 collections'),594,479,28,ink,746,'N');
+ word(t('y llenar de color cada una de sus páginas.','and bringing every page to life with colour.'),594,516,27,ink,704,'N');
+ for(const side of [-1,1]){g.save();g.translate(594,629);g.rotate(-side*.33);box(-19,22,38,77,2,violet);box(-14,22,3,75,1,gold);g.restore()}
+ star(594,624,84,gold,42);disc(594,624,75,gold);disc(594,624,66,ink);disc(594,624,60,gold);disc(594,624,57,violet);
+ star(594,594,15,gold);word('20/20',594,629,31,'#fff5b4');word(t('DIPLOMAS','AWARDS'),594,655,13,'white');
+ const date=new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'long'}).format(new Date());
+ for(const x of [352,836])box(x-121,652,242,2,1,gold);
+ word(date,352,627,21,ink,238,'N');word(t('FECHA','DATE'),352,680,16,violet);
+ word('PinguColor',836,624,30,ink);word(t('CERTIFICADO POR','CERTIFIED BY'),836,680,16,violet);
+ return c
+}
 function pcAwardEditor(n){
- if(tier!==2||categoryCount(n)!==15)return;
- const d=popPC(t('Mi diploma · ','My award · ')+groups[n]);
+ const grand=n==='grand',canOpen=()=>grand?pcGrandReady():tier===2&&categoryCount(n)===15;
+ if(!canOpen())return;
+ const title=grand?t('Máster PinguColor','PinguColor Master'):groups[n];
+ const draw=(w,v)=>grand?pcGrand(w,v):pcCertificate(n,w,false,v);
+ const d=popPC(t('Mi diploma · ','My award · ')+title);
  const input=document.createElement('input'),label=document.createElement('label'),preview=document.createElement('div'),buttons=document.createElement('div');
  label.textContent=t('Nombre en el diploma','Name on the award');input.maxLength=48;input.placeholder=t('Escribe tu nombre','Enter your name');input.value=read('artist',{})?.nick||'';
  label.append(input);preview.className='pcFocus';d.append(label,preview,buttons);
- const pdfButton=pcButton(buttons,t('Guardar PDF','Save PDF'),()=>masterDiploma(pdfButton,input.value.trim(),15,{category:n,file:'Categoria-'+n}),'cta');
+ const pdfButton=pcButton(buttons,t('Guardar PDF','Save PDF'),()=>masterDiploma(pdfButton,input.value.trim(),grand?300:15,grand?{file:'Gran-Maestro'}:{category:n,file:'Categoria-'+n}),'cta');
  const printButton=pcButton(buttons,t('Imprimir','Print'),()=>{
-  if(categoryCount(n)!==15||tier!==2)return;
+  if(!canOpen())return;
   const frame=document.createElement('iframe');frame.title=t('Imprimir diploma','Print award');frame.style.cssText='position:fixed;left:-4000px;width:1123px;height:794px;border:0';
   d.append(frame);const doc=frame.contentDocument,style=doc.createElement('style');style.textContent='@page{size:A4 landscape;margin:0}body{margin:0}canvas{display:block;width:100%;height:auto}';doc.head.append(style);
-  const c=pcCertificate(n,2376,false,input.value.trim());doc.body.append(c);
+  const c=draw(2376,input.value.trim());doc.body.append(c);
   frame.contentWindow.onafterprint=()=>setTimeout(()=>frame.remove(),300);
   frame.contentWindow.focus();frame.contentWindow.print()
  });
  const imageButton=pcButton(buttons,t('Guardar imagen','Save image'),()=>{
-  if(categoryCount(n)!==15||tier!==2)return;
-  const a=document.createElement('a');a.download='PinguColor-'+groups[n]+'.png';a.href=pcCertificate(n,2376,false,input.value.trim()).toDataURL();a.click()
+  if(!canOpen())return;
+  const a=document.createElement('a');a.download='PinguColor-'+title+'.png';a.href=draw(2376,input.value.trim()).toDataURL();a.click()
  });
  const actions=[pdfButton,printButton,imageButton];actions.forEach(b=>b.disabled=true);
  preview.textContent=t('Preparando tu diploma…','Preparing your award…');
- Promise.all([ensureArt([n*15]),document.fonts.ready]).then(()=>{
+ Promise.all([grand?Promise.resolve():ensureArt([n*15]),document.fonts.ready]).then(()=>{
   if(!d.open)return;
-  const paint=()=>preview.replaceChildren(pcCertificate(n,1188,false,input.value.trim()));
+  const paint=()=>preview.replaceChildren(draw(1188,input.value.trim()));
   let job;input.oninput=()=>{cancelAnimationFrame(job);job=requestAnimationFrame(paint)};
   paint();actions.forEach(b=>b.disabled=false)
  }).catch(()=>{preview.textContent=t('Vuelve a abrir el diploma cuando tengas conexión.','Reconnect and open your award again.')})
