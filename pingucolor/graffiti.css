@@ -1,0 +1,29 @@
+#pcStreet,#streetLab{font-family:N,system-ui;color:white;background:radial-gradient(ellipse at 10% 100%,#5f2ea6,transparent 58%),linear-gradient(125deg,#181435,#291953 65%,#0d4358);border:2px solid #a68aff;border-radius:26px;box-shadow:0 6px 0 #442275}
+#pcStreet{margin:28px auto;display:flex;align-items:center;justify-content:center;gap:22px;padding:20px;flex-wrap:wrap}
+#pcStreet strong,#streetLab strong{font:clamp(20px,4vw,36px) F,system-ui;letter-spacing:-.02em;color:white}
+#pcStreet small{display:block;color:#86ffe3;letter-spacing:.11em;font-weight:900}#pcStreet img{border-radius:16px;width:min(36vw,300px);transform:rotate(-3deg);border:3px solid white;box-shadow:0 6px 0 #160b39}
+#pcStreet button,#streetLab button{background:#423270;color:white;padding:9px 13px;border:1px solid #9985d4;border-radius:15px;box-shadow:none;font:16px F,system-ui;min-height:40px;line-height:1.15;transition:.16s}
+#pcStreet button,#streetLab button[aria-pressed=true],#streetLab .hot{background:#ffe268;color:#2b1452;border-color:#fff8bb;box-shadow:0 0 15px #f4d15d47}
+#streetLab button:hover,#pcStreet button:hover{border-color:#6dffe6;box-shadow:0 0 10px #27faff70;transform:none}
+#streetLab::backdrop{background:#120c29d9}
+#streetLab[open]{margin:auto;padding:12px;width:min(100%,1080px);max-width:100%;height:min(96dvh,950px);max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;gap:8px;overscroll-behavior:none}
+#streetLab header,#streetLab nav,#streetLab .line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;padding:0;background:none;position:static;margin:0}
+#streetLab header{flex-wrap:nowrap;justify-content:space-between}
+#streetLab .scene{display:block;height:auto;min-height:0;width:min(100%,94dvh);max-height:47dvh;object-fit:contain;aspect-ratio:2;margin:auto;flex:none;border-radius:14px;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;background:#171131}
+#streetLab nav{display:grid;grid-template-columns:repeat(4,1fr)}
+#streetLab .rack{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:6px 4px 24px;text-align:center}
+#streetLab .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:7px;margin:9px auto}
+#streetLab .choices button{padding:4px;overflow:hidden;font-size:14px}
+#streetLab .choices :is(img,canvas){display:block;width:100%;border-radius:11px;margin:0 0 4px;aspect-ratio:2}
+#streetLab .tones button{background:var(--tone);width:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid white}
+#streetLab .tones button[aria-pressed=true]{outline:3px solid #ffde4f;outline-offset:2px}
+#streetLab .bottles{margin:13px 0 4px;gap:4%}
+#streetLab .bottles button{background:none;padding:2px;width:14%;max-width:64px;border:none}
+#streetLab .bottles button[aria-pressed=true]{background:#ffffff20;outline:2px solid #74ffdf;box-shadow:0 0 15px #34ffcb66}
+#streetLab svg{display:block;margin:auto;width:100%;max-height:92px}
+#streetLab input{background:#fff;color:#2b1452;border-radius:12px;min-width:0;padding:7px;width:min(50%,240px);font:16px N,system-ui}
+#streetLab input[type=range]{accent-color:#ffe268;padding:0;vertical-align:middle;width:96px}
+#streetLab .status{font-size:14px;line-height:1.2;text-align:center;color:#abffed;min-height:17px}
+#streetLab button:disabled{opacity:.55}
+@media(max-width:700px){#streetLab[open]{height:100dvh;padding:max(8px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));border-radius:0}#streetLab button{font-size:13px;padding:6px}#streetLab nav{gap:4px}#streetLab .line{gap:6px}#streetLab .choices{grid-template-columns:repeat(3,minmax(0,1fr))}#pcStreet{gap:10px;text-align:center}#pcStreet img{width:85%}}
+@media(max-height:500px){#streetLab[open]{display:grid;grid-template-columns:54% 1fr;grid-template-rows:auto auto 1fr auto}#streetLab header{grid-column:1/-1}#streetLab .scene{grid-row:2/4;max-width:100%;max-height:64dvh}#streetLab nav,#streetLab .rack{grid-column:2}#streetLab .status{grid-column:1/-1}#streetLab nav button{font-size:12px;padding:3px}}
