@@ -128,3 +128,36 @@
 #streetLab .proCopy{line-height:1.45;text-align:center;font-size:13px;color:#e3dafd;margin:10px auto}
 #streetLab .proActions input[hidden]{display:none}
 #pcStreet .pcProPitch{color:#8effeb;font:700 14px N,system-ui;margin-top:8px}
+
+#pcStreet{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.25fr);padding:clamp(12px,3vw,34px);gap:22px;text-align:center;align-items:center}
+#pcStreet .dreamIntro strong{display:block;font-size:clamp(32px,4vw,54px);line-height:1.08;margin:6px auto}
+#pcStreet .dreamIntro p{font-size:clamp(16px,2vw,21px);margin:7px auto;color:#e3ddff}
+#pcStreet .dreamIntro>div{font-size:14px}
+#pcStreet .dreamIntro button{margin:12px 3px 0}
+#pcStreet .dreamPro{background:#282050;color:#ffe479;border-color:#ffe479}
+#pcStreet .dreamDeck{min-width:0;background:#0e102bba;padding:10px;border:1px solid #a68aff88;border-radius:20px;box-shadow:0 12px 26px #0e07293b}
+#pcStreet .dreamBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;padding:5px 1px;font:700 13px N,system-ui;color:white}
+#pcStreet .dreamBar b:first-child{margin-right:auto;letter-spacing:.04em;color:#9af7e6}
+#pcStreet .dreamBar button:not(.dreamTry),#pcStreet .dreamClose{min-width:36px;min-height:36px;background:#312651;color:white;box-shadow:none;padding:2px 6px;font-size:21px}
+#pcStreet .dreamBar .dreamPause{font-size:14px!important}
+#pcStreet .dreamPhoto{display:block;position:relative;width:100%;aspect-ratio:1.65;padding:0;overflow:hidden;background:#10102b;border-radius:14px;border:1px solid #ffffff50;cursor:zoom-in;touch-action:pan-y pinch-zoom;transform:perspective(1000px) rotateY(-2deg);transition:transform .4s}
+#pcStreet .dreamPhoto img,#pcStreet dialog img{width:100%;height:100%;object-fit:cover;display:block;transform:none;border:0;box-shadow:none;border-radius:0;transition:transform .55s;animation:dreamIn .75s ease-out}
+#pcStreet .dreamPhoto:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff24,transparent 65%);transform:translateX(-100%);transition:transform .8s;pointer-events:none}
+#pcStreet .dreamPhoto:is(:hover,:active):after{transform:translateX(100%)}
+#pcStreet .dreamPhoto:is(:hover,:active) img{transform:scale(1.09)}
+#pcStreet .dreamName{margin-right:auto}
+#pcStreet .dreamTry{font-size:14px;padding:8px 12px}
+#pcStreet dialog{background:#07071a;color:white;position:fixed;inset:0;margin:auto;width:100vw;max-width:none;height:100dvh;max-height:none;padding:12px;box-sizing:border-box;border:0}
+#pcStreet dialog[open]{display:flex;flex-direction:column;justify-content:center}
+#pcStreet dialog img{object-fit:contain;min-height:0;flex:1}
+#pcStreet .dreamClose{position:absolute;right:15px;top:max(15px,env(safe-area-inset-top));z-index:2}
+#pcStreet .dreamTins{display:flex;justify-content:center;gap:4%;margin:16px auto}
+#pcStreet .dreamTins>span{display:block;width:11%;max-width:45px;animation:dreamIn .7s both;animation-delay:calc(var(--i)*90ms)}
+#pcStreet .pcTin{position:relative;display:block;aspect-ratio:100/224;filter:drop-shadow(0 5px 5px #09052199)}
+#pcStreet .pcTin svg{width:100%;height:100%;display:block}
+#pcStreet .pcTin img{position:absolute;left:19%;top:46%;width:62%;height:auto;border-radius:50%;border:0;box-shadow:none;transform:none}
+#streetLab nav{grid-template-columns:1fr 1fr 1.2fr 1fr 1.45fr}
+#streetLab nav button:last-child{white-space:normal;line-height:1.12;font-size:clamp(10px,2.6vw,13px)}
+@keyframes dreamIn{from{opacity:.15;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:780px){#pcStreet{grid-template-columns:minmax(0,1fr);gap:14px}#pcStreet .dreamTins>span{max-width:32px}#pcStreet .dreamBar{font-size:12px;gap:4px}#pcStreet .dreamDeck .dreamTry{width:100%}#pcStreet .dreamIntro button{font-size:14px;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){#pcStreet * ,#pcStreet *:after{animation:none!important;transition:none!important;transform:none!important}}
