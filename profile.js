@@ -5,6 +5,17 @@
  control.addEventListener('click',()=>{
    control.setAttribute('aria-pressed',String(belt.classList.toggle('paused')));
  });
+ belt.addEventListener('click',event=>{
+   const tile=event.target.closest('li');
+   if(!tile||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+   const same=tile.classList.contains('chosen');
+   belt.querySelectorAll('.chosen').forEach(item=>item.classList.remove('chosen'));
+   if(!same)tile.classList.add('chosen');
+   if(belt.classList.contains('paused')===same)control.click();
+ });
+ control.addEventListener('click',()=>{
+   if(!belt.classList.contains('paused'))belt.querySelectorAll('.chosen').forEach(item=>item.classList.remove('chosen'));
+ });
  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const observer=new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){

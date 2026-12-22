@@ -35,12 +35,18 @@ html body #capacidades{scroll-margin-top:calc(var(--ydg-header-height,150px) + 1
 .psc-tools button{padding:10px 16px;font-size:12px}
 .psc-tools button[aria-pressed=false] span:last-child,.psc-tools button[aria-pressed=true] span:first-child{display:none}
 .psc-mask{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-#psc-belt,#psc-belt ul{display:flex;width:max-content;list-style:none;padding:0;margin:0}
-#psc-belt{animation:psc-roll 32s linear infinite}
-#psc-belt li{color:#d8e6f4;padding:12px 26px;font-weight:600;gap:10px}
-#psc-belt i{width:30px;height:30px;mask:var(--logo) center/contain no-repeat;background:#a4b8ce;transition:background .3s}
-#psc-belt li:hover i{background:var(--brand)}
-#psc-belt:hover,#psc-belt.paused{animation-play-state:paused}
+#capacidades .psc-tool-copy{color:#b7c8df;font:400 clamp(15px,1.3vw,17px)/1.65 Inter,sans-serif;max-width:76ch;margin:-10px 0 22px}
+#capacidades .psc-tools-title h3[data-lang-key="pedro-29"]{flex:1 1 270px;text-wrap:balance}
+#psc-belt{padding:10px 0;user-select:none;touch-action:pan-y pinch-zoom}
+#psc-belt .psc-lane,#psc-belt ul{display:flex;width:max-content;list-style:none;padding:0;margin:0}
+#psc-belt .psc-lane{animation:psc-roll 36s linear infinite}
+#psc-belt .psc-lane+ .psc-lane{animation-direction:reverse;animation-duration:41s;margin-top:12px}
+#psc-belt ul{flex:none}
+#psc-belt li{color:#daeaff;margin:0 6px;width:clamp(132px,12vw,168px);height:104px;box-sizing:border-box;cursor:pointer;flex-flow:column nowrap;justify-content:center;text-align:center;font:600 13px/1.2 Inter,sans-serif;gap:12px;border:1px solid #263d5a;border-radius:17px;background:linear-gradient(145deg,#13253c,#091425);transition:box-shadow .2s,border-color .2s}
+#psc-belt i{width:34px;height:34px;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;background:var(--brand)}
+#psc-belt li:is(:hover,.chosen){border-color:#48c9ff;box-shadow:inset 0 0 18px #1384ff44,0 0 10px #168cff66;color:white}
+#psc-belt.paused .psc-lane{animation-play-state:paused}
+@media(hover:hover){#psc-belt:hover .psc-lane{animation-play-state:paused}}
 @keyframes psc-roll{to{transform:translateX(-50%)}}
 .psc-end{text-align:center;padding:clamp(50px,7vw,100px) 0 10px}
 #capacidades .psc-end p{font-size:clamp(27px,3.4vw,46px);line-height:1.15;letter-spacing:-.035em;font-weight:650;color:white;max-width:28ch;margin:auto;text-wrap:balance}
@@ -108,4 +114,10 @@ html body #capacidades .psc-inner a,html body #capacidades .psc-inner a span{tex
  #psc-projects ul{width:100%;flex-wrap:wrap}
  #psc-projects ul[aria-hidden]{display:none}
  #capacidades #psc-projects a{padding:10px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ #psc-belt .psc-lane{animation:none;width:100%}
+ #psc-belt .psc-lane ul:not([aria-hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:10px}
+ #psc-belt .psc-lane li{width:100%;margin:0;cursor:default}
 }
