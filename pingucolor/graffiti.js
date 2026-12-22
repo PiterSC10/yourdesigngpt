@@ -99,15 +99,23 @@ start.onclick=()=>{
   if(tab===3)ctx.drawImage(tag,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.09;ctx.drawImage(bg,0,0);ctx.restore();
   cursorTin.hidden=!(hover&&tab===1&&cap!==5);
   if(!cursorTin.hidden){
-   const [u,v]=hover,dir=u>1160?-1:1;
-   const w=scene.clientWidth,h=scene.clientHeight;
-   const width=Math.min(62,Math.max(31,w*.083));
-   const dx=dir*width*.85,dy=Math.min(.36*width,Math.max(-1.85*width,h-v*h/720-width*2.15));
+   const [u,v]=hover,w=scene.clientWidth,h=scene.clientHeight;
+   if(!w||!h){cursorTin.hidden=true;return}
+   const width=Math.min(36,Math.max(17,w*.048)),dx=width*1.52,dy=-width*.68;
    const x=u*w/1440+dx,y=v*h/720+dy;
+   // Keep the nozzle at a constant offset. Fade the can at edges instead of flipping it.
+   const visibility=Math.max(0,Math.min(1,(w-x-width*.96)/width,(y-width*.24)/width,(h-y-width*2.18)/width));
    cursorTin.style.width=width+'px';
-   cursorTin.style.transform='translate3d('+(scene.offsetLeft+x-width/2)+'px,'+(scene.offsetTop+y-width*.15)+'px,0) rotate('+(dir*(dy<0?14:-14))+'deg)';
-   ctx.save();ctx.translate(u,v);ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash([6,7]);
-   for(let j=-1;j<2;j++){ctx.beginPath();ctx.moveTo(0,j*7);ctx.lineTo(dx*1440/w,dy*720/h+j*2);ctx.stroke()}ctx.restore()
+   cursorTin.style.opacity=String(visibility*(active===null ? .92 : .68));
+   cursorTin.style.transform='translate3d('+(scene.offsetLeft+x-width/2)+'px,'+(scene.offsetTop+y-width*.15)+'px,0) rotate(-12deg)';
+   ctx.save();ctx.translate(u,v);ctx.scale(1440/w,720/h);
+   if(visibility>0){
+    ctx.globalAlpha=.6*visibility;ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.setLineDash([2,3]);
+    ctx.beginPath();ctx.moveTo(6,6*dy/dx);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([])
+   }
+   ctx.globalAlpha=1;ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);
+   ctx.strokeStyle='#161424';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke();
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,1.5,0,Math.PI*2);ctx.fill();ctx.restore()
   }
  }
  function update(){if(!frame)frame=requestAnimationFrame(render)}
