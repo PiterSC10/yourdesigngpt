@@ -75,3 +75,13 @@
 #streetLab .pigment input::-webkit-color-swatch-wrapper{padding:0}
 #streetLab .pigment input::-webkit-color-swatch{border:none}
 @media(max-width:620px){#streetLab .pigment{grid-template-columns:repeat(4,1fr)}#streetLab .pigment label{font-size:12px}}
+
+#streetLab .places button:nth-child(n+19){order:-1}
+#streetLab .places button:nth-child(29){order:-2}
+#streetLab .pcAudio{display:grid;place-items:center;padding:6px}
+#streetLab .pcMove,#streetLab .pcLights,#streetLab .pcTag{margin:8px auto;gap:4px}
+#streetLab .pcMove button,#streetLab .pcLights button,#streetLab .pcTag button{padding:5px 9px;font-size:14px;min-height:34px;border-radius:12px}
+#streetLab .pcMove button{min-width:36px}
+#streetLab .pcLights canvas{display:block;width:45px;height:32px;margin:auto;background:#201938;border-radius:9px}
+#streetLab .pcLights button{font-size:12px;padding:4px 6px}
+@media(max-width:520px){#streetLab header strong{font-size:clamp(13px,4vw,18px)}#streetLab header .line{flex-wrap:nowrap;gap:3px}#streetLab header button{min-width:29px;padding:4px;min-height:34px;font-size:14px}}
