@@ -62,3 +62,16 @@
 #streetLab .lights+.line{flex-wrap:wrap}
 @media(max-width:610px){#streetLab nav button{padding:4px 1px;font-size:clamp(10px,3.2vw,14px)}#streetLab .quickLooks button{overflow-wrap:anywhere;font-size:12px}}
 @media(max-height:500px){#streetLab nav button{font-size:10px;padding:2px 0;overflow-wrap:anywhere}}
+#streetLab .styleNav{margin:8px 0 2px;color:#8effe9;font:14px F,system-ui}
+#streetLab .styleNav button{min-height:32px;font-size:19px;padding:3px 14px}
+#streetLab .graffRail{position:relative;display:flex;gap:8px;padding:6px 3px 10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:#77efd9 #322358;scrollbar-width:thin}
+#streetLab .graffRail>div{display:contents}
+#streetLab .graffRail button{position:relative;scroll-snap-align:start;flex:0 0 clamp(118px,26vw,162px);background:radial-gradient(ellipse at 50% 30%,#443762,#17102e);border:1px solid #816fb9;line-height:1.2;font-size:13px;border-radius:15px;overflow:hidden;padding:0 1px 8px;white-space:nowrap;text-overflow:ellipsis}
+#streetLab .graffRail button[aria-pressed=true]{color:#a7fff5;border-color:#80ffea;box-shadow:0 0 0 2px #6dffe6 inset,0 0 10px #6dffe666}
+#streetLab .graffRail canvas{display:block;width:100%;aspect-ratio:2}
+#streetLab .pigment{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px;border-radius:17px;background:#100b2d8c}
+#streetLab .pigment label{flex-direction:column-reverse;font-size:13px;gap:4px}
+#streetLab .pigment input[type=color]{height:32px;width:86%;padding:0;cursor:pointer;overflow:hidden;border:2px solid #b2a1ce}
+#streetLab .pigment input::-webkit-color-swatch-wrapper{padding:0}
+#streetLab .pigment input::-webkit-color-swatch{border:none}
+@media(max-width:620px){#streetLab .pigment{grid-template-columns:repeat(4,1fr)}#streetLab .pigment label{font-size:12px}}
