@@ -527,11 +527,35 @@ start.onclick=()=>{
   }
   if(i===1){
    const tonesBar=row('line tones'),cans=row('line bottles');
-   function pick(){radio(tonesBar,metal?12:family===9&&shade===0?10:family===9&&shade===4?11:family);radio(cans,shade);color=metal?'#c3cdd8':hue(family,shade);rack.querySelector('.pcNib')?.refresh?.();[...cans.children].forEach((el,k)=>el.style.color=hue(family,k))}
+   function pick(){radio(tonesBar,metal?12:family===9&&shade===0?10:family===9&&shade===4?11:family);radio(cans,shade);cans.classList.toggle("chromePaint",metal);color=metal?'#c3cdd8':hue(family,shade);rack.querySelector('.pcNib')?.refresh?.();[...cans.children].forEach((el,k)=>el.style.color=metal&&k===shade?'#ced6e2':hue(family,k))}
    tones.forEach((_,n)=>{let b=btn(tonesBar,'',()=>{metal=false;family=n;pick()});b.style.setProperty('--tone',hue(n,2));b.ariaLabel=T(['Rojo','Naranja','Amarillo','Verde','Menta','Cielo','Azul','Violeta','Rosa','Gris'],['Red','Orange','Yellow','Green','Mint','Sky','Blue','Purple','Pink','Grey'])[n]});
    for(let j=0;j<5;j++){
     const b=btn(cans,'',()=>{shade=j;metal=false;if(cap===5){cap=0;show(1)}else pick()});b.ariaLabel=T('Tono ','Shade ')+(j+1);
-    b.innerHTML='<svg viewBox="0 0 52 106"><rect x="20" y="2" width="13" height="12" rx="3" fill="currentColor"/><circle cx="26" cy="7" r="2" fill="#222"/><path d="M5 24Q7 14 19 13H33Q45 14 47 24V98Q26 105 5 98Z" fill="#ced4e8" stroke="white" stroke-width="2"/><path fill="currentColor" d="M5 25H47V94H5Z"/><path fill="#201336" d="M5 47L47 33V67L5 81Z"/><text x="12" y="65" font-family="F" font-size="21" fill="white" transform="rotate(-16 24 55)">PC</text><path d="M12 25V94" stroke="white" stroke-opacity=".33" stroke-width="6"/><path d="M43 25V94" stroke="black" stroke-opacity=".16" stroke-width="6"/></svg>'
+    b.innerHTML=`<span class="pcTin"><svg aria-hidden="true" viewBox="0 0 100 224" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="shell${j}"><stop stop-color="#000" stop-opacity=".58"/><stop offset=".09" stop-color="#000" stop-opacity=".19"/><stop offset=".19" stop-color="white" stop-opacity=".27"/><stop offset=".26" stop-color="white" stop-opacity=".55"/><stop offset=".34" stop-color="white" stop-opacity=".13"/><stop offset=".57" stop-color="white" stop-opacity="0"/><stop offset=".87" stop-color="#09051a" stop-opacity=".48"/><stop offset=".97" stop-color="#05051a" stop-opacity=".63"/><stop offset="1" stop-color="white" stop-opacity=".24"/></linearGradient>
+<linearGradient id="rim${j}"><stop stop-color="#242436"/><stop offset=".16" stop-color="#e0e4eb"/><stop offset=".23" stop-color="white"/><stop offset=".46" stop-color="#888aa0"/><stop offset=".61" stop-color="#f8ffff"/><stop offset=".85" stop-color="#4f5064"/><stop offset="1" stop-color="#ccd5df"/></linearGradient>
+<radialGradient id="cap${j}" cx=".28" cy=".2" r=".75"><stop stop-color="white" stop-opacity=".85"/><stop offset=".48" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#050314" stop-opacity=".45"/></radialGradient>
+<clipPath id="logo${j}"><circle cx="50" cy="134" r="31"/></clipPath>
+<path id="dome${j}" d="M8 54Q9 35 33 27H67Q91 35 92 54Q50 64 8 54"/>
+<path id="body${j}" d="M7 55Q50 63 93 55V204Q90 214 50 214T7 204Z"/>
+</defs>
+<ellipse cx="50" cy="214" rx="44" ry="7" fill="#060314" opacity=".58"/>
+<use xlink:href="#dome${j}" fill="currentColor"/><use xlink:href="#dome${j}" fill="url(#cap${j})"/>
+<path d="M15 47Q21 35 36 33" stroke="white" stroke-width="4" opacity=".6" fill="none" stroke-linecap="round"/>
+<g fill="url(#rim${j})" stroke="#141025" stroke-width="1"><rect x="29" y="21" width="42" height="10" rx="5"/><rect x="12" y="199" width="76" height="17" rx="6"/></g>
+<rect x="35" y="4" width="30" height="21" rx="4" fill="currentColor"/><rect x="35" y="4" width="30" height="21" rx="4" fill="url(#shell${j})"/>
+<ellipse cx="50" cy="5" rx="15" ry="3" fill="currentColor" stroke="#fff9"/>
+<circle cx="50" cy="15" r="7" fill="#161222" stroke="#eee"/><circle cx="50" cy="15" r="3" fill="#9ea7b0"/><circle cx="50" cy="15" r="1.6"/>
+<use xlink:href="#body${j}" fill="currentColor"/><use xlink:href="#body${j}" fill="url(#shell${j})"/>
+<path d="M8 54Q50 61 92 54M10 204Q50 214 90 204" fill="none" stroke="url(#rim${j})" stroke-width="6" stroke-linecap="round"/>
+<g text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" paint-order="stroke fill" stroke="#140f2d" stroke-linejoin="round">
+<text x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text><text stroke="none" x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text>
+<circle cx="50" cy="134" r="33" stroke-width="5"/>
+<text x="50" y="183" font-size="12" stroke-width="3">PinguColor</text><text stroke="none" x="50" y="183" font-size="12" stroke-width="3">PinguColor</text>
+<text x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text><text stroke="none" x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text></g>
+<path d="M15 63V198" stroke="white" stroke-width="2" opacity=".37"/>
+</svg><img alt="" src="/pinti.png"></span>`
    }
    for(let j of [0,4]){let b=btn(tonesBar,'',()=>{metal=false;family=9;shade=j;if(cap===5)cap=0;show(1)});b.style.setProperty('--tone',j?'#000':'#fff');b.ariaLabel=j?T('Negro','Black'):T('Blanco','White')}
    btn(tonesBar,'',()=>{metal=true;family=9;shade=2;if(cap===5)cap=0;show(1)},'silver').ariaLabel=T('Plata','Silver');

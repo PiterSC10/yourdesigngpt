@@ -91,3 +91,13 @@
 #streetLab header .pcAudio[aria-pressed=false]{background:#381832;color:#fff4f5;border-color:#ff6577;text-decoration:line-through 2px #ff384e}
 @media(max-width:540px){#streetLab header{gap:4px}#streetLab header .pcAudio{font-size:11px;padding:5px 6px}#streetLab header strong{line-height:1.04;min-width:0}#streetLab header .line{flex-shrink:0}}
 @media(max-width:370px){#streetLab header{flex-wrap:wrap;justify-content:center}#streetLab header button{min-height:29px}}
+
+#streetLab .bottles{flex-wrap:nowrap;gap:clamp(3px,1vw,10px);margin:14px auto 9px}
+#streetLab .bottles button{width:18%;max-width:76px;padding:2px 0;min-width:0;border-radius:12px}
+#streetLab .bottles svg{width:100%;height:auto;max-height:clamp(104px,19dvh,158px);filter:drop-shadow(0 3px 3px #10071f88)}
+#streetLab .bottles button[aria-pressed=true]{transform:translateY(-4px);outline:2px solid #78ffe0;background:linear-gradient(#72fbe72b,#50c8ff12)}
+#streetLab .chromePaint button[aria-pressed=true] use[fill=currentColor]{fill:url(#rim2)}
+
+#streetLab .pcTin{position:relative;display:block;margin:auto;width:100%;max-width:clamp(46px,8.4dvh,70px);aspect-ratio:100/224}
+#streetLab .pcTin svg{width:100%;height:100%;max-height:none}
+#streetLab .pcTin img{position:absolute;left:19%;top:46%;width:62%;height:auto;aspect-ratio:1;border-radius:50%;display:block;pointer-events:none}
