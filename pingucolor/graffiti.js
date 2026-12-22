@@ -294,26 +294,61 @@ function openStudio(work,proEntry=false){
  function render(){
   frame=0;ctx.drawImage(bg,0,0);ctx.save();if(entitled()&&pro.night){ctx.fillStyle='#060b30b8';ctx.fillRect(0,0,1440,720)}clipBody(ctx,surface);if(entitled()&&(pro.night||pro.mirror||pattern)){proArt()}else{ctx.globalAlpha=.97;ctx.drawImage(fixed,0,0);ctx.globalAlpha=.87;ctx.drawImage(paint,0,0);ctx.globalAlpha=.97;
   if(tab===3)ctx.drawImage(tag,0,0)}ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.09;ctx.drawImage(bg,0,0);ctx.restore();
-  cursorTin.hidden=!(hover&&tab===1&&cap!==5);
-  if(!cursorTin.hidden){
-   const [u,v]=hover,w=scene.clientWidth,h=scene.clientHeight;
-   if(!w||!h){cursorTin.hidden=true;return}
-   const width=Math.min(36,Math.max(17,w*.048)),dx=width*1.52,dy=-width*.68;
-   const x=u*w/1440+dx,y=v*h/720+dy;
-   // Keep the nozzle at a constant offset. Fade the can at edges instead of flipping it.
-   const visibility=Math.max(0,Math.min(1,(w-x-width*.96)/width,(y-width*.24)/width,(h-y-width*2.18)/width));
-   cursorTin.style.width=width+'px';
-   cursorTin.style.opacity=String(visibility*(active===null ? .92 : .68));
-   cursorTin.style.transform='translate3d('+(scene.offsetLeft+x-width/2)+'px,'+(scene.offsetTop+y-width*.15)+'px,0) rotate(-12deg)';
-   ctx.save();ctx.translate(u,v);ctx.scale(1440/w,720/h);
-   if(visibility>0){
-    ctx.globalAlpha=.6*visibility;ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.setLineDash([2,3]);
-    ctx.beginPath();ctx.moveTo(6,6*dy/dx);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([])
+  positionJet()
+ }
+ const mist=document.createElement('canvas'),jet=mist.getContext('2d');
+ mist.width=256;mist.height=180;mist.setAttribute('aria-hidden','true');
+ mist.style.cssText='position:absolute;top:0;left:0;width:128px;height:90px;pointer-events:none;z-index:4;background:transparent;box-shadow:none;border:0;border-radius:0';
+ mist.hidden=true;d.append(mist);
+ const reduceJet=matchMedia('(prefers-reduced-motion: reduce)');
+ let jetFrame=0,jetX=0,jetY=0,opacity=0;
+ function stopJet(){
+  cancelAnimationFrame(jetFrame);jetFrame=0;mist.hidden=cursorTin.hidden=true
+ }
+ function positionJet(){
+  if(!hover||tab!==1||cap===5||!alive)return stopJet();
+  const [u,v]=hover,w=scene.clientWidth,h=scene.clientHeight;
+  if(!w||!h||u<0||u>1440||v<0||v>720)return stopJet();
+  const x=u*w/1440,y=v*h/720,can=Math.min(32,Math.max(16,w*.046));
+  jetX=can*2.7;jetY=-can*1.04;
+  opacity=Math.max(0,Math.min(1,(w-x-jetX-can*.93)/can,(y+jetY-can*.2)/can,(h-y-jetY-can*2.15)/can));
+  cursorTin.hidden=opacity===0;mist.hidden=false;
+  cursorTin.style.width=can+'px';
+  cursorTin.style.opacity=String(opacity*.89);
+  cursorTin.style.transform='translate3d('+(scene.offsetLeft+x+jetX-can/2)+'px,'+(scene.offsetTop+y+jetY-can*.15)+'px,0) rotate(-12deg)';
+  mist.style.transform='translate3d('+(scene.offsetLeft+x-16)+'px,'+(scene.offsetTop+y-60)+'px,0)';
+  if(!jetFrame)drawJet(performance.now())
+ }
+ function drawJet(now){
+  jetFrame=0;
+  if(!alive||mist.hidden)return;
+  const firing=active!==null,animate=firing&&opacity>0&&!reduceJet.matches;
+  const clock=animate?now:0;
+  jet.setTransform(2,0,0,2,32,120);jet.clearRect(-16,-60,128,90);
+  jet.save();jet.translate(jetX,jetY);jet.rotate(Math.atan2(-jetY,-jetX));
+  const len=Math.hypot(jetX,jetY),spread=cap===1?10:cap===0?5:8;
+  if(firing&&opacity>0){
+   const cloud=jet.createRadialGradient(0,0,0,0,0,1);
+   cloud.addColorStop(0,color);cloud.addColorStop(1,'transparent');
+   jet.fillStyle=cloud;
+   for(let j=0;j<12;j++){
+    const t=((clock/360+j/12)%1);
+    jet.save();jet.translate(t*len,Math.sin(j*3.1+t*7)*t*2);
+    jet.scale(6+6*t,2+spread*t);jet.globalAlpha=opacity*.24*Math.sin(t*Math.PI);
+    jet.fillRect(-1,-1,2,2);jet.restore()
    }
-   ctx.globalAlpha=1;ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);
-   ctx.strokeStyle='#161424';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke();
-   ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,1.5,0,Math.PI*2);ctx.fill();ctx.restore()
   }
+  jet.lineCap='round';jet.setLineDash([3.5,4.5]);
+  for(let i=firing?-1:0;i<=(firing?1:0);i++){
+   jet.lineDashOffset=-clock*.072+i*2.2;
+   jet.beginPath();jet.moveTo(0,0);jet.lineTo(len-5,i*spread*.75);
+   jet.globalAlpha=opacity*(firing ? .35:.18);jet.strokeStyle='#171329';jet.lineWidth=2.2;jet.stroke();
+   jet.globalAlpha=opacity*(firing ? .92:.55);jet.strokeStyle=color;jet.lineWidth=1.35;jet.stroke()
+  }
+  jet.restore();jet.beginPath();jet.arc(0,0,4,0,Math.PI*2);
+  jet.strokeStyle='#161424';jet.lineWidth=3;jet.stroke();jet.strokeStyle='#fff';jet.lineWidth=1.4;jet.stroke();
+  jet.fillStyle=color;jet.beginPath();jet.arc(0,0,1.5,0,Math.PI*2);jet.fill();
+  if(animate)jetFrame=requestAnimationFrame(drawJet)
  }
  function update(){if(!preview&&!frame&&alive)frame=requestAnimationFrame(render)}
  function snapshot(){return [g.getImageData(0,0,1440,720),stamps.slice()]}
@@ -364,7 +399,7 @@ function openStudio(work,proEntry=false){
   soundBtn.setAttribute('aria-pressed',String(enabled));soundBtn.ariaLabel=label;soundBtn.textContent=label
  }speaker();
  d.addEventListener('click',e=>{let b=e.target.closest('button');if(b&&b!==soundBtn&&wake()&&!b.closest('.tones,.bottles')){if(clip)hit(.142,.029,.13);else tap(1560,.035,.034)}},true);
- const quiet=()=>{stopSound();stopDrops();haltRide()};window.addEventListener('blur',quiet);document.addEventListener('visibilitychange',quiet);
+ const quiet=()=>{active=null;hover=null;stopJet();stopSound();stopDrops();haltRide()};window.addEventListener('blur',quiet);document.addEventListener('visibilitychange',quiet);
  btn(top,'↶',()=>undo(history,redo)).ariaLabel=T('Deshacer','Undo');
  btn(top,'↷',()=>undo(redo,history)).ariaLabel=T('Rehacer','Redo');
  const save=btn(top,'PNG',()=>{haltRide();hover=null;render();let a=document.createElement('a');a.download='PinguColor-Graffiti.png';a.href=scene.toDataURL();a.click();if(tab!==3)dirty=false},'hot');save.disabled=true;
@@ -435,7 +470,7 @@ function openStudio(work,proEntry=false){
  };
  scene.onpointerup=scene.onpointercancel=scene.onlostpointercapture=e=>{
   if(fingers.delete(e.pointerId)&&fingers.size)anchor=gesture();
-  if(e.pointerId===active){stopDrops();if(tab===1)stopSound(e.type==='pointerup');active=null;hover=null;update()}
+  if(e.pointerId===active){stopDrops();if(tab===1)stopSound(e.type==='pointerup');active=null;hover=e.type==='pointerup'&&e.pointerType==='mouse'?point(e):null;update()}
  };
  scene.onpointerleave=()=>{hover=null;update()};
 
