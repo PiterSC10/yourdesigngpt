@@ -10,12 +10,13 @@ function feature(value){
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',true,true,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',true,true,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',true,true,true],['Color sorpresa y marcos','Random colour and frames',true,true,true]);
 const premiumTotal=()=>1476+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
+rows.push(['Graffiti Studio','Graffiti Studio',true,true,true],['Graffiti Studio PRO','Graffiti Studio PRO',false,false,true]);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
  const plus=tier>=1?`<span class="pc-plan-owned">${t("Incluido","Included")}</span>`:action("plus",t("Elegir Plus","Choose Plus"));
  const premium=tier===2?`<span class="pc-plan-owned">${t("Activo","Active")}</span>`:tier===1?action("upgrade",t("Mejorar · 4 €","Upgrade · €4")):action("premium",t("Elegir Premium","Choose Premium"));
- const concise=[0,10,11,22,14,28,12,3,2];
+ const concise=[0,10,11,22,14,28,12,3,2,rows.length-1];
  const ordered=[...concise.map(j=>rows[j]),...rows.filter((_,j)=>!concise.includes(j))];
  const lines=ordered.map(([es,eng,...values],i)=>'<tr'+(i>=concise.length?' class="plan-extra" hidden':'')+'><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
