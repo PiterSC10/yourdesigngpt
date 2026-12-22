@@ -52,3 +52,13 @@
 #streetLab output{font-size:14px;display:inline-block;min-width:43px}
 #streetLab .places button{overflow-wrap:anywhere}
 @media(max-width:680px){#streetLab .quickLooks{grid-template-columns:repeat(3,minmax(0,1fr))}#streetLab .quickLooks button{font-size:13px}}
+
+#streetLab nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#streetLab .quickLooks[hidden]{display:none}
+#streetLab .lights{grid-template-columns:repeat(3,minmax(0,1fr));max-width:680px}
+#streetLab .lights button,#streetLab .lights button[aria-pressed=true]{background:#201533;color:white}
+#streetLab .lights button[aria-pressed=true]{border:2px solid #fff26a}
+#streetLab .pcGlow{width:min(380px,100%);height:auto;margin:6px auto;display:block}
+#streetLab .lights+.line{flex-wrap:wrap}
+@media(max-width:610px){#streetLab nav button{padding:4px 1px;font-size:clamp(10px,3.2vw,14px)}#streetLab .quickLooks button{overflow-wrap:anywhere;font-size:12px}}
+@media(max-height:500px){#streetLab nav button{font-size:10px;padding:2px 0;overflow-wrap:anywhere}}
