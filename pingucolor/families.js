@@ -10,7 +10,7 @@ function feature(value){
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',true,true,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',true,true,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',true,true,true],['Color sorpresa y marcos','Random colour and frames',true,true,true]);
 const premiumTotal=()=>1476+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
-rows.push(['Graffiti Studio','Graffiti Studio',true,true,true],['Graffiti Studio PRO · Premium','Graffiti Studio PRO · Premium',false,false,true]);
+rows.push(['Graffiti Studio PRO · Gratis por ahora','Graffiti Studio PRO · Currently free',true,true,true]);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;

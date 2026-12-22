@@ -94,8 +94,8 @@ $pc('.dreamPro').onclick=()=>openStudio(null,true);
 $pc('.dreamTins').innerHTML=['#ee3759','#ffa427','#32edbb','#33acff','#b074ff'].map((col,i)=>'<span style="color:'+col+';--i:'+i+'">'+tinMarkup('cover'+i)+'</span>').join('');
 function openStudio(work,proEntry=false){
  clearTimeout(clock);
- const d=document.createElement('dialog');d.id='streetLab';d.ariaLabel='Graffiti Studio';
- d.innerHTML='<header><strong>Graffiti Studio</strong><div class="line"></div></header><canvas class="scene" width="1440" height="720"></canvas><nav></nav><div class="rack"></div><div class="status" role="status"></div>';
+ const d=document.createElement('dialog');d.id='streetLab';d.ariaLabel='Graffiti Studio PRO';
+ d.innerHTML='<header><strong>Graffiti Studio PRO</strong><div class="line"></div></header><canvas class="scene" width="1440" height="720"></canvas><nav></nav><div class="rack"></div><div class="status" role="status"></div>';
  document.body.append(d);d.showModal();
  const $=q=>d.querySelector(q),scene=$('.scene'),rack=$('.rack'),tip=$('.status'),top=$('header .line'),ctx=scene.getContext('2d');
  function layer(){const a=document.createElement('canvas');a.width=1440;a.height=720;return a}
@@ -145,7 +145,8 @@ function openStudio(work,proEntry=false){
  const cursorTin=document.createElement('div');cursorTin.className='pcCursor';cursorTin.innerHTML=tinMarkup('Cursor');cursorTin.hidden=true;const aim=document.createElement('div');
  aim.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:visible;z-index:5;transition:none';
  aim.append(cursorTin);d.append(aim);
- const entitled=()=>typeof tier!=='undefined'&&tier===2;
+ const proOpenAccess=true;
+ const entitled=()=>proOpenAccess||(typeof tier!=='undefined'&&tier===2);
  const pro={night:false,mirror:false,wet:false,texture:0,power:65};
  let composite,silhouette,pattern,photo,dripTimer,preview=0,rideButton,alive=true;
  const rails=[0,1,2,3,4,9];
@@ -268,7 +269,7 @@ function openStudio(work,proEntry=false){
   preview=requestAnimationFrame(tick)
  }
  function proPanel(){rack.onclick=e=>{if(preview&&e.target!==rideButton)haltRide()};
-  const title=row('line proLead');title.textContent='GRAFFITI STUDIO  ✦  PRO · Premium';
+  const title=row('line proLead');title.textContent='GRAFFITI STUDIO  ✦  PRO · '+T('GRATIS','FREE');
   const unlocked=entitled();
   const tools=row('proGrid');
   const presets=[['mirror','Cromado','Chrome'],['wet','Goteo','Drips'],['night','Neón nocturno','Night neon']];
@@ -912,7 +913,7 @@ function openStudio(work,proEntry=false){
    reveal();lettering()
   }
  }
- ;[T('Fondos','Scenes'),T('Botes','Spray'),T('Boquillas','Tips'),T('Letras','Letters'),'PRO · Premium'].forEach((l,i)=>btn($('nav'),l,()=>show(i)));
+ ;[T('Fondos','Scenes'),T('Botes','Spray'),T('Boquillas','Tips'),T('Letras','Letters'),T('PRO · Gratis','PRO · Free')].forEach((l,i)=>btn($('nav'),l,()=>show(i)));
  zones[-2]=trains[-2]=[0,0,1440,720];selectDream(work?work[2]:1);if(work)word='DREAM';show(work?3:proEntry?4:0);background(work?work[3]:28)
 }
 })();

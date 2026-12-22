@@ -161,3 +161,5 @@
 @keyframes dreamIn{from{opacity:.15;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:780px){#pcStreet{grid-template-columns:minmax(0,1fr);gap:14px}#pcStreet .dreamTins>span{max-width:32px}#pcStreet .dreamBar{font-size:12px;gap:4px}#pcStreet .dreamDeck .dreamTry{width:100%}#pcStreet .dreamIntro button{font-size:14px;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){#pcStreet * ,#pcStreet *:after{animation:none!important;transition:none!important;transform:none!important}}
+
+#pcStreet .dreamIntro small,#streetLab .proLead{color:#86ffbd}#pcStreet .dreamPro,#streetLab nav button:last-child{background:#123d39;color:#99ffcd;border-color:#50ecad}#streetLab nav button:last-child[aria-pressed=true]{background:#86ffbd;color:#142942}
