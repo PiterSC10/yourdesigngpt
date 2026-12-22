@@ -44,3 +44,11 @@
 #streetLab .tones{gap:7px}
 #streetLab .bottles button.silver{background:linear-gradient(110deg,#636377,#fff,#a2a3ae)}
 #streetLab .rack .choices button[aria-pressed=true]{background:#8050ba;color:white;border:2px solid #ffe268}
+
+#streetLab .quickLooks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:9px 0}
+#streetLab .quickLooks button{background:linear-gradient(160deg,#453075,#18132e);padding:3px 1px 6px;font-size:14px;min-width:0;line-height:1.15}
+#streetLab .quickLooks button[aria-pressed=true]{color:white;border-color:#76ffeb;box-shadow:0 0 0 2px #76ffeb inset,0 0 10px #29d1bb}
+#streetLab .quickLooks canvas{width:100%;display:block;aspect-ratio:2}
+#streetLab output{font-size:14px;display:inline-block;min-width:43px}
+#streetLab .places button{overflow-wrap:anywhere}
+@media(max-width:680px){#streetLab .quickLooks{grid-template-columns:repeat(3,minmax(0,1fr))}#streetLab .quickLooks button{font-size:13px}}
