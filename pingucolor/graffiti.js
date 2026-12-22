@@ -1,7 +1,22 @@
 (()=>{
 const en=new URLSearchParams(location.search).get('lang')==='en',T=(a,b)=>en?b:a;
 const backgrounds=['New York','Málaga · Cercanías','Barcelona · Metro','AVE','OUIGO',T('Bus urbano','City bus'),T('Ladrillo','Brick'),T('Cemento','Concrete'),T('Persiana','Shutter'),T('Metro de Londres','London Underground'),T('Bus de Londres','London bus'),'Portillo · Málaga',T('Avión naranja · easyJet','Orange jet · easyJet'),T('Avión azul · Ryanair','Blue jet · Ryanair'),T('Yate · Marbella','Marbella yacht'),T('Limpieza · Nueva York','NYC sanitation'),T('Limpieza · Málaga','Málaga sanitation'),T('Policía Local · Málaga','Málaga local police'),'Shibuya · Tokio','Soho · Málaga',T('Puerto de Málaga','Málaga port'),T('Tranvía · Lisboa','Lisbon tram'),T('Cabina · Londres','London phone box'),'Venice Beach',T('Metro · París','Paris metro'),'Coca-Cola · USA',T('Muro de Berlín','Berlin Wall'),T('Chiringuito · Ibiza','Ibiza beach bar'),"Platja d’en Bossa · Ibiza",T('Taxi · Nueva York','New York taxi'),T('Puente de Brooklyn','Brooklyn Bridge')];
- const flags='🇺🇸 🇪🇸 🇪🇸 🇪🇸 🇪🇸 🇪🇸 🇪🇸 🇪🇸 🇪🇸 🇬🇧 🇬🇧 🇪🇸 🇬🇧 🇮🇪 🇪🇸 🇺🇸 🇪🇸 🇪🇸 🇯🇵 🇪🇸 🇪🇸 🇵🇹 🇬🇧 🇺🇸 🇫🇷 🇺🇸 🇩🇪 🇪🇸 🇪🇸 🇺🇸 🇺🇸'.split(' ');
+ const flags='US ES ES ES ES ES ES ES ES GB GB ES GB IE ES US ES ES JP ES ES PT GB US FR US DE ES ES US US'.split(' ');
+ const countries={ES:T('España','Spain'),US:T('Estados Unidos','United States'),GB:T('Reino Unido','United Kingdom'),DE:T('Alemania','Germany'),FR:T('Francia','France'),IE:T('Irlanda','Ireland'),JP:T('Japón','Japan'),PT:T('Portugal','Portugal')};
+ const sceneOrder=Object.keys(countries).flatMap(code=>backgrounds.map((_,n)=>n).filter(n=>flags[n]===code));sceneOrder.unshift(...sceneOrder.splice(sceneOrder.indexOf(28),1));
+ function miniFlag(code){
+  const paths={
+   ES:'<path fill="#c60b1e" d="M0 0h60v40H0z"/><path fill="#ffc400" d="M0 10h60v20H0z"/><path fill="#b01b27" stroke="white" d="M15 16h8v6q-4 6-8 0z"/><path stroke="#b01b27" stroke-width="2" d="M15 14h8M12 17v7m14-7v7"/>',
+   US:'<path stroke="#b22234" stroke-width="3.08" d="M0 1.54h60M0 7.69h60M0 13.85h60M0 20h60M0 26.15h60M0 32.31h60M0 38.46h60"/><path fill="#3c3b6e" d="M0 0h25v21.54H0z"/><path stroke="white" stroke-width="2" stroke-dasharray="2 2" d="M2 3h22M4 7h18M2 11h22M4 15h18M2 19h22"/>',
+   GB:'<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="white" stroke-width="9" d="M0 0l60 40M0 40L60 0"/><path stroke="#c8102e" stroke-width="4" d="M0 0l60 40M0 40L60 0"/><path stroke="white" stroke-width="14" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>',
+   DE:'<path fill="#000" d="M0 0h60v40H0z"/><path fill="#d00" d="M0 13h60v27H0z"/><path fill="#ffce00" d="M0 27h60v13H0z"/>',
+   FR:'<path fill="#002395" d="M0 0h20v40H0z"/><path fill="#ed2939" d="M40 0h20v40H40z"/>',
+   IE:'<path fill="#169b62" d="M0 0h20v40H0z"/><path fill="#ff883e" d="M40 0h20v40H40z"/>',
+   JP:'<circle cx="30" cy="20" r="12" fill="#bc002d"/>',
+   PT:'<path fill="#f00" d="M0 0h60v40H0z"/><path fill="#006600" d="M0 0h24v40H0z"/><circle cx="24" cy="20" r="10" fill="none" stroke="#ffdc00" stroke-width="3"/><path fill="white" stroke="#d00" stroke-width="2" d="M18 14h12v8q-6 10-12 0z"/>'
+  };
+  return '<svg class="pcFlag" aria-hidden="true" viewBox="0 0 60 40"><rect width="60" height="40" fill="white"/>'+paths[code]+'</svg>'
+ }
 const streetURL=n=>n===9?'/london.webp':'/street'+n+'.webp';
 const start=document.querySelector('#pcStreet button');
 start.onclick=()=>{
@@ -53,13 +68,46 @@ start.onclick=()=>{
   haloDot(k===1?.56:.26,k===1?.56:.26,'white',warm?'#fff69b':'#ffffffca',1);
   haloDot(.15,.15,'white','#fff',1);x.restore()
  }
+ function tinMarkup(j){return `<span class="pcTin"><svg aria-hidden="true" viewBox="0 0 100 224" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="shell${j}"><stop stop-color="#000" stop-opacity=".58"/><stop offset=".09" stop-color="#000" stop-opacity=".19"/><stop offset=".19" stop-color="white" stop-opacity=".27"/><stop offset=".26" stop-color="white" stop-opacity=".55"/><stop offset=".34" stop-color="white" stop-opacity=".13"/><stop offset=".57" stop-color="white" stop-opacity="0"/><stop offset=".87" stop-color="#09051a" stop-opacity=".48"/><stop offset=".97" stop-color="#05051a" stop-opacity=".63"/><stop offset="1" stop-color="white" stop-opacity=".24"/></linearGradient>
+<linearGradient id="rim${j}"><stop stop-color="#242436"/><stop offset=".16" stop-color="#e0e4eb"/><stop offset=".23" stop-color="white"/><stop offset=".46" stop-color="#888aa0"/><stop offset=".61" stop-color="#f8ffff"/><stop offset=".85" stop-color="#4f5064"/><stop offset="1" stop-color="#ccd5df"/></linearGradient>
+<radialGradient id="cap${j}" cx=".28" cy=".2" r=".75"><stop stop-color="white" stop-opacity=".85"/><stop offset=".48" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#050314" stop-opacity=".45"/></radialGradient>
+<clipPath id="logo${j}"><circle cx="50" cy="134" r="31"/></clipPath>
+<path id="dome${j}" d="M8 54Q9 35 33 27H67Q91 35 92 54Q50 64 8 54"/>
+<path id="body${j}" d="M7 55Q50 63 93 55V204Q90 214 50 214T7 204Z"/>
+</defs>
+<ellipse cx="50" cy="214" rx="44" ry="7" fill="#060314" opacity=".58"/>
+<use xlink:href="#dome${j}" fill="currentColor"/><use xlink:href="#dome${j}" fill="url(#cap${j})"/>
+<path d="M15 47Q21 35 36 33" stroke="white" stroke-width="4" opacity=".6" fill="none" stroke-linecap="round"/>
+<g fill="url(#rim${j})" stroke="#141025" stroke-width="1"><rect x="29" y="21" width="42" height="10" rx="5"/><rect x="12" y="199" width="76" height="17" rx="6"/></g>
+<rect x="35" y="4" width="30" height="21" rx="4" fill="currentColor"/><rect x="35" y="4" width="30" height="21" rx="4" fill="url(#shell${j})"/>
+<ellipse cx="50" cy="5" rx="15" ry="3" fill="currentColor" stroke="#fff9"/>
+<circle cx="50" cy="15" r="7" fill="#161222" stroke="#eee"/><circle cx="50" cy="15" r="3" fill="#9ea7b0"/><circle cx="50" cy="15" r="1.6"/>
+<use xlink:href="#body${j}" fill="currentColor"/><use xlink:href="#body${j}" fill="url(#shell${j})"/>
+<path d="M8 54Q50 61 92 54M10 204Q50 214 90 204" fill="none" stroke="url(#rim${j})" stroke-width="6" stroke-linecap="round"/>
+<g text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" paint-order="stroke fill" stroke="#140f2d" stroke-linejoin="round">
+<text x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text><text stroke="none" x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text>
+<circle cx="50" cy="134" r="33" stroke-width="5"/>
+<text x="50" y="183" font-size="12" stroke-width="3">PinguColor</text><text stroke="none" x="50" y="183" font-size="12" stroke-width="3">PinguColor</text>
+<text x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text><text stroke="none" x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text></g>
+<path d="M15 63V198" stroke="white" stroke-width="2" opacity=".37"/>
+</svg><img alt="" src="/pinti.png"></span>`}
+ const cursorTin=document.createElement('div');cursorTin.className='pcCursor';cursorTin.innerHTML=tinMarkup('Cursor');cursorTin.hidden=true;d.append(cursorTin);
  function render(){
   frame=0;ctx.drawImage(bg,0,0);ctx.save();clipBody(ctx,surface);ctx.globalAlpha=.97;ctx.drawImage(fixed,0,0);ctx.globalAlpha=.87;ctx.drawImage(paint,0,0);ctx.globalAlpha=.97;
   if(tab===3)ctx.drawImage(tag,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.09;ctx.drawImage(bg,0,0);ctx.restore();
-  if(hover&&tab===1){
-   ctx.save();ctx.translate(...hover);ctx.rotate(.25);ctx.fillStyle=color;ctx.strokeStyle='#fff';ctx.lineWidth=4;
-   for(let j=-1;j<2;j++){ctx.beginPath();ctx.setLineDash([6,7]);ctx.moveTo(3,j*4);ctx.lineTo(59,-40+j*2);ctx.stroke()}
-   ctx.setLineDash([]);ctx.fillRect(56,-47,19,16);ctx.beginPath();ctx.roundRect?ctx.roundRect(45,-32,45,82,9):ctx.rect(45,-32,45,82);ctx.fill();ctx.stroke();ctx.fillStyle='#25213b';ctx.fillRect(46,-17,43,33);ctx.fillStyle='white';ctx.font='22px F';ctx.fillText('PC',52,8);ctx.restore()
+  cursorTin.hidden=!(hover&&tab===1&&cap!==5);
+  if(!cursorTin.hidden){
+   const [u,v]=hover,dir=u>1160?-1:1;
+   const w=scene.clientWidth,h=scene.clientHeight;
+   const width=Math.min(62,Math.max(31,w*.083));
+   const dx=dir*width*.85,dy=Math.min(.36*width,Math.max(-1.85*width,h-v*h/720-width*2.15));
+   const x=u*w/1440+dx,y=v*h/720+dy;
+   cursorTin.style.width=width+'px';
+   cursorTin.style.transform='translate3d('+(scene.offsetLeft+x-width/2)+'px,'+(scene.offsetTop+y-width*.15)+'px,0) rotate('+(dir*(dy<0?14:-14))+'deg)';
+   ctx.save();ctx.translate(u,v);ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash([6,7]);
+   for(let j=-1;j<2;j++){ctx.beginPath();ctx.moveTo(0,j*7);ctx.lineTo(dx*1440/w,dy*720/h+j*2);ctx.stroke()}ctx.restore()
   }
  }
  function update(){if(!frame)frame=requestAnimationFrame(render)}
@@ -109,7 +157,7 @@ start.onclick=()=>{
  btn(top,'×',leave).ariaLabel=T('Cerrar','Close');d.oncancel=e=>{e.preventDefault();leave()};d.onclose=()=>{stopSound();window.removeEventListener('blur',quiet);document.removeEventListener('visibilitychange',quiet);ac?.close().catch(()=>{});cancelAnimationFrame(frame);d.remove()};
  function background(n){
   let token=++request,im=new Image();save.disabled=true;
-  im.onload=()=>{if(token!==request)return;surface=n;compose();if(tab===3){const [x,y,w,h]=whole&&trains[surface]||zones[surface];center=[x+w/2,y+h/2];lettering()}base.drawImage(im,0,0,1440,720);save.disabled=false;update();if(tab===0)radio($('.choices'),n)};
+  im.onload=()=>{if(token!==request)return;surface=n;compose();if(tab===3){const [x,y,w,h]=whole&&trains[surface]||zones[surface];center=[x+w/2,y+h/2];lettering()}base.drawImage(im,0,0,1440,720);save.disabled=false;update();if(tab===0)radio($('.choices'),sceneOrder.indexOf(n))};
   im.onerror=()=>{if(token===request){tip.textContent=T('Prueba otro fondo','Try another backdrop');save.disabled=surface<0}};
   im.src=streetURL(n)
  }
@@ -519,43 +567,19 @@ start.onclick=()=>{
  }
  function show(i){if(active!==null)stopSound();
   active=null;fingers.clear();anchor=null;sizeBar=null;
-  tab=i;hover=null;rack.replaceChildren();rack.scrollTop=0;radio($('nav'),i);update();scene.style.cursor=i===3?'move':i===1?'none':'crosshair';
+  tab=i;hover=null;rack.replaceChildren();rack.scrollTop=0;radio($('nav'),i);update();scene.style.cursor=i===3?'move':i===1&&cap!==5?'none':'crosshair';
   tip.textContent=[T('Escenarios recreados para pintar en digital','Recreated scenes for digital art'),T('Desliza sobre la imagen para pintar','Drag to spray'),T('Elige el trazo y pinta arriba','Pick a tip and draw above'),T('Mueve con un dedo, ajusta con dos y pulsa Fijar','Drag, pinch to resize and tap Apply')][i];
 
   if(i===0){
-   const list=row('choices');list.classList.add('places');backgrounds.forEach((name,n)=>{let b=btn(list,flags[n]+' '+name,()=>background(n)),im=new Image();im.alt='';im.loading='lazy';im.src=n>=9?'/studio-thumb'+n+'.webp':streetURL(n);b.prepend(im)});radio(list,surface)
+   const list=row('choices');list.classList.add('places');sceneOrder.forEach(n=>{const code=flags[n],name=backgrounds[n];let b=btn(list,'',()=>background(n)),im=new Image();b.innerHTML=miniFlag(code);b.append(name);b.ariaLabel=countries[code]+' · '+name;b.title=countries[code];im.alt='';im.loading='lazy';im.src=n>=9?'/studio-thumb'+n+'.webp':streetURL(n);b.prepend(im)});radio(list,sceneOrder.indexOf(surface))
   }
   if(i===1){
    const tonesBar=row('line tones'),cans=row('line bottles');
-   function pick(){radio(tonesBar,metal?12:family===9&&shade===0?10:family===9&&shade===4?11:family);radio(cans,shade);cans.classList.toggle("chromePaint",metal);color=metal?'#c3cdd8':hue(family,shade);rack.querySelector('.pcNib')?.refresh?.();[...cans.children].forEach((el,k)=>el.style.color=metal&&k===shade?'#ced6e2':hue(family,k))}
+   function pick(){radio(tonesBar,metal?12:family===9&&shade===0?10:family===9&&shade===4?11:family);radio(cans,shade);cans.classList.toggle("chromePaint",metal);color=metal?'#c3cdd8':hue(family,shade);cursorTin.style.color=metal?'#ced6e2':color;cursorTin.classList.toggle('pcMetal',metal);rack.querySelector('.pcNib')?.refresh?.();[...cans.children].forEach((el,k)=>el.style.color=metal&&k===shade?'#ced6e2':hue(family,k))}
    tones.forEach((_,n)=>{let b=btn(tonesBar,'',()=>{metal=false;family=n;pick()});b.style.setProperty('--tone',hue(n,2));b.ariaLabel=T(['Rojo','Naranja','Amarillo','Verde','Menta','Cielo','Azul','Violeta','Rosa','Gris'],['Red','Orange','Yellow','Green','Mint','Sky','Blue','Purple','Pink','Grey'])[n]});
    for(let j=0;j<5;j++){
     const b=btn(cans,'',()=>{shade=j;metal=false;if(cap===5){cap=0;show(1)}else pick()});b.ariaLabel=T('Tono ','Shade ')+(j+1);
-    b.innerHTML=`<span class="pcTin"><svg aria-hidden="true" viewBox="0 0 100 224" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<linearGradient id="shell${j}"><stop stop-color="#000" stop-opacity=".58"/><stop offset=".09" stop-color="#000" stop-opacity=".19"/><stop offset=".19" stop-color="white" stop-opacity=".27"/><stop offset=".26" stop-color="white" stop-opacity=".55"/><stop offset=".34" stop-color="white" stop-opacity=".13"/><stop offset=".57" stop-color="white" stop-opacity="0"/><stop offset=".87" stop-color="#09051a" stop-opacity=".48"/><stop offset=".97" stop-color="#05051a" stop-opacity=".63"/><stop offset="1" stop-color="white" stop-opacity=".24"/></linearGradient>
-<linearGradient id="rim${j}"><stop stop-color="#242436"/><stop offset=".16" stop-color="#e0e4eb"/><stop offset=".23" stop-color="white"/><stop offset=".46" stop-color="#888aa0"/><stop offset=".61" stop-color="#f8ffff"/><stop offset=".85" stop-color="#4f5064"/><stop offset="1" stop-color="#ccd5df"/></linearGradient>
-<radialGradient id="cap${j}" cx=".28" cy=".2" r=".75"><stop stop-color="white" stop-opacity=".85"/><stop offset=".48" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#050314" stop-opacity=".45"/></radialGradient>
-<clipPath id="logo${j}"><circle cx="50" cy="134" r="31"/></clipPath>
-<path id="dome${j}" d="M8 54Q9 35 33 27H67Q91 35 92 54Q50 64 8 54"/>
-<path id="body${j}" d="M7 55Q50 63 93 55V204Q90 214 50 214T7 204Z"/>
-</defs>
-<ellipse cx="50" cy="214" rx="44" ry="7" fill="#060314" opacity=".58"/>
-<use xlink:href="#dome${j}" fill="currentColor"/><use xlink:href="#dome${j}" fill="url(#cap${j})"/>
-<path d="M15 47Q21 35 36 33" stroke="white" stroke-width="4" opacity=".6" fill="none" stroke-linecap="round"/>
-<g fill="url(#rim${j})" stroke="#141025" stroke-width="1"><rect x="29" y="21" width="42" height="10" rx="5"/><rect x="12" y="199" width="76" height="17" rx="6"/></g>
-<rect x="35" y="4" width="30" height="21" rx="4" fill="currentColor"/><rect x="35" y="4" width="30" height="21" rx="4" fill="url(#shell${j})"/>
-<ellipse cx="50" cy="5" rx="15" ry="3" fill="currentColor" stroke="#fff9"/>
-<circle cx="50" cy="15" r="7" fill="#161222" stroke="#eee"/><circle cx="50" cy="15" r="3" fill="#9ea7b0"/><circle cx="50" cy="15" r="1.6"/>
-<use xlink:href="#body${j}" fill="currentColor"/><use xlink:href="#body${j}" fill="url(#shell${j})"/>
-<path d="M8 54Q50 61 92 54M10 204Q50 214 90 204" fill="none" stroke="url(#rim${j})" stroke-width="6" stroke-linecap="round"/>
-<g text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" paint-order="stroke fill" stroke="#140f2d" stroke-linejoin="round">
-<text x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text><text stroke="none" x="50" y="94" font-size="35" stroke-width="6" transform="rotate(-7 50 85)">PC</text>
-<circle cx="50" cy="134" r="33" stroke-width="5"/>
-<text x="50" y="183" font-size="12" stroke-width="3">PinguColor</text><text stroke="none" x="50" y="183" font-size="12" stroke-width="3">PinguColor</text>
-<text x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text><text stroke="none" x="50" y="198" font-size="9" stroke-width="2" letter-spacing="1">400 ML</text></g>
-<path d="M15 63V198" stroke="white" stroke-width="2" opacity=".37"/>
-</svg><img alt="" src="/pinti.png"></span>`
+    b.innerHTML=tinMarkup(j)
    }
    for(let j of [0,4]){let b=btn(tonesBar,'',()=>{metal=false;family=9;shade=j;if(cap===5)cap=0;show(1)});b.style.setProperty('--tone',j?'#000':'#fff');b.ariaLabel=j?T('Negro','Black'):T('Blanco','White')}
    btn(tonesBar,'',()=>{metal=true;family=9;shade=2;if(cap===5)cap=0;show(1)},'silver').ariaLabel=T('Plata','Silver');

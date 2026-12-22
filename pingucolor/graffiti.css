@@ -76,8 +76,6 @@
 #streetLab .pigment input::-webkit-color-swatch{border:none}
 @media(max-width:620px){#streetLab .pigment{grid-template-columns:repeat(4,1fr)}#streetLab .pigment label{font-size:12px}}
 
-#streetLab .places button:nth-child(n+19){order:-1}
-#streetLab .places button:nth-child(29){order:-2}
 #streetLab .pcAudio{display:grid;place-items:center;padding:6px}
 #streetLab .pcMove,#streetLab .pcLights,#streetLab .pcTag{margin:8px auto;gap:4px}
 #streetLab .pcMove button,#streetLab .pcLights button,#streetLab .pcTag button{padding:5px 9px;font-size:14px;min-height:34px;border-radius:12px}
@@ -101,3 +99,9 @@
 #streetLab .pcTin{position:relative;display:block;margin:auto;width:100%;max-width:clamp(46px,8.4dvh,70px);aspect-ratio:100/224}
 #streetLab .pcTin svg{width:100%;height:100%;max-height:none}
 #streetLab .pcTin img{position:absolute;left:19%;top:46%;width:62%;height:auto;aspect-ratio:1;border-radius:50%;display:block;pointer-events:none}
+
+#streetLab .places svg.pcFlag{display:inline-block;width:19px;height:13px;border-radius:2px;vertical-align:-1px;margin:0 5px 0 0;box-shadow:0 0 0 1px #ffffff50;overflow:hidden}
+#streetLab .pcCursor{pointer-events:none;position:absolute;left:0;top:0;z-index:5;transform-origin:50% 6.7%;will-change:transform}
+#streetLab .pcCursor[hidden]{display:none}
+#streetLab .pcCursor .pcTin{max-width:none}
+#streetLab .pcCursor.pcMetal use[fill=currentColor]{fill:url(#rimCursor)}
