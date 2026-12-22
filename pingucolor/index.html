@@ -25,7 +25,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PinguColor","url":"https://yourdesigngpt.es/pingucolor/","operatingSystem":"Web","applicationCategory":"EducationalApplication","inLanguage":["es","en"],"offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Gratis"},{"@type":"Offer","price":"3.99","priceCurrency":"EUR","name":"Plus"},{"@type":"Offer","price":"7.99","priceCurrency":"EUR","name":"Premium"}],"description":"PinguColor reúne 1.546 fichas para colorear e imprimir, con mandalas y actividades educativas. Prueba 8 dibujos gratis sin registro.","image":"https://yourdesigngpt.es/pingucolor/pinti-mascota.jpg","thumbnailUrl":"https://yourdesigngpt.es/pingucolor/pinti.png","isFamilyFriendly":true,"featureList":["Dibujos para colorear online","Fichas imprimibles A4","Recursos para Infantil y Primaria","Mandalas avanzados","Diplomas de artista"]}</script>
 
 
-<link rel="stylesheet" href="style.css?v=72"><script defer src="family.js?v=78"></script><script defer src="atelier.js?v=77"></script><script defer src="app.js?v=80"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=61"></script><script defer src="master-client.js?v=75"></script><link rel="stylesheet" href="learn.css?v=58"><script defer src="learn.js?v=78"></script><script defer src="families.js?v=77"></script><script defer src="visitas.js?v=78"></script>
+<link rel="stylesheet" href="style.css?v=72"><script defer src="family.js?v=78"></script><script defer src="atelier.js?v=77"></script><script defer src="app.js?v=80"></script><script defer src="master-preview.js?v=48"></script><script defer src="mandala-preview.js?v=61"></script><script defer src="master-client.js?v=75"></script><link rel="stylesheet" href="learn.css?v=58"><script defer src="learn.js?v=78"></script><script defer src="families.js?v=77"></script><script defer src="visitas.js?v=89"></script>
 <style>
 #story{z-index:2147483647!important;touch-action:none}
 #story svg{width:min(100vw,98vh,900px);max-height:100vh;height:auto}
@@ -43,35 +43,32 @@
 #pcStats strong{display:block;font:clamp(21px,5.6vw,32px)/1.1 F,sans-serif;overflow-wrap:anywhere}
 #pcStats summary{cursor:pointer;padding:9px 10px;font:16px F,sans-serif;color:#52277b;border-radius:16px}
 #pcStats summary:hover,#pcStats details[open] summary{background:#f1e7ff}
-#pcStats details+details{border-top:2px dashed #ded1ea}
-#pcStats .bars{display:flex;gap:3px;align-items:end;height:84px;margin:16px 0 6px;border-bottom:2px solid #392052;background:repeating-linear-gradient(#ebe5f2 0 1px,transparent 1px 21px)}
-#pcStats i{flex:1;background:#9861e2;border-radius:6px 6px 0 0}
-#pcStats i:nth-child(3n){background:#ff7992}
-#pcStats i:nth-child(3n+2){background:#ffb139}
-#pcStats i:last-child{background:#119d94}
-#pcStats table{margin:auto;width:100%;font-size:13px}
-#pcStats tr:nth-child(odd){background:#f7f1ff}
-#pcStats .data{max-height:140px;overflow:auto;margin:8px 0}
 @media(max-width:440px){#pcStats .bubble{padding:7px 8px}#pcStats .bubble span{font-size:12px}}
 
 @media print{#pcStats,#story,#pingu-start{display:none!important}}
 #pcStats{width:min(100%,1080px);box-sizing:border-box;text-align:center}
-#pcStats .metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,12px)}
+#pcStats .metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+#pcStats .metrics div{font-size:clamp(12px,1.55vw,15px);line-height:1.25}
 #pcStats .metrics div:nth-child(3){background:#c9eaff}
 #pcStats .metrics div:nth-child(4){background:#ffd8e4}
-#pcStats .pc-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#pcStats .pc-charts>details{min-width:0;border:1px solid #ded1ea;border-radius:16px;padding:5px;background:white}
-#pcStats .pc-charts summary{padding:7px 2px;font-size:clamp(12px,2vw,16px)}
-#pcStats .pc-charts small{font-size:11px}
-@media(max-width:600px){
- #pcStats{padding-inline:6px}
- #pcStats .metrics div{font-size:clamp(10px,2.7vw,13px);padding:8px 0;border-radius:11px;border-width:1px}
- #pcStats strong{font-size:clamp(13px,3.8vw,22px)}
- #pcStats .pc-charts{gap:5px}
- #pcStats .bars{gap:1px}
- #pcStats .bars i{min-width:0}
-}
-
+#pcStats .metrics div:nth-child(5){background:#ffdfb4}
+#pcStats .pcHistory{border:1px solid #ded1ea;border-radius:17px;background:white;padding:4px;min-width:0}
+#pcStats .pcDaily{display:flex;align-items:center;justify-content:space-between;margin:6px;gap:4px;font-size:12px}
+#pcStats .pcDaily span{flex:1}
+#pcStats .pcDaily button{background:#efe5ff;color:#52277b;border:0;border-radius:50%;box-shadow:none;padding:0;width:38px;min-width:38px;height:38px;min-height:38px;font:26px/1 F,sans-serif}
+#pcStats .pcDaily button[hidden]{display:none}
+#pcStats .pcDaily button:disabled{opacity:.35}
+#pcStats .pcTimeline{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#9870cb #f4edff;scroll-snap-type:x proximity;padding:0 0 8px;margin:0 4px;direction:ltr}
+#pcStats .pcDay{flex:1 0 56px;font:13px/1.35 N,sans-serif;scroll-snap-align:start}
+#pcStats .pcDay div{height:122px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:repeating-linear-gradient(#eee8f5 0 1px,transparent 1px 30px);border-bottom:2px solid #392052;margin:0 0 6px}
+#pcStats .pcDay b{font:15px F,sans-serif;margin-bottom:3px}
+#pcStats .pcDay time{display:block;color:#624c78}
+#pcStats .pcDay i{width:55%;max-width:40px;background:#9861e2;border-radius:8px 8px 0 0}
+#pcStats .pcDay:nth-child(3n) i{background:#ff7992}
+#pcStats .pcDay:nth-child(3n+2) i{background:#ffb139}
+#pcStats .pcDay:last-child i{background:#119d94}
+@media(max-width:800px){#pcStats{padding-inline:7px}#pcStats .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px}#pcStats .metrics div{font-size:clamp(11px,3vw,14px);padding:8px 2px;border-radius:14px}#pcStats strong{font-size:23px}}
+ 
  .plus-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
 
 

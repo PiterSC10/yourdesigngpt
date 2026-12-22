@@ -18,7 +18,7 @@
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
- let serial=0,stamp=0,missing=false;
+ let observer,serial=0,stamp=0,missing=false;
  const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(missing&&choice==='yes')};
  let away=null,restoring=false;
  function returnVisit(){
@@ -59,33 +59,53 @@
    if(turn!==serial)return;
    if(session&&!missed)counted=true;
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
-   const labels=en?['Today','This month','Total']:['Hoy','Este mes','Total'];
+   counts.set(d.fecha,d.hoy);
+   const one=86400000,end=Date.parse(d.fecha+'T00:00:00Z');
+   const iso=t=>new Date(t).toISOString().slice(0,10);
+   const first=[...counts.keys()].sort()[0];
+   const days=[];
+   for(let t=Date.parse(first+'T00:00:00Z');t<=end;t+=one){
+    const date=iso(t);days.push({date,v:counts.get(date)||0,day:new Date(t).getUTCDay()})
+   }
+   const complete=days.reduce((a,x)=>a+x.v,0)===d.total;
+   function sum(from){
+    if(!complete&&from<first)return null;
+    return days.reduce((a,x)=>a+(x.date>=from?x.v:0),0)
+   }
+   function months(n){
+    const t=new Date(end),m=t.getUTCMonth()-n,y=t.getUTCFullYear();
+    return iso(Date.UTC(y,m,Math.min(t.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate()))+one)
+   }
+   const yesterday=iso(end-one);
+   const labels=en?['Today','Yesterday','Last 7 days','Last month','Last 3 months','Total']:['Hoy','Ayer','Últimos 7 días','Último mes','Últimos 3 meses','Total'];
+   const values=[d.hoy,counts.get(yesterday)??(complete?0:null),sum(iso(end-6*one)),sum(months(1)),sum(months(3)),d.total];
+   const previous=panel.querySelector('.pcHistory'),old=panel.querySelector('.pcTimeline');
+   const left=old&&old.clientWidth&&old.scrollWidth-old.clientWidth-old.scrollLeft>4?old.scrollLeft:null;
+   const expanded=previous?.open;
+   const max=days.reduce((n,x)=>Math.max(n,x.v),1);
+   const week=en?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
    panel.innerHTML='<div class="welcome"><div class="portrait" aria-hidden="true"></div><div class="bubble">'+
      (en?'Thanks for visiting!':'¡Gracias por venir!')+'<span>'+(en?'Visits to PinguColor':'Visitas a PinguColor')+'</span></div></div><div class="metrics">'+
-     [d.hoy,d.mes,d.total].map((v,i)=>'<div><strong>'+fmt.format(v)+'</strong>'+labels[i]+'</div>').join('')+'</div>';
-   const metrics=panel.querySelector('.metrics');
-   const charts=document.createElement('div');charts.className='pc-charts';panel.append(charts);
-   for(const n of [7,30]){
-     const days=Array.from({length:n},(_,i)=>{
-       const date=new Date(Date.parse(d.fecha+'T00:00:00Z')-(n-1-i)*86400000).toISOString().slice(0,10);
-       return [date.slice(5).split('-').reverse().join('/'),counts.get(date)||0];
-     });
-     const max=Math.max(1,...days.map(x=>x[1]));
-     const box=document.createElement('details');
-     box.innerHTML='<summary>'+(en?'Last '+n+' days':'Últimos '+n+' días')+' · '+fmt.format(days.reduce((a,x)=>a+x[1],0))+'</summary>'+
-       '<div class="bars" aria-hidden="true">'+days.map(([day,v])=>'<i title="'+day+' · '+v+'" style="height:'+(v?Math.max(3,100*v/max):0)+'%"></i>').join('')+'</div>'+
-       '<small>'+days[0][0]+' – '+days[n-1][0]+' · Europe/Madrid</small>'+
-       '<div class="data" tabindex="0"><table>'+days.reverse().map(([day,v])=>'<tr><th scope="row">'+day+'</th><td>'+fmt.format(v)+'</td></tr>').join('')+'</table></div>';
-     const metric=document.createElement('div');
-     const value=document.createElement('strong');
-     value.textContent=fmt.format(days.reduce((a,x)=>a+x[1],0));
-     metric.append(value,n+(en?' days':' días'));
-     metrics.insertBefore(metric,metrics.lastElementChild);
-     box.open=true;
-     const rows=box.querySelector('.data'),more=document.createElement('details');
-     more.innerHTML='<summary>'+(en?'Daily breakdown':'Ver por día')+'</summary>';more.append(rows);box.append(more);
-     charts.append(box);
+     values.map((v,i)=>'<div><strong>'+(v===null?'—':fmt.format(v))+'</strong>'+labels[i]+'</div>').join('')+'</div>'+
+     '<details class="pcHistory"><summary>'+(en?'Daily statistics':'Estadísticas por día')+'</summary>'+
+     '<div class="pcDaily"><button type="button" aria-label="'+(en?'Earlier days':'Días anteriores')+'">‹</button><span>'+
+     (en?'Since ':'Desde el ')+first.split('-').reverse().join('/')+' · '+(en?'Madrid time':'Hora de Madrid')+
+     '</span><button type="button" aria-label="'+(en?'Later days':'Días siguientes')+'">›</button></div>'+
+     '<div class="pcTimeline" tabindex="0" role="region" aria-label="'+(en?'Visits by day':'Visitas por día')+'">'+
+     days.map(({date,v,day})=>'<div class="pcDay" title="'+date+' · '+fmt.format(v)+'"><div><b>'+fmt.format(v)+'</b><i style="height:'+(v?Math.max(4,92*v/max):0)+'px"></i></div>'+week[day]+'<time datetime="'+date+'">'+date.slice(8)+'/'+date.slice(5,7)+'</time></div>').join('')+'</div></details>';
+   const details=panel.querySelector('.pcHistory'),strip=panel.querySelector('.pcTimeline');
+   const [back,next]=details.querySelectorAll('button');
+   function sync(){
+    const limit=strip.scrollWidth-strip.clientWidth;
+    back.disabled=strip.scrollLeft<1;next.disabled=strip.scrollLeft>=limit-1;
+    back.hidden=next.hidden=limit<2
    }
+   function move(dir){strip.scrollBy({left:dir*Math.max(55,strip.clientWidth-55),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+   back.onclick=()=>move(-1);next.onclick=()=>move(1);
+   strip.onscroll=sync;
+   details.ontoggle=()=>{if(details.open){strip.scrollLeft=left??strip.scrollWidth;sync()}};
+   if(expanded)details.open=true;
+   if(window.ResizeObserver){observer?.disconnect();observer=new ResizeObserver(sync);observer.observe(strip)}
    missing=!!missed;
    const note=document.createElement('small');note.style.cssText='display:block;grid-column:1/-1;text-align:center;padding:8px';
    note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'With optional statistics, we count entries, reloads and returns after 20 minutes away.':'Con estadísticas aceptadas, sumamos entradas, recargas y vueltas tras 20 minutos fuera.');
