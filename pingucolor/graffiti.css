@@ -53,7 +53,7 @@
 #streetLab .places button{overflow-wrap:anywhere}
 @media(max-width:680px){#streetLab .quickLooks{grid-template-columns:repeat(3,minmax(0,1fr))}#streetLab .quickLooks button{font-size:13px}}
 
-#streetLab nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#streetLab nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #streetLab .quickLooks[hidden]{display:none}
 #streetLab .lights{grid-template-columns:repeat(3,minmax(0,1fr));max-width:680px}
 #streetLab .lights button,#streetLab .lights button[aria-pressed=true]{background:#201533;color:white}
@@ -85,3 +85,9 @@
 #streetLab .pcLights canvas{display:block;width:45px;height:32px;margin:auto;background:#201938;border-radius:9px}
 #streetLab .pcLights button{font-size:12px;padding:4px 6px}
 @media(max-width:520px){#streetLab header strong{font-size:clamp(13px,4vw,18px)}#streetLab header .line{flex-wrap:nowrap;gap:3px}#streetLab header button{min-width:29px;padding:4px;min-height:34px;font-size:14px}}
+
+#streetLab nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#streetLab header .pcAudio{white-space:nowrap;font:800 13px/1.1 N,system-ui;border-radius:12px;padding:7px 10px;min-height:34px;background:#a2ffe4;color:#142340;border-color:#76edcb}
+#streetLab header .pcAudio[aria-pressed=false]{background:#381832;color:#fff4f5;border-color:#ff6577;text-decoration:line-through 2px #ff384e}
+@media(max-width:540px){#streetLab header{gap:4px}#streetLab header .pcAudio{font-size:11px;padding:5px 6px}#streetLab header strong{line-height:1.04;min-width:0}#streetLab header .line{flex-shrink:0}}
+@media(max-width:370px){#streetLab header{flex-wrap:wrap;justify-content:center}#streetLab header button{min-height:29px}}
