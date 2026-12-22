@@ -142,7 +142,9 @@ function openStudio(work,proEntry=false){
   haloDot(k===1?.56:.26,k===1?.56:.26,'white',warm?'#fff69b':'#ffffffca',1);
   haloDot(.15,.15,'white','#fff',1);x.restore()
  }
- const cursorTin=document.createElement('div');cursorTin.className='pcCursor';cursorTin.innerHTML=tinMarkup('Cursor');cursorTin.hidden=true;d.append(cursorTin);
+ const cursorTin=document.createElement('div');cursorTin.className='pcCursor';cursorTin.innerHTML=tinMarkup('Cursor');cursorTin.hidden=true;const aim=document.createElement('div');
+ aim.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:visible;z-index:5;transition:none';
+ aim.append(cursorTin);d.append(aim);
  const entitled=()=>typeof tier!=='undefined'&&tier===2;
  const pro={night:false,mirror:false,wet:false,texture:0,power:65};
  let composite,silhouette,pattern,photo,dripTimer,preview=0,rideButton,alive=true;
@@ -299,7 +301,7 @@ function openStudio(work,proEntry=false){
  const mist=document.createElement('canvas'),jet=mist.getContext('2d');
  mist.width=256;mist.height=180;mist.setAttribute('aria-hidden','true');
  mist.style.cssText='position:absolute;top:0;left:0;width:128px;height:90px;pointer-events:none;z-index:4;background:transparent;box-shadow:none;border:0;border-radius:0';
- mist.hidden=true;d.append(mist);
+ mist.hidden=true;mist.style.left='-16px';mist.style.top='-60px';aim.append(mist);
  const reduceJet=matchMedia('(prefers-reduced-motion: reduce)');
  let jetFrame=0,jetX=0,jetY=0,opacity=0;
  function stopJet(){
@@ -307,7 +309,7 @@ function openStudio(work,proEntry=false){
  }
  function positionJet(){
   if(!hover||tab!==1||cap===5||!alive)return stopJet();
-  const [u,v]=hover,w=scene.clientWidth,h=scene.clientHeight;
+  const [u,v]=hover,rect=paintRect(),w=rect.width,h=rect.height;
   if(!w||!h||u<0||u>1440||v<0||v>720)return stopJet();
   const x=u*w/1440,y=v*h/720,can=Math.min(32,Math.max(16,w*.046));
   jetX=can*2.7;jetY=-can*1.04;
@@ -315,8 +317,12 @@ function openStudio(work,proEntry=false){
   cursorTin.hidden=opacity===0;mist.hidden=false;
   cursorTin.style.width=can+'px';
   cursorTin.style.opacity=String(opacity*.89);
-  cursorTin.style.transform='translate3d('+(scene.offsetLeft+x+jetX-can/2)+'px,'+(scene.offsetTop+y+jetY-can*.15)+'px,0) rotate(-12deg)';
-  mist.style.transform='translate3d('+(scene.offsetLeft+x-16)+'px,'+(scene.offsetTop+y-60)+'px,0)';
+  const origin=d.getBoundingClientRect();
+  aim.style.left=(rect.left-origin.left-d.clientLeft+d.scrollLeft+x)+'px';
+  aim.style.top=(rect.top-origin.top-d.clientTop+d.scrollTop+y)+'px';
+  cursorTin.style.left=(jetX-can/2)+'px';
+  cursorTin.style.top=(jetY-can*.15)+'px';
+  cursorTin.style.transform='rotate(-12deg)'
   if(!jetFrame)drawJet(performance.now())
  }
  function drawJet(now){
@@ -432,7 +438,11 @@ function openStudio(work,proEntry=false){
   }
   g.restore()
  }
- function point(e){let r=scene.getBoundingClientRect();return [(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*720/r.height]}
+ function paintRect(){
+  const r=scene.getBoundingClientRect(),width=Math.min(r.width,r.height*2),height=width/2;
+  return {width,height,left:r.left+(r.width-width)/2,top:r.top+(r.height-height)/2}
+ }
+ function point(e){let r=paintRect();return [(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*720/r.height]}
  const fingers=new Map();
  let anchor=null,sizeBar=null;
  function gesture(){
