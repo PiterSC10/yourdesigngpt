@@ -163,3 +163,14 @@
 @media(prefers-reduced-motion:reduce){#pcStreet * ,#pcStreet *:after{animation:none!important;transition:none!important;transform:none!important}}
 
 #pcStreet .dreamIntro small,#streetLab .proLead{color:#86ffbd}#pcStreet .dreamPro,#streetLab nav button:last-child{background:#123d39;color:#99ffcd;border-color:#50ecad}#streetLab nav button:last-child[aria-pressed=true]{background:#86ffbd;color:#142942}
+
+#pcStreet{display:flex;flex-direction:column;gap:12px}
+#pcStreet .nyCover{display:block;width:min(100%,520px);border:4px solid white;border-radius:22px;overflow:hidden;box-shadow:0 6px #160b39;background:center/cover url(/street0.webp)}
+#streetLab nav .filmKey svg{width:21px;height:20px;vertical-align:middle}
+#streetLab nav .filmKey{color:#8effeb}
+#pcCinema[open]{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(98vw,156dvh,1300px);max-width:100vw;max-height:99dvh;height:auto;padding:10px;border:1px solid #8471ae;background:#16132e;color:white;font:18px F,system-ui;text-align:center;border-radius:18px;overflow:auto}
+#pcCinema::backdrop{background:#060618df}
+#pcCinema canvas{display:block;position:static;width:100%;height:auto;max-height:calc(98dvh - 112px);object-fit:contain;margin:8px auto;border-radius:10px}
+#pcCinema div{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+#pcCinema button{font:clamp(12px,3vw,16px) F,system-ui;border:0;border-radius:12px;color:white;background:#423270;padding:9px;min-height:40px}
+#pcCinema button:nth-child(3){background:#ffe268;color:#241746}
