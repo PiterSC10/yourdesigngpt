@@ -174,3 +174,54 @@
 #pcCinema div{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
 #pcCinema button{font:clamp(12px,3vw,16px) F,system-ui;border:0;border-radius:12px;color:white;background:#423270;padding:9px;min-height:40px}
 #pcCinema button:nth-child(3){background:#ffe268;color:#241746}
+
+#streetLab .pcCoaches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:4px}
+#streetLab .pcCoaches button{padding:3px;min-width:0;font-size:14px}
+#pcCinema div{max-width:920px;margin:auto}
+#pcCinema div input:not([hidden]){display:block;width:min(90%,280px);border:2px solid #65f6ca;border-radius:12px;padding:6px;color:white;background:#211840;text-align:center;font:18px F,system-ui}
+#pcCinema div button[aria-pressed=false]{background:#423270;color:white}
+#pcCinema div button[aria-pressed=true]{background:#80f5dc;color:#241746}
+#pcCinema canvas{max-height:calc(99dvh - 180px)}
+
+#streetLab[open]{display:flex;flex-direction:column;box-sizing:border-box;gap:5px}
+#streetLab .scene{width:min(100%,76dvh);max-height:38dvh;margin:0 auto}
+#streetLab header{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;align-items:center}
+#streetLab .bagBar{display:flex;align-items:center;gap:5px;margin-left:auto}
+#streetLab .bagBar button,#pcBag button,#pcCinema .bagSave{display:inline-flex;align-items:center;justify-content:center;gap:5px;font:14px F,system-ui;border-radius:12px;padding:6px 10px;min-height:34px}
+#streetLab .bagBar .bagSave,#pcCinema .bagSave{color:#152644;background:#81fbe1;border:1px solid #afffee}
+#streetLab .rack{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;overflow-x:hidden;touch-action:pan-y pan-x}
+#streetLab .pcPanel{display:flex;flex-direction:column;flex:none;gap:9px;box-sizing:border-box;min-width:0;width:100%;padding:10px;border:1px solid #ffffff26;border-radius:16px;background:#120d2d88;--ink:#70ffe1}
+#streetLab .pcPanel0{--ink:#acdeff}#streetLab .pcPanel2{--ink:#ffda80}#streetLab .pcPanel3{--ink:#ffade5}#streetLab .pcPanel4{--ink:#c2baff}
+#streetLab .pcHeading,#streetLab .pcGroup>b{display:block;color:var(--ink);font:16px F,system-ui;text-align:left;border-left:4px solid;padding-left:9px;line-height:1.2}
+#streetLab .pcGroup{display:grid;gap:8px;min-width:0;padding:10px 0 0;border-top:1px solid #ffffff28}
+#streetLab .pcGroup>b{font-size:14px;border:0;color:#ddd5fc}
+#streetLab .pcCaps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;overflow:visible}
+#streetLab .pcCaps button{padding:4px 1px;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+#streetLab .pcCaps button canvas{width:100%;max-width:95px;height:auto}
+#streetLab .pcPanel .places{max-height:none;overflow:visible}
+#streetLab nav{flex:none}
+#streetLab nav button:nth-child(2){border-color:#70ffe1}#streetLab nav button:nth-child(3){border-color:#ffda80}#streetLab nav button:nth-child(4){border-color:#ffade5}
+#pcBag[open]{background:#191333;color:white;box-sizing:border-box;width:min(94vw,850px);max-height:90dvh;padding:14px;border:2px solid #ad8bfa;border-radius:20px;font:16px F,system-ui}
+#pcBag::backdrop{background:#070324db}
+#pcBag>div:first-child{display:flex;gap:8px;align-items:center;font-size:21px}
+#pcBag button{background:#523b86;color:white;border:1px solid #af9be8;margin-left:auto}
+#pcBag p{color:#a7ffeb;font:14px system-ui}
+#pcBag .bagGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#pcBag article{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font:13px system-ui;background:#2c234d;border-radius:16px;padding:8px}
+#pcBag article.large{grid-column:1/-1}
+#pcBag article img{width:100%;border-radius:11px;cursor:zoom-in}
+#pcBag article button:last-child{color:#ffbacc;background:#441b36}
+@media(max-width:680px){#streetLab header strong{display:none}#streetLab header .line,#streetLab .bagBar{margin:auto}#streetLab .pcPanel{padding:7px}#streetLab .pcCaps{grid-template-columns:repeat(3,minmax(0,1fr))}#streetLab .pcCaps button canvas{max-width:55px}#streetLab .bagBar button{font-size:13px;padding:4px 9px}}
+@media(max-height:500px){#streetLab .scene{max-height:32dvh;width:64dvh}#streetLab .status{display:none}#streetLab header strong{display:none}}
+
+#pcStreet{display:grid;grid-template-columns:1.28fr 1fr;gap:clamp(16px,3vw,34px);background:radial-gradient(ellipse at 75% 100%,#502494,transparent 65%),linear-gradient(115deg,#100f21,#202348);border-color:#8772f5;padding:clamp(14px,3vw,32px)}
+#pcStreet img.pcHero{width:100%;height:auto;display:block;box-sizing:border-box;transform:none;border:2px solid #9af9f4;border-radius:17px;box-shadow:0 6px 22px #080718aa,0 0 18px #25eacd42}
+#pcStreet .pcPitch{display:grid;justify-items:center;gap:12px}
+#pcStreet .pcPitch strong{display:block;font:clamp(24px,3.8vw,40px) F,system-ui;line-height:1.18}
+#pcStreet .pcPitch em{display:inline-block;transform:skew(-7deg);color:#110f29;background:linear-gradient(135deg,#edffff,#55ffe2 60%,#26b8bb);font:italic 900 .58em system-ui;vertical-align:middle;border-radius:7px;padding:4px 8px;letter-spacing:.04em}
+#pcStreet .pcPitch p{font:18px N,system-ui;margin:0;color:#e3ddff}
+#pcStreet .pcPitch button{padding:14px 26px;border-radius:24px;font:20px F,system-ui;box-shadow:0 4px #d58a26,0 0 24px #ffd36438}
+@media(max-width:740px){#pcStreet{grid-template-columns:minmax(0,1fr)}}
+#streetLab .pcPanel .choices{width:100%;box-sizing:border-box}
+#streetLab .graffRail{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:clamp(128px,29vw,174px)}
+#streetLab .graffRail button{width:100%;min-width:0;height:auto}
