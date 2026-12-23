@@ -236,3 +236,21 @@
 #streetLab .pcAdjust label{display:flex;align-items:center;gap:5px;font-size:14px}
 #streetLab .pcAdjust input[type=color]{width:38px;height:34px;border-radius:10px;padding:2px}
 #streetLab .pcGroup{grid-template-columns:minmax(0,1fr)}
+
+#streetLab .pcPanel .pcRails{display:flex;position:relative;overflow-x:auto;scroll-snap-type:x proximity;gap:7px;margin:0;padding:3px 1px 8px;scrollbar-color:#68e0db #181134}
+#streetLab .pcRails button{flex:0 0 clamp(114px,31vw,150px);scroll-snap-align:center;font-size:13px;line-height:1.15}
+#streetLab .pcRails button img{width:100%;height:auto;object-fit:cover}
+#streetLab .pcFleet{padding:0;gap:5px}
+#streetLab .pcFleet button{display:grid;align-content:center;justify-items:center;gap:3px;border-radius:10px;font:14px F,system-ui}
+#streetLab .pcFleet canvas{width:100%;height:auto;display:block;border-radius:6px}
+#streetLab .pcRailActions button{font-size:14px}
+#streetLab .pcRailActions button:nth-child(2){background:#79efda;color:#152341}
+#pcCinema div section{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;width:100%;padding:5px 0;margin:0;border-top:1px solid #ffffff24;background:none}
+#pcCinema section strong{color:#85f8db;font:14px F,system-ui;margin-right:6px}
+#pcCinema section button:not([aria-pressed=true]):not(.bagSave){background:#423270;color:white}
+#pcCinema section button[hidden],#pcCinema section input[hidden]{display:none}
+#pcCinema div>button:first-child{order:5}
+#pcCinema canvas{max-height:max(25dvh,calc(96dvh - 265px))}
+@media(max-width:640px){#streetLab .pcFleet{grid-template-columns:repeat(4,minmax(0,1fr))}#pcCinema section strong{width:100%}#pcCinema div section{gap:4px}#pcCinema section button{min-height:34px;padding:7px}#pcCinema canvas{max-height:36dvh}}
+
+#streetLab nav .filmKey[aria-pressed=true]{color:#102140}#streetLab .pcRails button[aria-pressed=true]{outline:2px solid #6fffdc}
