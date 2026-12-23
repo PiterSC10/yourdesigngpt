@@ -263,7 +263,7 @@ function openStudio(work){
    if(kind==='world'){
     const saved=[chrome,outline,halo,shadowInk,bubbleInk,depth,backdrop,shine,thick,edgeWidth];
     chrome=depth=backdrop=shine=true;outline=shadowInk='#08090b';halo=bubbleInk='#ef1326';thick=19;edgeWidth=8;
-    const c=world.getContext('2d');c.clearRect(0,0,1440,720);c.save();c.translate(720,360);bullet(c,entry.value.trim()||'PINGU');c.restore();
+    const c=world.getContext('2d');c.clearRect(0,0,1440,720);c.save();c.translate(720,360);c.scale(.84,.84);bullet(c,entry.value.trim()||'PINGU');c.restore();if(bubbleChoice!==false)paintCloud(world,bubbleChoiceInk||'#ef1326',.82*outsideSize);
     [chrome,outline,halo,shadowInk,bubbleInk,depth,backdrop,shine,thick,edgeWidth]=saved;
     box=hero=trim(world)
    }
@@ -697,26 +697,6 @@ function openStudio(work){
   }x.restore()
  }
 
- function ornament(x,e,col){
-  if(e==='web'||e==='moon')return specialDecor(x,e,col);
-  if(e==='none')return;
-  x.save();x.fillStyle=col;x.strokeStyle=col;x.lineWidth=7;x.lineJoin='round';
-  for(let k=0;k<2;k++){
-   x.save();x.scale(k?-1:1,1);
-   if(e==='bubbles'){
-    for(let n=0;n<30;n++){
-     let u=n<12?485+((n*53)%148):(n*103)%565,v=n<12?(n*89)%304-144:(n%2?1:-1)*(110+n*7%83),r=16+(n*19)%49;
-     x.save();const ball=x.createRadialGradient(u-r*.35,v-r*.36,0,u,v,r);ball.addColorStop(0,'#fff');ball.addColorStop(.24,col);ball.addColorStop(1,col+'af');x.fillStyle=ball;x.beginPath();x.arc(u,v,r,0,7);x.fill();x.restore();x.save();x.strokeStyle='#ffffffbd';x.lineWidth=5;x.beginPath();x.arc(u,v,r*.72,3.55,4.78);x.stroke();x.restore()
-    }
-   }else if(e==='drips'){
-    for(let n=0;n<9;n++){let u=18+n*56,h=96+n*69%97;x.beginPath();x.moveTo(u,42);x.lineTo(u,h);x.stroke();x.beginPath();x.arc(u,h,7,0,7);x.fill()}
-   }else{
-    for(let s of [-1,1]){x.save();x.scale(1,s);x.fill(new Path2D(e==='electric'?'M230 65L432 127 413 85 654 202 480 72 504 128 333 31Z':'M375 42L537 83 592 132 563 151 686 184 632 78 620 110 547 53Z'));x.restore()}
-   }
-   x.restore()
-  }
-  x.restore()
- }
  const hand={
  A:'M-86 94 L-17 -88 32 -112 Q26 -43 78 92 L26 75 13 32 -23 42 -33 75 Z M-12 6 L9 1 4 -39 Z',
  B:'M-71 -88 Q68 -129 56 -39 L29 -7 Q109 42 17 81 L-63 95 Q-43 12 -71 -88Z M-15 -58 L-14 -20 Q35 -52 -15 -58 Z M-13 12 V53 Q56 18 -13 12Z',
@@ -895,7 +875,6 @@ function openStudio(work){
     x.translate(78,0)
    });x.restore()
   }
-  if(backdrop&&variant===55){x.fillStyle=bubbleInk;for(let i=0;i<letters.length*4;i++){x.beginPath();x.arc(i*19+5,i%2?105:-3,5+i%6,0,7);x.fill()}}
   const edge=Math.max(2,edgeWidth*.48),stroke=Math.max(3,thick*.34);
   pass(halo,stroke+edge*2,3,5);pass(halo,stroke+edge*2,0,0);
   if(depth)pass(shadowInk,stroke+2,extrude/8,extrude/5);pass(outline,stroke,0,0);
@@ -941,12 +920,63 @@ function openStudio(work){
   if(round&&shine)stroke('#ffffff8c',5,-9);
   x.restore()
  }
+ let contourMask;
+ // Trace only exposed edges of painted lettering, before flares and ornaments.
+ function paintCloud(canvas,ink,amount){
+  if(!contourMask){contourMask=document.createElement('canvas');contourMask.width=360;contourMask.height=180}
+  const mask=contourMask.getContext('2d',{willReadFrequently:true});
+  mask.clearRect(0,0,360,180);mask.drawImage(canvas,0,0,360,180);
+  const alpha=mask.getImageData(0,0,360,180).data;
+  const edge=[];
+  function scan(u,v,dx,dy,count){
+   for(let i=0;i<count;i++,u+=dx,v+=dy){
+    if(alpha[4*(360*v+u)+3]<145)continue;
+    edge.push([u*4+2,v*4+2,dx,dy]);break
+   }
+  }
+  for(let i=0;i<360;i+=2){scan(i,0,0,1,180);scan(i,179,0,-1,180)}
+  for(let j=0;j<180;j+=2){scan(0,j,1,0,360);scan(359,j,-1,0,360)}
+  if(!edge.length)return;
+  let seed=15731;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=edge.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[edge[i],edge[j]]=[edge[j],edge[i]]}
+  const dots=[],scale=Math.min(1,edge.length/300)*amount;
+  // Every disc intersects the actual ink. Smaller lobes fill the gaps between large ones.
+  for(const [u,v,dx,dy] of edge){
+   const r=(16+random()**1.5*48)*scale;
+   const inset=r*(.02+random()*.32),cx=u+dx*inset,cy=v+dy*inset;
+   if(dots.some(([a,b,s])=>(cx-a)**2+(cy-b)**2<(.69*(s+r))**2))continue;
+   dots.push([cx,cy,r])
+  }
+  const x=canvas.getContext('2d');
+  x.save();x.scale(canvas.width/1440,canvas.height/720);
+  x.globalCompositeOperation='destination-over';
+  const rgb=[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16));
+  const tone=k=>'rgb('+rgb.map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k))).join(',')+')';
+  function dot(u,v,r,col){x.fillStyle=col;x.beginPath();x.arc(u,v,r,0,Math.PI*2);x.fill()}
+  x.lineCap='round';
+  for(const [u,v,r] of dots){
+   if(r>30&&random()<.4){
+    x.beginPath();x.arc(u,v,r*.8,3.8,4.52);x.lineWidth=r*.08;x.strokeStyle='#ffffffad';x.stroke()
+   }
+   const shade=x.createLinearGradient(u,v-r,u,v+r),hue=random()*.24-.14;
+   shade.addColorStop(0,tone(hue+.17));shade.addColorStop(1,tone(hue-.12));
+   dot(u,v,r,shade)
+  }
+  for(const [u,v,r] of dots)dot(u,v,r+4*scale,tone(-.53));
+  for(const [u,v,r] of dots)dot(u,v,r+6*scale,tone(.47));
+  x.restore()
+ }
  function dreamPiece(c,s,str,ink){
-  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(c.width/1440,c.height/720);x.translate(720,360);
+  const cloud=bubbleChoice??backdrop;
+  letterFace(c,s,str,ink,cloud);
+  if(cloud&&str.trim())paintCloud(c,bubbleChoiceInk||bubbleInk,outsideSize)
+ }
+ function letterFace(c,s,str,ink,cloud){
+  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(c.width/1440,c.height/720);x.translate(720,360);if(cloud)x.scale(.84,.84);
   if(s>=60&&edition<0){streetType(x,str,s,ink);x.restore();return}
   if(s===59&&edition<0){writer(x,str);x.restore();return}
-  if((s>=55&&edition<0)||collection[edition]?.[0]==='Plata y rojo'){if(c!==raw)ornament(x,effect,halo);bullet(x,str,s);x.restore();return}
-  if(c!==raw){if(backdrop)ornament(x,"bubbles",bubbleInk);ornament(x,effect,halo)}
+  if((s>=55&&edition<0)||collection[edition]?.[0]==='Plata y rojo'){bullet(x,str,s);x.restore();return}
   if(edition>=0){mural(x,Array.from(str.toUpperCase()),ink);x.restore();return}
   const a=Array.from(str.toUpperCase()),wild=s===52,bubble=s===51||s===53,advance=bubble&&!chrome?158:141;
   x.scale(Math.min(1.95,1070/(Math.max(1,a.length)*advance)),1.54);
@@ -1046,12 +1076,12 @@ function openStudio(work){
   target.drawImage(img,...box,l,top,ww,hh);if(mode)sign(target,l,top,ww,hh,mode===2,label)
  }
  function compose(){fx.clearRect(0,0,1440,720);for(const a of stamps)place(fx,...a)}
- let bubbleChoice=null,bubbleChoiceInk=null,chosenFX=null,accent='#ffd339',outsideSize=1,underlay;
+ let bubbleChoice=true,bubbleChoiceInk=null,chosenFX=new Set(),accent='#ffd339',outsideSize=1,underlay;
  const fxList=[['bubbles','Pompas','Bubbles'],['crown','Corona','Crown'],['stars','Estrellas','Stars'],['splash','Spray','Spray'],['arrows','Flechas','Arrows'],['electric','Rayos','Bolts'],['drips','Goteo','Drips'],['web','Telaraña','Web'],['moon','Luna','Moon'],['wings','Alas','Wings']];
  function activeFX(){return chosenFX||new Set(effect==='none'?[]:[effect])}
  function exterior(){
   const set=activeFX();
-  if(!word.trim()||(!backdrop&&!set.size)||bounds[2]<1)return;
+  if(!word.trim()||!set.size||bounds[2]<1)return;
   underlay ||=layer();const t=underlay.getContext('2d'),x=raw.getContext('2d');
   t.clearRect(0,0,1440,720);t.drawImage(raw,0,0);x.clearRect(0,0,1440,720);
   const [l,y,w,h]=bounds,ratio=Math.min(1,1050/w,365/h),W=w*ratio,H=h*ratio;
@@ -1074,16 +1104,6 @@ function openStudio(work){
    if(set.has('web'))specialDecor(x,'web',accent);
    if(set.has('moon')){x.translate(42,-30);specialDecor(x,'moon',accent)}
    x.restore()
-  }
-  if(backdrop){
-   for(let i=0;i<32;i++){
-    const side=i%2?1:-1,k=Math.floor(i/2),r=unit*(22+(i*29)%40);
-    let u=k<12?(k/11-.5)*W:side*(a+15*unit),v=k<12?side*(b+unit*(i*23%42-7)):((k-12)/3-.5)*H;
-    disk(u,v,r+4,'#17112c');
-    const ball=x.createRadialGradient(u-r*.32,v-r*.4,0,u,v,r);
-    ball.addColorStop(0,'#ffffff');ball.addColorStop(.28,bubbleInk);ball.addColorStop(.78,bubbleInk);ball.addColorStop(1,'#291c58');
-    disk(u,v,r,ball);disk(u-r*.32,v-r*.45,r*.16,'#fff')
-   }
   }
   if(set.has('drips'))for(let j=0;j<13;j++){
    const u=(j/12-.5)*W,r=unit*(5+j%5),v=b+unit*(48+j*51%80);
