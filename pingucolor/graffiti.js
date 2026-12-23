@@ -299,7 +299,11 @@ function openStudio(work){
   film.append(label,view,controls);document.body.append(film);
   btn(controls,T('Volver','Back'),()=>film.close());
   let raf;
-  film.onclose=()=>{cancelAnimationFrame(raf);film.remove()};
+  let silence=()=>{},playing=false;
+  function halt(){cancelAnimationFrame(raf);silence();silence=()=>{};playing=false}
+  function hidden(){if(document.hidden&&playing)go(focus)}
+  document.addEventListener('visibilitychange',hidden);
+  film.onclose=()=>{halt();document.removeEventListener('visibilitychange',hidden);film.remove()};
   film.showModal();
   const art=layer(),a=art.getContext('2d');
   a.save();if(surface>=0)clipBody(a,surface);a.drawImage(proArt(true),0,0);a.restore();
@@ -327,7 +331,7 @@ function openStudio(work){
    if(key==='single'&&!onRail)continue;const b=btn(design,name,()=>{kind=key;build()});buttons.push([key,b])
   }
   function build(){
-   cancelAnimationFrame(raf);
+   halt();
 
    entry.hidden=kind!=='world';
    for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(kind===key));
@@ -401,26 +405,92 @@ function openStudio(work){
    fullBtn.setAttribute('aria-pressed',String(far));detailBtn.setAttribute('aria-pressed',String(!far&&travel===undefined));
    label.textContent=trainName+' · '+(far?T('Tren entero · 8 vagones','Full train · 8 coaches'):travel<1||travel>=9?T('Cabina','Cab'):T('Vagón ','Coach ')+(focus+1)+' / 8')+(sample&&kind==='repeat'?T(' · Pinta primero',' · Paint first'):'')
   }
+  function departure(){
+   if(!enabled||!wake())return;
+   const [baseHz,peak,whistle,pace,rumble]={
+    0:[79,485,880,.53,290],2:[110,625,1046,.48,350],
+    3:[58,710,660,.35,180],9:[93,540,990,.45,440]
+   }[surface];
+   const start=ac.currentTime,out=ac.createGain(),nodes=[];
+   out.connect(ac.destination);
+   function curve(param,points){
+    points.forEach(([dt,v],i)=>param[i?'linearRampToValueAtTime':'setValueAtTime'](v,start+dt))
+   }
+   curve(out.gain,[[0,0],[.06,.53],[14,.53],[16,0]]);
+   let announcement;
+   silence=()=>{
+    if(announcement&&window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
+    const t=ac.currentTime;out.gain.cancelScheduledValues(t);out.gain.setTargetAtTime(0,t,.012);
+    nodes.forEach(n=>{try{n.stop(t+.06)}catch{}});
+    setTimeout(()=>out.disconnect(),120)
+   };
+   if(surface===9&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+    try{
+     const speech=window.speechSynthesis;
+     if(!speech.speaking&&!speech.pending){
+      announcement=new SpeechSynthesisUtterance('Mind the gap.');
+      announcement.lang='en-GB';announcement.rate=.88;announcement.volume=.76;
+      const voice=speech.getVoices().find(v=>v.lang==='en-GB');if(voice)announcement.voice=voice;
+      announcement.onend=announcement.onerror=()=>{announcement=null};speech.speak(announcement)
+     }
+    }catch{}
+   }
+   function layerSound(source,points,filter){
+    const g=ac.createGain();curve(g.gain,points);g.connect(out);
+    if(filter){source.connect(filter);filter.connect(g)}else source.connect(g);
+    nodes.push(source);source.start(start+points[0][0]);source.stop(start+points.at(-1)[0]+.02)
+   }
+   function tone(freq,env){const o=ac.createOscillator();curve(o.frequency,freq);layerSound(o,env)}
+   const delay=surface===9?1.18:.04;
+   [0,.28].forEach((dt,i)=>{const t=delay+dt;
+    tone([[t,whistle*(i&&surface===0?.8:1)]],[[t,0],[t+.014,.102],[t+.15,.073],[t+.24,0]])});
+   for(const [ratio,volume] of [[.5,.075],[1,.062],[2.013,.028],[3.99,.012]]){
+    tone([[0,baseHz],[1.75,baseHz],[3,peak*.36],[5,peak*.67],[8,peak],[12,peak*.81],[16,baseHz]].map(([t,f])=>[t,f*ratio]),
+     [[0,0],[1,.002],[2.4,volume],[5,volume*.75],[8,volume*.31],[14,.009],[16,0]])
+   }
+   const data=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),samples=data.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+   function air(freq,q,env){
+    const source=ac.createBufferSource(),filter=ac.createBiquadFilter();source.buffer=data;source.loop=true;
+    filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q;
+    curve(source.playbackRate,[[0,.72],[8,1.32],[16,.82]]);layerSound(source,env,filter)
+   }
+   air(2400,.85,[[0,0],[delay+.47,0],[delay+.59,.15],[delay+1.24,0],[5,.025],[9,.047],[16,0]]);
+   air(rumble,.69,[[0,.06],[1,.09],[4,.45],[8,.64],[13,.38],[16,0]]);
+   air(107,.54,[[0,.16],[6,.94],[11,.88],[16,.05]]);
+   const joints=[];
+   for(let t=2;t<15.55;t+=pace/(.36+.84*Math.sin(Math.PI*t/16))){
+    for(const d of [0,.093])joints.push([t+d,0],[t+d+.009,.34],[t+d+.086,0])
+   }
+   air(750,1.6,joints);
+  }
   function play(){
    if(!model)return;
    focus=selectedCoach;
-   cancelAnimationFrame(raf);const start=performance.now();
+   halt();playing=true;try{departure()}catch{silence()}const start=performance.now();
    function step(now){if(!film.open||!alive)return;
     const t=Math.max(0,Math.min(1,(now-start)/16000)),pos=.50+9*(1-Math.cos(t*Math.PI))/2;
-    focus=Math.min(7,Math.max(0,Math.floor(pos)-1));if(t===1)focus=-1;draw(t<1?pos:undefined);if(t<1)raf=requestAnimationFrame(step)
+    focus=Math.min(7,Math.max(0,Math.floor(pos)-1));if(t===1){halt();focus=-1;}draw(t<1?pos:undefined);if(t<1)raf=requestAnimationFrame(step)
    }
    raf=requestAnimationFrame(step)
   }
-  function go(n){cancelAnimationFrame(raf);focus=n;draw()}
+  function go(n){halt();focus=n;draw()}
   const fullBtn=btn(framing,T('Tren entero','Full train'),()=>go(-1));
   const detailBtn=btn(framing,T('Vagón','Coach'),()=>go(selectedCoach));
   btn(framing,'‹',()=>go(focus<0?7:(focus+7)%8)).ariaLabel=T('Vagón anterior','Previous coach');
   btn(framing,'›',()=>go((focus+1)%8)).ariaLabel=T('Vagón siguiente','Next coach');
   const motion=model?btn(framing,T('▶ En movimiento','▶ In motion'),()=>motion.getAttribute('aria-pressed')==='true'?go(focus):play(),'pcPlay'):null;
+  if(model){
+   const audioBtn=btn(framing,soundBtn.textContent,()=>{
+    soundBtn.click();if(!enabled)silence();else if(playing)play();
+    audioBtn.textContent=soundBtn.textContent;audioBtn.setAttribute('aria-pressed',String(enabled))
+   },'pcAudio');
+   audioBtn.setAttribute('aria-pressed',String(enabled))
+  }
   if(onRail)btn(framing,T('Pintar este vagón','Paint this coach'),()=>{
-   cancelAnimationFrame(raf);film.close();chooseCoach(focus<0?selectedCoach:focus);show(1)
+   halt();film.close();chooseCoach(focus<0?selectedCoach:focus);show(1)
   },'pcEditCoach');
-  btn(files,'PNG',()=>{cancelAnimationFrame(raf);draw();const link=document.createElement('a');link.download='PinguColor-'+trainName+'.png';link.href=view.toDataURL();link.click()});
+  btn(files,'PNG',()=>{halt();draw();const link=document.createElement('a');link.download='PinguColor-'+trainName+'.png';link.href=view.toDataURL();link.click()});
   bagButton(files,view);
   build();if(moving)play()
  }
