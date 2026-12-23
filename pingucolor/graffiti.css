@@ -225,3 +225,14 @@
 #streetLab .pcPanel .choices{width:100%;box-sizing:border-box}
 #streetLab .graffRail{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:clamp(128px,29vw,174px)}
 #streetLab .graffRail button{width:100%;min-width:0;height:auto}
+
+#streetLab .pcDecor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#streetLab .pcDecor button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 1px;min-width:0;font:clamp(11px,3vw,15px) F,system-ui;background:#2c224b;border:1px solid #7769aa;position:relative}
+#streetLab .pcDecor button svg{color:#93ffe8}
+#streetLab .pcDecor button:nth-child(even) svg{color:#ffe28d}
+#streetLab .pcDecor button[aria-pressed=true]{color:#150f35;background:#76f6d8;border-color:#c8fff3;box-shadow:0 0 10px #59ffd648}
+#streetLab .pcDecor button[aria-pressed=true] svg{color:inherit}
+#streetLab .pcDecor button[aria-pressed=true]::after{content:'✓';position:absolute;top:3px;right:5px;font-weight:900}
+#streetLab .pcAdjust label{display:flex;align-items:center;gap:5px;font-size:14px}
+#streetLab .pcAdjust input[type=color]{width:38px;height:34px;border-radius:10px;padding:2px}
+#streetLab .pcGroup{grid-template-columns:minmax(0,1fr)}
