@@ -254,3 +254,15 @@
 @media(max-width:640px){#streetLab .pcFleet{grid-template-columns:repeat(4,minmax(0,1fr))}#pcCinema section strong{width:100%}#pcCinema div section{gap:4px}#pcCinema section button{min-height:34px;padding:7px}#pcCinema canvas{max-height:36dvh}}
 
 #streetLab nav .filmKey[aria-pressed=true]{color:#102140}#streetLab .pcRails button[aria-pressed=true]{outline:2px solid #6fffdc}
+
+#streetLab button.pcMotion{position:relative}
+#streetLab button.pcMotion:before{content:'▶';position:absolute;top:7px;right:7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#102039ed;color:#76ffdc;box-shadow:0 0 0 1px #8dfede;z-index:2;font-size:12px}
+#streetLab .pcRailActions button,#pcCinema section button{min-height:42px;border-radius:14px;box-shadow:inset 0 1px #ffffff57,0 3px #10092588}
+#streetLab .pcRailActions button.pcPlay,#pcCinema section button.pcPlay{background:linear-gradient(125deg,#ffc677,#ffe990);color:#281636}
+#streetLab .pcRails button[aria-pressed=true],#streetLab .pcFleet button[aria-pressed=true],#pcCinema section button[aria-pressed=true]{background:linear-gradient(135deg,#afffec,#65deed);color:#112842;box-shadow:0 0 0 2px #142441,0 0 0 4px #72fbe6,0 4px 14px #2cebc538}
+#streetLab button,#pcCinema button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:no-preference){
+#streetLab button,#pcCinema button{transition:transform .12s,filter .12s,box-shadow .16s}
+#streetLab button:active,#pcCinema button:active{transform:translateY(2px) scale(.96);filter:brightness(1.17)}
+}
+#streetLab button:focus-visible,#pcCinema button:focus-visible{outline:3px solid #ffe868;outline-offset:3px}
