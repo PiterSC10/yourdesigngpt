@@ -240,16 +240,16 @@ function openStudio(work){
   try{[train,bay]=await Promise.all([get('ave'),get('bay')])}catch{label.textContent=T('No se pudo cargar el tren','Train unavailable');return}
   if(!film.open||!alive)return;
   view.width=2880;view.height=1440;
-  const rail=document.createElement('canvas');rail.width=6000;rail.height=110;
-  const p=rail.getContext('2d'),world=layer(),entry=document.createElement('input');
+  const rail=document.createElement('canvas');rail.width=14400;rail.height=264;
+  const p=rail.getContext('2d'),world=layer(),entry=document.createElement('input');p.scale(2.4,2.4);
   let hero;
-  let kind=typeof requested==='string'?requested:(surface===3?mode:'repeat'),focus=-1;
+  let kind=typeof requested==='string'?requested:(surface===3?mode:'repeat'),focus=coach;
   entry.maxLength=16;entry.ariaLabel=T('Palabra para todo el tren','Whole train word');
   entry.value=tab===3?word:worldWord||word;entry.oninput=()=>{worldWord=entry.value;build()};
   controls.append(entry);
   const buttons=[];
   for(const [key,name] of [['single',T('Por vagón','By coach')],['repeat',T('Repetir tag','Repeat tag')],['world','World Train']]){
-   const b=btn(controls,name,()=>{kind=key;focus=-1;build()});if(key==='single'&&surface!==3)b.hidden=true;buttons.push([key,b])
+   const b=btn(controls,name,()=>{kind=key;focus=coach;build()});if(key==='single'&&surface!==3)b.hidden=true;buttons.push([key,b])
   }
   function build(){
    cancelAnimationFrame(raf);
@@ -283,23 +283,37 @@ function openStudio(work){
    }
    draw()
   }
-  function draw(offset=0){
-   const zoom=focus<0?1:6.5;
+  function draw(travel){
+   const far=focus<0;
    screen.setTransform(2,0,0,2,0,0);
-   screen.drawImage(bay,0,0,1440,720);
-   if(kind==='world'&&focus<0){
-    const hw=Math.min(1180,hero[2]*335/hero[3]);
-    screen.save();screen.shadowBlur=22;screen.shadowOffsetY=12;screen.shadowColor='#21051bbb';
-    screen.drawImage(world,...hero,720-hw/2,50,hw,315);screen.restore()
+   if(far){
+    screen.drawImage(bay,0,0,1440,720);
+    if(kind==='world'){
+     const hw=Math.min(1180,hero[2]*335/hero[3]);
+     screen.save();screen.shadowBlur=22;screen.shadowOffsetY=12;screen.shadowColor='#21051bbb';
+     screen.drawImage(world,...hero,720-hw/2,50,hw,315);screen.restore()
+    }
+    screen.fillStyle='#160f20aa';screen.fillRect(36,537,1368,7);screen.drawImage(rail,30,492,1380,50);
+   }else{
+    screen.drawImage(bay,0,136,1440,387,0,0,1440,387);
+    screen.drawImage(bay,0,460,1440,62,0,387,1440,264);
+    screen.drawImage(bay,0,526,1440,36,0,650,1440,47);
+    screen.drawImage(bay,0,555,1440,6,0,697,1440,23);
+    const shade=screen.createLinearGradient(0,594,0,665);
+    shade.addColorStop(0,'#1c102200');shade.addColorStop(1,'#130f19ef');
+    screen.fillStyle=shade;screen.fillRect(0,594,1440,71);
+    const pos=travel??(focus+1.5),x=720-1360*pos;
+    screen.save();screen.shadowColor='#09070b';screen.shadowBlur=25;screen.fillStyle='#110d18ba';screen.fillRect(x+20,661,13560,13);screen.restore();
+    const left=Math.max(0,x),right=Math.min(1440,x+13600);
+    screen.drawImage(rail,(left-x)*1440/1360,0,(right-left)*1440/1360,264,left,219,right-left,466);
    }
-   const w=1380*zoom,h=w*(focus<0?214:155)/6000,x=720-w*(focus<0?.5:(focus+1.5)/10)+offset;
-   screen.fillStyle='#160f20aa';screen.fillRect(x+6,537,w-12,7);screen.drawImage(rail,x,541-h,w,h);
-   label.textContent=(focus<0?T('AVE · 8 vagones','AVE · 8 coaches'):T('Vagón ','Coach ')+(focus+1)+' / 8')+(sample&&kind==='repeat'?T(' · Muestra',' · Sample'):'')
+   label.textContent=(far?T('AVE · 8 vagones','AVE · 8 coaches'):T('Málaga · Vagón ','Málaga · Coach ')+(focus+1)+' / 8')+(sample&&kind==='repeat'?T(' · Muestra',' · Sample'):'')
   }
   function play(){
-   cancelAnimationFrame(raf);focus=-1;const start=performance.now();
+   cancelAnimationFrame(raf);const start=performance.now();
    function step(now){if(!film.open||!alive)return;
-    const t=Math.min(1,(now-start)/6500);draw(1410*Math.pow(1-t,2));if(t<1)raf=requestAnimationFrame(step)
+    const t=Math.max(0,Math.min(1,(now-start)/16000)),pos=.48+8.02*(1-Math.cos(t*Math.PI))/2;
+    focus=Math.min(7,Math.max(0,Math.floor(pos)-1));draw(pos);if(t<1)raf=requestAnimationFrame(step)
    }
    raf=requestAnimationFrame(step)
   }
