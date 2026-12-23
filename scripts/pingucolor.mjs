@@ -1,7 +1,7 @@
 import {readFileSync as read, writeFileSync as write, mkdirSync, readdirSync} from 'node:fs';
 const dir='pingucolor/', out='pc-pages/', url='https://pingucolor.es/';
 mkdirSync(out,{recursive:true});
-const icon='<link rel="icon" type="image/png" sizes="64x64" href="penguin.png"><link rel="icon" type="image/svg+xml" sizes="any" href="penguin.svg">';
+const icon='<link rel="icon" type="image/png" sizes="192x192" href="https://pingucolor.es/pinti.png">';
 const adapt=s=>s.replaceAll('https://yourdesigngpt.es/pingucolor/',url).replaceAll('"/pingucolor/','"/');
 for(const name of readdirSync(dir).filter(n=>n.endsWith('.html'))){
  const raw=read(dir+name,'utf8');
@@ -27,4 +27,4 @@ write(flagDir+'LICENSE.txt',read(flagBase+licence));
 
 write('sitemap.xml',read('sitemap.xml','utf8').replace(/<url>\s*<loc>https:\/\/yourdesigngpt\.es\/pingucolor\/[^<]*<\/loc>[\s\S]*?<\/url>/g,''));
 write('index.html',read('index.html','utf8').replaceAll('href="/pingucolor/','href="https://pingucolor.es/'));
-write(out+'sitemap.xml',read(out+'sitemap.xml','utf8').replace(/(<loc>https:\/\/pingucolor\.es\/<\/loc><lastmod>)[^<]+/,'$1'+'2026-12-21'));
+write(out+'sitemap.xml',read(out+'sitemap.xml','utf8').replace(/(<loc>https:\/\/pingucolor\.es\/<\/loc><lastmod>)[^<]+/,'$1'+'2026-12-23'));

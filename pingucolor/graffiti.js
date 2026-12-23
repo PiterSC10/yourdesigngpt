@@ -261,6 +261,7 @@ function openStudio(work){
   });radio(list,ids.indexOf(surface))
  }
  const fleets={
+  9:{body:'tube',view:'thames',head:[22,2,1712,298],car:[28,303,1705,284],top:22,track:603},
   0:{body:'ny',view:'manhattan',head:[90,8,1585,280],car:[90,300,1585,280],top:24,track:590},
   2:{body:'bcn',view:'bcnsky',head:[36,10,1684,284],car:[40,310,1680,277],top:24,track:590},
   3:{body:'ave',view:'bay',head:[36,0,1712,308],car:[38,350,1722,248],top:0,track:541}
@@ -380,8 +381,8 @@ function openStudio(work){
     screen.fillStyle='#160f20aa';screen.fillRect(36,model.track-4,1368,7);screen.drawImage(rail,30,model.track-49,1380,50);
    }else{
     if(model.body!=='ave'){
-     screen.drawImage(bay,0,0,1440,590,0,0,1440,679);
-     screen.drawImage(bay,0,590,1440,42,0,679,1440,41);
+     screen.drawImage(bay,0,0,1440,model.track,0,0,1440,679);
+     screen.drawImage(bay,0,model.track,1440,42,0,679,1440,41);
     }else{
     screen.drawImage(bay,0,136,1440,387,0,0,1440,387);
     screen.drawImage(bay,0,460,1440,62,0,387,1440,264);
@@ -1480,6 +1481,13 @@ function openStudio(work){
  const filmKey=btn($('nav'),'',()=>{show(0);filmKey.setAttribute('aria-pressed','true');$('nav').firstChild.setAttribute('aria-pressed','false')},'filmKey');
  filmKey.ariaLabel=T('Elegir tren y vagón','Choose train and coach');
  filmKey.innerHTML='<svg viewBox="0 0 32 28" aria-hidden="true"><path fill="currentColor" d="M2 7L28 1l1 5L3 12zM3 13h26v12H3Z"/><path stroke="#173046" stroke-width="3" d="M7 6l4 4m4-6 4 4m4-6 4 4"/><path fill="#173046" d="M13 15l7 4-7 4z"/></svg> '+T('Trenes','Trains');
+ const symbols=[
+ 'M3 4H21V20H3ZM3 17L9 10L14 15L17 12L21 16M16 8h1',
+ 'M8 7V4H14V7M17 4l4-2M17 6h5M8 8H14L17 11V21H5V11ZM5 12H17M5 18H17',
+ 'M4 20V12L7 9V5H17V9L20 12V20ZM7 9H17M4 14H20M11 7h2M12 2V1',
+ 'M2 20L9 4H14L20 20M5 15H17M17 4H22M20 2V6'
+ ];
+ symbols.forEach((path,i)=>$('nav').children[i].insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'));
  zones[-2]=trains[-2]=[0,0,1440,720];if(work)selectDream(work[2]);else loadLook(2);if(work)word='DREAM';show(work?3:1);background(work?work[3]:0)
 }
 })();

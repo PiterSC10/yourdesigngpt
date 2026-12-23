@@ -82,7 +82,7 @@
     },
     {
       "src": "^/(favicon\\.ico)$",
-      "dest": "/pingucolor/penguin.png",
+      "dest": "/pingucolor/pinti.png",
       "has": [
         {
           "type": "host",
