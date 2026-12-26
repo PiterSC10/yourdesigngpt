@@ -1035,6 +1035,82 @@ function openStudio(work){
    count()
   }catch{note.textContent=T('No se puede acceder a la mochila en este navegador.','Bag unavailable in this browser.')}
  }
+ const helpLabel=T('¿Cómo funciona?','How to play');
+ function openGuide(){
+  quiet();
+  const topics=[
+   ['⭐',T('Tu primer graffiti','Your first graffiti'),T('Prueba a pintar PINGU en un tren. Solo necesitas el dedo o el ratón.','Try painting PINGU on a train. All you need is a finger or a mouse.'),
+    ['1 · Trenes','Toca la claqueta 🎬, elige un tren y toca un vagón.','1 · Trains','Tap the clapperboard 🎬, pick a train and tap a coach.'],
+    ['2 · Letras','Escribe PINGU y toca un estilo. Arrastra la palabra hasta donde quieras. Pulsa Fijar.','2 · Letters','Type PINGU and tap a style. Drag the word into place and tap Apply.'],
+    ['3 · Botes','Elige un color y dibuja una estrella. ¿Te has salido? Toca ↶ para volver a intentarlo.','3 · Spray','Pick a colour and draw a star. Made a mistake? Tap ↶ and try again.'],
+    ['4 · Guardar en mochila','Toca este botón antes de salir. Busca tu dibujo en Mi mochila.','4 · Save to bag','Tap this before you leave. Find your picture in My bag.']],
+   ['🚇',T('Trenes y fondos','Trains and scenes'),T('El fondo es el lugar donde pintas.','A scene is the place you paint on.'),
+    ['Fondos','Desliza las fotos y toca un muro o un vehículo. Guarda tu obra antes de cambiar de lugar.','Scenes','Swipe through the pictures and tap a wall or a vehicle. Save your art before changing places.'],
+    ['🎬 Trenes','Elige un tren y luego el número del vagón. Cada vagón recuerda su dibujo mientras sigas en el taller.','🎬 Trains','Choose a train and a coach number. Each coach keeps its drawing while you stay in the studio.'],
+    ['Ver tren entero','Mira los ocho vagones juntos. Toca Vagón para verlo de cerca. Usa ‹ y › para pasar al siguiente o al anterior.','Full train','See all eight coaches together. Tap Coach for a closer look. Use ‹ and › to move between coaches.'],
+    ['− / +','Aleja o acerca la vista. Pulsa Pintar este vagón para volver al dibujo que has elegido.','− / +','Zoom out or in. Tap Paint this coach to return to the coach you picked.'],
+    ['Por vagón','Enseña lo que has pintado en cada uno. Repetir tag copia tu firma. World Train estira una palabra a lo largo del tren.','By coach','Show each drawing. Repeat tag copies your signature. World Train stretches one word across the train.'],
+    ['▶ En movimiento','¡Pon el tren en marcha! Pulsa Ⅱ Detener para pararlo. Solo algunos trenes se mueven.','▶ In motion','Start the train! Tap Ⅱ Stop to stop it. Only some trains can move.']],
+   ['🎨',T('Botes y boquillas','Spray and tips'),T('La boquilla es la punta del bote. Cámbiala para probar otros trazos.','The tip is where paint comes out. Change it to try different lines.'),
+    ['Botes · Grosor','Toca un bote y elige un tono. Mueve la barra hacia + para pintar más ancho. Pinta donde acaba el chorro.','Spray · Width','Tap a can and pick a shade. Slide towards + for a wider line. Paint lands at the end of the spray.'],
+    ['Skinny · Skinny Hardcore','Prueba estas puntas finas para dibujar ojos, firmas y bordes.','Skinny · Skinny Hardcore','Try these fine tips for eyes, signatures and outlines.'],
+    ['Pink Dot · Fat Cap','Hacen trazos anchos. ¡Perfectos para rellenar zonas grandes!','Pink Dot · Fat Cap','Wide strokes for filling large areas.'],
+    ['Calligraphy · Soft · Triple','La primera pinta como una pluma inclinada. Soft deja bordes suaves. Triple hace tres rayas juntas.','Calligraphy · Soft · Triple','Write with a slanted pen, make soft edges or draw three lines at once.'],
+    ['Presión · Distancia · Opacidad','Prueba a subir la presión para echar más pintura. A más distancia, el chorro se abre. Baja la opacidad para ver el fondo.','Pressure · Distance · Opacity','Raise pressure for more paint. More distance spreads it out. Lower opacity to see through the paint.'],
+    ['Goteo','Actívalo y deja el dedo quieto un momento. ¡Caerán gotitas!','Drips','Turn this on and hold still for a moment. Watch the drops fall!'],
+    ['Goma · Limpiar','La goma borra el spray donde pasas. Limpiar quita toda la pintura del dibujo actual si confirmas.','Eraser · Clear','Rub out spray where you touch. Clear removes all paint from this picture if you confirm.']],
+   ['🔤',T('Letras y firma','Letters and tags'),T('Un tag es tu firma de artista. Inventa un apodo, como LUNA.','A tag is your artist signature. Make up a nickname like MOON.'),
+    ['Estilos ← →','Escribe tu palabra. Desliza los ejemplos y toca el que más te guste.','Styles ← →','Type a word. Swipe through the examples and tap your favourite.'],
+    ['Tamaño · Centrar','Arrastra con un dedo o usa las flechas para moverla un poquito. Junta o separa dos dedos para cambiar el tamaño. Centrar la coloca en medio.','Size · Centre','Drag with one finger or use arrows for small steps. Pinch or spread two fingers to resize. Centre puts the word in the middle.'],
+    ['Hasta el filo · Vagón entero','Hasta el filo agranda la palabra todo lo que cabe. Vagón entero deja usar más espacio del vagón.','Fit edges · Full car','Fit edges makes the word as big as it can go. Full car lets you use more of the coach.'],
+    ['Tag → · Tag ↑','Elige una firma tumbada o de abajo arriba. Mi firma usa la que escribiste en Mi mochila. Sin firma la quita.','Tag → · Tag ↑','Sign across or upwards. My tag uses the name in My bag. No tag hides it.'],
+    ['Fijar','Cuando esté a tu gusto, toca Fijar para dejarla en el dibujo. Después puedes pintar encima.','Apply','Happy with your word? Tap Apply to place it. Now you can paint on top.']],
+   ['✨',T('Colores y adornos','Colours and decorations'),T('Imagina una letra como una pegatina con dos bordes.','Imagine a letter as a sticker with two outlines.'),
+    ['Relleno · Borde · Delineado','El relleno pinta dentro. El borde rodea la letra. El delineado dibuja otra línea por fuera.','Fill · Outline · Keyline','Fill colours the inside. Outline goes around the letter. Keyline adds another line outside.'],
+    ['Sombra · 3D · Relieve','Elige el color de la sombra. Activa 3D para que las letras parezcan salir de la pared. Ajusta el filo y el relieve para cambiar el grosor y la profundidad.','Shadow · 3D · Depth','Pick a shadow colour. Try 3D to make letters pop. Adjust the edge and depth to change their thickness.'],
+    ['Color por letra','Toca una letra. Liso usa un color. Degradado mezcla dos, de arriba abajo. Plata parece metal. Restaurar devuelve su color de antes.','Letter colour','Tap a letter. Solid uses one colour. Gradient blends two from top to bottom. Chrome looks like metal. Reset brings the original colour back.'],
+    ['Burbujas · Exterior','Pon pompas detrás de la palabra. Puedes combinar adornos, cambiar su color y su tamaño o tocar Quitar adornos.','Bubbles · Outside','Put bubbles behind the word. Mix decorations, change their size and colour or tap Clear decor.'],
+    ['Brillos · Destellos · Reflejo','Prueba luces sobre las letras. Toca Estrella, Luz suave o Destello dorado. Ajusta la barra Brillo y toca otra vez el efecto para quitarlo.','Glints · Sparkles · Sheen','Try lights on your letters. Tap Star, Soft glow or Golden flare. Adjust Glow and tap the effect again to turn it off.']],
+   ['🧩',T('Capas y acabados','Layers and finishes'),T('Las capas son como hojas transparentes. Puedes mover una sin tocar las demás.','Layers are like clear sheets. Move one without touching the others.'),
+    ['Nueva capa · Editar','Deja tu palabra en una hoja y prepara otra. Toca Editar junto a una palabra para cambiarla.','New layer · Edit','Place your word on one sheet and get another ready. Tap Edit next to a word to change it.'],
+    ['↑ ↓ · Ocultar · Mostrar','Las flechas cambian qué palabra queda encima. Ocultar la esconde y Mostrar la trae de vuelta. La × de la capa la elimina.','↑ ↓ · Hide · Show','Arrows change which word sits on top. Hide makes it disappear and Show brings it back. The layer × deletes it.'],
+    ['Spray delante / detrás','Cambia si el spray va encima o debajo de las letras. Borrar spray quita los trazos a mano.','Spray on top / behind','Put the spray over or under your letters. Clear spray removes hand-painted strokes.'],
+    ['Acabados · Textura','Prueba Cromado para dar brillo o Neón nocturno para iluminar la noche. Prueba ladrillo, chapa u hormigón. Textura decide cuánto se nota. Original quita la textura.','Finishes · Texture','Try Chrome for shine or Night neon for glowing paint. Try brick, metal or concrete. Texture sets how much you see. Original removes the texture.'],
+    ['Usar una foto','Pide ayuda a un adulto para elegir una foto sin datos personales. Quitar foto la retira. Restablecer efectos quita los acabados.','Use a photo','Ask a grown-up to pick a photo without personal details. Remove photo takes it away. Reset effects clears finishes.']],
+   ['📸',T('Foto, Replay y sonido','Photo, Replay and sound'),T('Puedes hacer una postal o ver cómo pintaste.','Make a postcard or watch how you painted.'),
+    ['Foto','Elige Frontal o las flechas para mirar de lado. Prueba Natural, Atardecer, Noche o Vintage. Cambia el formato y toca Firma para añadir tu nombre de artista.','Photo','Pick Front or the arrows for a side view. Try Natural, Sunset, Night or Vintage. Choose a shape and tap Signature to sign it.'],
+    ['▶ Replay','Mira los trazos de esta sesión. ×1 es la velocidad normal. ×2, ×5 y ×10 van más rápido. Ⅱ pausa, ▶ sigue y ↻ empieza otra vez.','▶ Replay','Watch this session’s strokes. ×1 is normal speed. ×2, ×5 and ×10 are faster. Ⅱ pauses, ▶ continues and ↻ starts again.'],
+    ['Terminar con tren','Si aparece esta casilla, márcala para ver el tren en marcha al final. Volver te lleva al taller.','Finish with train','Tick this box when available to see the train move at the end. Back returns to the studio.'],
+    ['Sound ON / OFF','ON activa el sonido. OFF lo apaga. En Boquillas, Ambiente urbano añade sonidos de la calle.','Sound ON / OFF','ON turns sound on. OFF mutes it. City ambience in Tips adds street sounds.']],
+   ['🎒',T('Guardar y deshacer','Save and undo'),T('Guarda tu obra antes de salir. La mochila guarda una imagen, como una foto.','Save before leaving. Your bag keeps a picture, like a photo.'),
+    ['↶ Deshacer · ↷ Rehacer','La primera flecha da un paso atrás. La segunda recupera ese paso. La × de arriba cierra el taller.','↶ Undo · ↷ Redo','The first arrow takes one step back. The second brings it back. The top × closes the studio.'],
+    ['PNG · Guardar en mochila','PNG descarga una imagen en tu dispositivo. La mochila la guarda solo en este navegador. Si borras sus datos, puedes perderla.','PNG · Save to bag','PNG downloads a picture to your device. Your bag keeps it in this browser only. Clearing browser data can remove it.'],
+    ['Mi mochila','Vuelve a ver tus obras, descarga una copia o toca Eliminar si ya no la quieres. Alias es tu apodo, Crew es tu equipo y Firma es tu tag.','My bag','See your art, download a copy or tap Delete if you no longer want it. Alias is your nickname, Crew is your team and Tag is your signature.'],
+    ['Reto semanal · ★','Guarda tu dibujo primero. Toca el reto para probar el fondo y el estilo de la semana. Guarda obras diferentes para subir de nivel. Toca una estrella de nivel para descargar tu diploma.','Weekly challenge · ★','Save first. Tap the challenge to try this week’s scene and style. Save different pictures to level up. Tap a level star to download your certificate.']]
+  ];
+  const guide=document.createElement('dialog');
+  guide.className='pcHow';guide.setAttribute('aria-labelledby','pcHowTitle');
+  guide.innerHTML='<header><h2 id="pcHowTitle"></h2></header><section></section><article tabindex="-1"></article><footer></footer>';
+  guide.querySelector('h2').textContent=helpLabel;
+  const back=()=>guide.close(),head=guide.querySelector('header'),menu=guide.querySelector('section'),page=guide.querySelector('article'),foot=guide.querySelector('footer');
+  const close=btn(head,'×',back);close.setAttribute('aria-label',T('Cerrar ayuda','Close help'));close.autofocus=true;
+  function showTopic(i){
+   const [icon,title,intro,...items]=topics[i];
+   [...menu.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+   page.replaceChildren();
+   const add=(name,value)=>{const node=document.createElement(name);node.textContent=value;page.append(node)};
+   add('h3',icon+' '+title);add('p',intro);
+   items.forEach(item=>{add('h4',item[en?2:0]);add('p',item[en?3:1])});
+   page.scrollTop=0;
+   if(guide.open)page.focus({preventScroll:true})
+  }
+  topics.forEach(([icon,name],i)=>btn(menu,icon+' '+name,()=>showTopic(i)));
+  btn(foot,T('Volver a pintar','Back to painting'),back);
+  guide.onclose=()=>{guide.remove();help.focus({preventScroll:true})};
+  document.body.append(guide);showTopic(0);guide.showModal()
+ }
+ const help=btn($('header'),helpLabel,openGuide,'pcHowBtn');
+ help.setAttribute('aria-haspopup','dialog');$('header').prepend(help);
  const bagBar=document.createElement('div');bagBar.className='bagBar';$('header').append(bagBar);
  const openBag=btn(bagBar,'',backpack);openBag.innerHTML=bagIcon+T('Mi mochila','My bag');bagButton(bagBar,scene);
  btn(bagBar,T('Foto','Photo'),()=>preview('Foto'),'pcPhoto');btn(bagBar,'▶ Replay',()=>preview('Replay'),'pcReplay');

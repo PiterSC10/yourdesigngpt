@@ -310,3 +310,24 @@ dialog.pcPreview[open]{box-sizing:border-box;width:min(960px,97vw);max-height:96
 #streetLab .pcStack{border-top:1px solid #ffffff36;padding:5px 0}
 #streetLab .pcStack b{overflow-wrap:anywhere}
 @media(max-width:650px){#streetLab header .bagBar{display:grid;width:100%;grid-template-columns:1fr 1.35fr .6fr .95fr;gap:4px}#streetLab header .bagBar button{min-width:0;white-space:normal;line-height:1.05;font-size:12px;padding:4px;min-height:40px}#streetLab .bagBar svg{display:none}#streetLab .pcFlow label{display:block}#pcBag .pcIdentity input{font-size:16px;padding:4px}}
+
+#streetLab header .pcHowBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:22px;border:1px solid #fff3ae;background:#ffe279;color:#251644;font:16px F,system-ui;padding:7px 12px;min-height:40px;box-shadow:0 3px #be8032}
+#streetLab header .pcHowBtn:before{content:'?';color:white;background:#492178;border-radius:50%;width:21px;line-height:21px}
+#streetLab header .pcHowBtn:active,.pcHow button:active{transform:translateY(2px)}
+dialog.pcHow[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;margin:auto;padding:0;width:min(760px,96vw);max-width:96vw;height:min(800px,94vh);height:min(800px,94dvh);max-height:96dvh;background:#211846;border:2px solid #ab92ff;border-radius:24px;color:white;font:16px/1.4 N,system-ui;text-align:left;overflow:hidden}
+dialog.pcHow::backdrop{background:#07051ac9}
+.pcHow>header,.pcHow>footer{position:static;display:flex;align-items:center;justify-content:space-between;background:none;padding:10px 16px;margin:0}
+.pcHow h2,.pcHow h3,.pcHow h4,.pcHow p{margin:0;text-align:left;color:inherit;letter-spacing:normal}
+.pcHow h2,.pcHow h3{font:clamp(21px,4vw,27px)/1.2 F,system-ui}
+.pcHow button{border:1px solid #806bad;padding:6px 9px;border-radius:14px;background:#392c62;color:white;min-height:42px;font:15px/1.15 F,system-ui;white-space:normal;box-shadow:none;margin:0}
+.pcHow button:focus-visible,#streetLab header .pcHowBtn:focus-visible{outline:3px solid #ffbd52;outline-offset:1px}
+.pcHow header button{font-size:24px;width:42px;border-radius:50%}
+.pcHow>section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:3px 12px 12px;margin:0;overflow:auto;max-height:32dvh;overscroll-behavior:contain}
+.pcHow button[aria-pressed=true]{color:#102d3a;background:#87f8dc;border-color:#bbfff0}
+.pcHow>article{background:#fffaf0;color:#241641;overflow:auto;overscroll-behavior:contain;padding:18px clamp(16px,4vw,30px);margin:0 10px;border-radius:16px;outline:none}
+.pcHow h4{font:18px F,system-ui;color:#552a95;margin-top:14px;border-top:1px solid #ded5ed;padding-top:12px}
+.pcHow p{font:600 16px/1.45 N,system-ui;margin-top:4px}
+.pcHow>footer{justify-content:center}
+.pcHow footer button{background:#ffe279;color:#241641;font-size:18px;min-width:60%}
+@media(max-width:650px){#streetLab header .pcHowBtn{font-size:13px;gap:3px;padding:4px 7px;min-height:34px;margin:auto}#streetLab header .pcHowBtn:before{display:none}.pcHow>section{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:2px 9px 8px}.pcHow section button{font-size:14px;padding:4px;min-height:39px}.pcHow>header,.pcHow>footer{padding:7px 12px}}
+@media(max-height:520px){.pcHow>section{display:flex;max-height:none}.pcHow section button{flex:none}.pcHow>header,.pcHow>footer{padding:3px 12px}}
