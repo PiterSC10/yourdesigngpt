@@ -50,7 +50,7 @@ const pcFamily=(()=>{
   modal.addEventListener('close',()=>{flush();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',flush)},{once:true});
   return change
  }
- const valid=i=>Number.isInteger(i)&&i>=0&&i<1546;
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<1576;
  const props=['artist','saved','hide-work','hide-check','category-done','mandala-done','master-done','casual-done','last'];
  const picture=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(v);
  function clean(k,v){
@@ -79,7 +79,7 @@ const pcFamily=(()=>{
  async function create(raw){
   await pending;const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
   const keys=[],copy=raw?JSON.parse(raw):{format:'PinguColor-1',data:{artist:{face:avatars[ids().length],nick:''}},drafts:[]};
-  if(copy.format!=='PinguColor-1'||!Array.isArray(copy.drafts)||copy.drafts.length>1546||!copy.data)throw Error('invalid');
+  if(copy.format!=='PinguColor-1'||!Array.isArray(copy.drafts)||copy.drafts.length>1576||!copy.data)throw Error('invalid');
   if(!raw&&ids().length>=4)throw Error('slots');
   try{
    for(const [k,v] of Object.entries(copy.data)){

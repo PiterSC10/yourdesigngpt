@@ -171,6 +171,7 @@ function practice(c,id,answer=false){
 }
 
 function picture(i,size){
+ if(i>=1546&&i<1576)return pcEdition(canvas(size),500+i-1546);
  if(i>=1510&&i<1546)return pcPrint(canvas(size),i);
  if(i>=1105&&i<1510)return pcEdition(canvas(size),i-1105);
 
@@ -213,7 +214,7 @@ function picture(i,size){
  return c;
 }
 // Completion is independent of the stored image and of award eligibility.
-const casualDone=new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1546):[]}catch{return []}})());
+const casualDone=new Set((()=>{try{const a=JSON.parse(pcFamily.storage.getItem('pc2-casual-done')||'[]');return Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<1576):[]}catch{return []}})());
 function savedArtwork(i){try{return pcFamily.storage.getItem('pc2-work-'+i)}catch{return null}}
 function awardDrawing(i){return tier===2&&(i<300||i>=500&&i<570)}
 function artworkDone(i){

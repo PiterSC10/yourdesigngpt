@@ -255,7 +255,54 @@ function pcEdition(c,index,col=false){
    oval(0,0,57,sun);star(0,0,43,red,j%2?6:8);oval(0,0,13,w)
   },j%2?a/2:0)
  }
- if(index>=30&&index<45)polar(index-30);
+function collectionScene(k){
+ g.lineWidth=3.6;
+ function bell(x,y,s,a){at(x,y,s,()=>{
+ oval(0,-153,29,sun);oval(0,116,38,sun);
+ path('M-144 106Q-78 46 -88 -46C-91 -179 91 -179 88 -46Q78 46 144 106Z',sun);
+ path('M-88 -42Q0 -17 88 -42M-90 22Q0 47 90 22');
+ for(let i=-2;i<=2;i++)star(i*33,3-i*i*3,14,red,4);
+ box(-154,98,308,31,rose,15);star(0,65,26)
+ },a)}
+ function garland(){path('M30 56Q500 304 970 56');for(let i=-5;i<=5;i++){let x=i*82,y=180-x*x/1780;box(491+x,y,18,21,tan);oval(500+x,y+35,17,tones[i+5>>1],22)}}
+ function gems(n,r,z){repeat(n,i=>{at(0,-r,1,()=>{if(z%3===0)path('M0 -47L31 0L0 47L-31 0Z',leaf);else if(z%3===1)path('M0 -46Q58 0 0 46Q-58 0 0 -46Z',rose);else star(0,0,42,sun,6);oval(0,0,11,snow)})})}
+ function wing(s){at(0,0,1,()=>{g.scale(s,1);path('M0 0C135 -293 443 -316 339 -87Q313 -24 193 4C385 47 220 335 78 165Z',blue);path('M24 -6Q328 -325 305 -133Q278 -53 24 -6Z',sun);path('M32 13Q275 15 176 147Q104 173 32 13Z',rose);for(let i=0;i<5;i++){oval(105+i*42,-130-36*Math.sin(i*.65)-i*13,12,snow);oval(91+i*32,45+i*13,10,purple)}path('M0 -95Q43 -192 71 -152');oval(71,-152,10)})}
+ if(k>=20){let j=k-20,n=[6,8,9,10,12,8,12,14,16,18][j];at(500,500,1,()=>{
+ oval(0,0,464,blue);oval(0,0,443,w);
+ repeat(2*n,()=>star(0,-453,9,red,4));
+ for(let b=0;b<4;b++){
+ const r=436-b*99,m=b<2?n:Math.max(5,Math.min(8,Math.round(n*.6)));
+ if((b+j)%2)star(0,0,r,tones[b],m,(r-78)/r);
+ at(0,0,1,()=>gems(m,r-49,j+b),b*pi/m);
+ if(j>4&&r>180)repeat(m,()=>at(0,0,1,()=>{oval(0,-r+48,13,sun,24);oval(0,-r+48,6,w)},pi/m));
+ oval(0,0,r-99,snow)
+ }star(0,0,39,sun,8);oval(0,0,12)
+ });return}
+ box(30,30,940,940,snow,30);g.save();g.clip();
+ switch(k){
+ case 0:winter();pine(500,944,1.3,true);bell(330,402,1.23,.4);bell(670,402,1.23,-.4);star(500,214,78);break;
+ case 1:sky(true);village();snowman(321,616,.83);deer(653,610,.78);for(let i=0;i<11;i++)box(68+i*83,730,25,245,tan);box(30,707,940,44,red);garland();break;
+ case 2:winter();house(661,588,1.3,true);train(369,793,.92);for(let i=0;i<6;i++)gift(117+i*149,924,.67,tones[i]);break;
+ case 3:sky(true);house(266,597,1,true);santa(635,519,.8);box(30,749,940,221,tan);for(let i=0;i<6;i++)star(117+i*150,850,63,tones[i]);garland();break;
+ case 4:winter();deer(266,541,.9);snowman(706,533,.87);for(let i=0;i<5;i++)bell(151+i*174,813,.54,.24*(i-2));garland();break;
+ case 5:sparkles();box(465,171,70,692,tan);for(let i=0;i<3;i++){box(211+i*275,323,25,500,sun);deer(224+i*275,572,.58)}box(85,802,830,85,red);for(let i=0;i<8;i++){path('M500 112L'+(76+i*106)+' 339h106Z',tones[i%6]);star(139+i*103,844,32)}star(500,117,69);break;
+ case 6:sky(true);village();house(217,821,.9,true);house(784,821,.9,true);pine(499,900,1.2,true);garland();clock(501,323,.92);break;
+ case 7:at(500,500,1,()=>{oval(0,0,450,blue);gems(24,391,1);oval(0,0,333,w);repeat(12,()=>path('M0 0V-333'))});sled(495,594,.87);bell(500,286,.42,0);break;
+ case 8:winter();for(let i=0;i<3;i++)house(191+i*310,650,.73,true);train(499,881,1.12);garland();break;
+ case 9:at(500,500,1,()=>{repeat(16,()=>{oval(0,-348,85,leaf,112,.38);flake(0,-374,.75);oval(0,-269,27,red)});oval(0,0,236,snow)});bell(417,500,.68,.26);bell(583,500,.68,-.26);star(500,332,58);break;
+ case 10:sky();hills();house(537,679,1);tent(317,868,.77);pine(811,869,1.3);break;
+ case 11:sky();village();waves();boat(295,791,1.16);boat(739,845,.96,leaf);break;
+ case 12:sky();hills();windmill(251,624,.78);windmill(681,707,1.13);field();break;
+ case 13:sky();waves();pine(132,667,.86);pine(352,682,1.1);tower(220,737,.94);boat(679,833,1.22);break;
+ case 14:sky();hills();balloon(295,528,.9);balloon(691,610,.98,leaf);horizon(615,leaf);field();break;
+ case 15:sky();hills();waves();field();at(500,453,1.12,()=>{wing(-1);wing(1);oval(0,15,28,tan,124);oval(0,-100,33,sun)});break;
+ case 16:reef();turtle(316,384,.79);turtle(712,593,.62);for(let i=0;i<8;i++){oval(730+i%2*65,100+i*44,10+i*2);star(104+i*111,864+32*Math.sin(i),35,rose)}break;
+ case 17:sky(true);hills();box(332,405,336,235,tan);path('M305 405A195 195 0 0 1 695 405Z',purple);path('M500 210Q344 267 368 405M500 210Q656 267 632 405');clock(500,514,.42);waves();boat(482,875,.96);pine(174,803,1);pine(860,788,1);break;
+ case 18:sky();castle();horizon(685,leaf);field();for(let i=0;i<7;i++)flower(116+i*126,741,.54);break;
+ case 19:hills();for(let i=0;i<4;i++)at(154+i*223,161+i%2*112,1,()=>{path('M0 128Q45 199 0 256T0 364');for(let b=0;b<3;b++)at([17,0,-12][b],189+67*b,1,()=>path("M0 0L-28 -18V18L28 -18V18Z",sun));path('M0 -85L86 0L0 128L-86 0Z',tones[i]);path('M0 -85V128M-86 0H86');for(let b=0;b<3;b++)path('M0 0L-28 -18V18L28 -18V18Z',sun)},.31);break;
+ }g.restore()
+}
+ if(index>=500)collectionScene(index-500);else if(index>=30&&index<45)polar(index-30);
  else{
  box(30,30,940,940,col&&[6,8,11,13,14,21].includes(index)?'#5667a2':snow,30);
  g.save();g.clip();
@@ -324,7 +371,48 @@ function pcBonusName(n,j){
  const name=groups[n];
  return name+' · '+(n===12?t('Noche de Navidad','Christmas night'):n===4?t('Entre estrellas','Among stars'):n===7?t('En el arrecife','At the reef'):n===2||n===15?t('En la ciudad','In the city'):n===10||n===19||n===21?t('Marco de fiesta','Festive frame'):t('Escena','Scene'))+' '+(j+1)
 }
+function pcPortfolio(j){
+ const series=(a,n)=>Array.from({length:n},(_,i)=>a+i);
+ const old=[series(1105,15).concat(series(1510,9),series(1519,9)),series(1120,15).concat(series(1528,9)),series(1135,15).concat(series(1537,9))][j];
+ const scores=[
+ [1,4,2,5,3,7,9,10,8,11,12,13,16,14,6,21,19,17,22,18,23,25,20,24,31,34,32,35,37,41,38,33,36,15,28,30,26,39,42,40,29,27,43],
+ [3,1,2,7,6,4,9,13,11,10,12,5,18,14,19,27,31,25,32,30,26,29,24,33,8,20,15,16,17,22,21,23,28,34],
+ [1,2,4,5,7,8,10,11,13,15,17,19,21,23,25,3,6,9,12,14,16,18,20,22,24,26,27,28,29,30,31,32,33,34]
+ ][j];
+ return old.concat(series(1546+j*10,10)).map((id,i)=>({id,score:scores[i]})).sort((a,b)=>a.score-b.score).map(v=>v.id)
+}
+const pcNewTitles=`Campanas entre ramas|Bells among branches
+El balcón de los Reyes|The royal balcony
+La estación de los regalos|Gift station
+El taller de las estrellas|Star workshop
+El concierto del bosque|Forest concert
+Carrusel de medianoche|Midnight carousel
+El reloj del mercado|Market clock
+La vidriera del trineo|Stained-glass sleigh
+La calle de los dulces|Candy lane
+Corona de porcelana|Porcelain wreath
+Refugio en la cumbre|Mountain refuge
+Bahía de las velas|Bay of sails
+El valle de los molinos|Mill valley
+Un faro entre pinos|Lighthouse in the pines
+El vuelo de los tulipanes|Tulip flight
+Mariposa del río|River butterfly
+El arrecife de coral|Coral reef
+Observatorio del lago|Lake observatory
+Los jardines del castillo|Castle gardens
+Festival de cometas|Kite festival
+Hexágonos de hielo|Ice hexagons
+Diamantes del norte|Northern diamonds
+Rosetón de enero|January rose window
+Estrella de escarcha|Frost star
+Cristales concéntricos|Concentric crystals
+Encaje de nieve|Snow lace
+Prisma del solsticio|Solstice prism
+Mosaico boreal|Boreal mosaic
+Rueda de cristal|Crystal wheel
+Catedral de hielo|Ice cathedral`.split('\n').map(s=>s.split('|'));
 function pcSetupEditions(){
+ pcNewTitles.forEach((v,k)=>{names[1546+k]=t(...v);if(tier===2)art.set(1546+k,{edition:true})});
  pcInkNames.forEach((v,k)=>{names[1510+k]=t(...v);if(tier===2||tier===1&&k<9)art.set(1510+k,{ink:k<27})});
  for(let i=1105;i<1510;i++){
   names[i]=i<1150?t(...pcTitles[i-1105]):pcBonusName(Math.floor((i-1150)/15),(i-1150)%15);
@@ -336,36 +424,25 @@ function pcSetupEditions(){
   const close=tabs.children[j].getAttribute('aria-pressed')==='true';
   [...tabs.children].forEach((el,k)=>el.setAttribute('aria-pressed',String(!close&&k===j)));
   list.replaceChildren();if(close)return;
-  const choices=[
- [[1510,t('Niños','Kids')],[1519,t('Adultos','Adults')]],
- [[1528,t('Familia','Family')]],
- [[1537,t('Adultos','Adults')]]
- ][j].concat([[1105+j*15,t('Clásicos','Classics')]]);
- const bar=document.createElement('div');bar.className='pcEditionMenu pcInkSwitch';
- function show(first){
-  list.replaceChildren(bar);
-  [...bar.children].forEach((el,k)=>el.setAttribute('aria-pressed',String(choices[k][0]===first)));
-  pcEditionGrid(list,first)
- }
- choices.forEach(([first,title])=>pcButton(bar,title+' · '+(first>=1510?9:15),()=>show(first),'outline'));
- show(choices[0][0]);root.scrollIntoView({block:'start'})
+  pcEditionGrid(list,j);root.scrollIntoView({block:'start'})
  }
  pcEditions.forEach(([es,eng],j)=>{
   const b=pcButton(tabs,'',()=>select(j),'pcEditionTab'),name=document.createElement('span');
-  name.textContent=t(es,eng);const badge=document.createElement("small");badge.textContent=j===0?"PLUS · PREMIUM":"PREMIUM";name.append(badge);b.setAttribute('aria-pressed','false');
+  name.textContent=t(es,eng)+" · "+pcPortfolio(j).length;const badge=document.createElement("small");badge.textContent=j===0?"PLUS · PREMIUM":"PREMIUM";name.append(badge);b.setAttribute('aria-pressed','false');
   b.append(pcEdition(canvas(210),covers[j],true),name)
  });
 }
-function pcEditionGrid(list,start){
- const plus=start===1105||start===1510,ids=Array.from({length:start>=1510?9:15},(_,j)=>start+j);
+function pcEditionGrid(list,j){
+ const plus=j===0,ids=pcPortfolio(j),start=ids[0],accessible=ids.filter(allowed);
  const menu=document.createElement('div');menu.className='pcEditionMenu';
  const count=document.createElement('strong');menu.append(count);list.append(menu);
- function refresh(){count.textContent=allowed(start)?ids.filter(artworkDone).length+'/'+ids.length+' '+t('terminados','finished'):ids.length+t(' dibujos · ',' drawings · ')+(plus?'Plus + Premium':'Premium')}
+ function refresh(){count.textContent=allowed(start)?accessible.filter(artworkDone).length+'/'+ids.length+' '+t('terminados','finished'):ids.length+t(' dibujos · ',' drawings · ')+(plus?'Plus + Premium':'Premium')}
  refresh();
  if(!allowed(start))pcButton(menu,plus?t('Ver plan Plus','See Plus plan'):t('Ver plan Premium','See Premium plan'),()=>families(plus?'plus':'premium'),'outline');
- else pcButton(menu,t('Vista previa PDF','Preview PDF'),e=>pcPreview(e.currentTarget,ids,t('Estudio PinguColor','PinguColor Studio'),true),'outline');
+ else pcButton(menu,t('Vista previa PDF','Preview PDF'),e=>pcPreview(e.currentTarget,accessible,t('Estudio PinguColor','PinguColor Studio'),true),'outline');
+ menu.append(document.createTextNode(t("De fácil a difícil","Easy to challenging")));
  for(const id of ids){
-  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families(plus?'plus':'premium'));
+  const b=tile(list,id,names[id],()=>allowed(id)?studio(id):families(plus&&(id<1120||id>=1510&&id<1519)?'plus':'premium'));
   if(!allowed(id)){b.classList.add('locked');b.lastChild.textContent='🔒 '+names[id]}
  }
  menu.pcRefresh=refresh

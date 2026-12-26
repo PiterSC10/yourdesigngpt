@@ -293,3 +293,20 @@
 #pcCinema .pcNavigator button:is(:first-child,:last-child){background:#ffe268;color:#241746;font-size:21px}
 #pcCinema .pcNavigator button:disabled{opacity:.55}
 @media(max-width:700px){#pcCinema[open]{max-width:100vw;padding:5px;border-radius:12px}#pcCinema canvas{max-height:none}#pcCinema .pcNavigator{gap:2px}}
+
+dialog.pcPreview[open]{box-sizing:border-box;width:min(960px,97vw);max-height:96dvh;overflow:auto;background:#181533;color:white;border:2px solid #a48afa;border-radius:22px;padding:12px;font:15px N,system-ui}
+.pcPreview::backdrop{background:#09081dd9}
+.pcPreview section,#pcBag .pcMilestones{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px}
+.pcPreview canvas{display:block;width:100%;height:auto;max-height:62dvh;object-fit:contain;background:#0b0a1c;border-radius:12px}
+.pcPreview button,.pcPreview select,#pcBag .pcIdentity input{font:15px F,system-ui;min-height:42px;border-radius:12px;border:1px solid #9784da;background:#352b61;color:white;padding:6px 10px}
+.pcPreview button:is(:active,[aria-pressed=true],.bagSave){background:#81fbe1;color:#171735}
+#pcBag .pcIdentity,#streetLab .pcFlow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px auto;width:100%}
+#pcBag .pcIdentity input,#streetLab .pcFlow input{display:block;box-sizing:border-box;width:100%;min-width:0}
+#pcBag .pcIdentity label,#streetLab .pcFlow label{min-width:0;font:14px F,system-ui}
+#pcBag .pcMilestones,.pcChallenge,#streetLab .pcLayerList{background:#342752;border-radius:15px;color:white;padding:10px;overflow-wrap:anywhere}
+#pcBag .pcMilestones progress{accent-color:#70edd8;max-width:100%}
+#pcBag .bagGrid p{font:14px N,system-ui;overflow-wrap:anywhere}
+#streetLab .pcFlow{grid-template-columns:repeat(2,minmax(0,1fr))}
+#streetLab .pcStack{border-top:1px solid #ffffff36;padding:5px 0}
+#streetLab .pcStack b{overflow-wrap:anywhere}
+@media(max-width:650px){#streetLab header .bagBar{display:grid;width:100%;grid-template-columns:1fr 1.35fr .6fr .95fr;gap:4px}#streetLab header .bagBar button{min-width:0;white-space:normal;line-height:1.05;font-size:12px;padding:4px;min-height:40px}#streetLab .bagBar svg{display:none}#streetLab .pcFlow label{display:block}#pcBag .pcIdentity input{font-size:16px;padding:4px}}
