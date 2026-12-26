@@ -290,7 +290,12 @@ function openStudio(work){
  }
  async function cinema(requested,full=false,moving=false){
   if(save.disabled||!railIds.includes(surface))return;
-  const model=fleets[surface];
+  const model=fleets[surface];if(model&&enabled)wake();
+  const line=surface===9?'Mind the gap.':surface===2?'Pròxima parada, Sagrada Família.':'';
+  const lang=surface===9?'en-GB':'ca-ES';
+  const soundFile=surface===9?'/mind-gap.mp3':'';
+  const bytes=soundFile?fetch(soundFile).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null):null;
+  let decoded;
   const onRail=railIds.includes(surface),trainName=onRail?backgrounds[surface]:'AVE',selectedCoach=onRail?coach:0;
   quiet();
   const film=document.createElement('dialog'),view=layer(),screen=view.getContext('2d'),controls=document.createElement('div'),label=document.createElement('b');
@@ -372,17 +377,49 @@ function openStudio(work){
    }
    draw()
   }
+  let scale=1,centre=.5,drag=null;
+  const navigatorRow=document.createElement('section');navigatorRow.className='pcNavigator';view.after(navigatorRow);
+  function magnify(step){
+   halt();if(focus>=0){centre=(focus+(model?1.5:.5))/(model?10:8);scale=4;focus=-1}
+   scale=Math.max(1,Math.min(8,scale*step));draw()
+  }
+  const smaller=btn(navigatorRow,'−',()=>magnify(.5)),numbers=Array.from({length:8},(_,i)=>btn(navigatorRow,String(i+1),()=>go(i))),larger=btn(navigatorRow,'+',()=>magnify(2));
+  smaller.ariaLabel=T('Alejar','Zoom out');larger.ariaLabel=T('Acercar','Zoom in');
+  numbers.forEach((b,i)=>b.ariaLabel=T('Ver vagón ','View coach ')+(i+1));
+  view.onpointerdown=e=>{
+   if(playing||drag)return;
+   view.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,centre};
+  };
+  view.onpointermove=e=>{
+   if(e.pointerId!==drag?.id||playing||focus>=0||scale===1)return;
+   centre=drag.centre+(drag.x-e.clientX)/view.clientWidth/scale;draw()
+  };
+  view.onpointerup=e=>{
+   if(e.pointerId!==drag?.id)return;
+   const dx=e.clientX-drag.x;drag=null;if(playing)return;
+   if(focus>=0&&Math.abs(dx)>25)go(Math.max(0,Math.min(7,focus-Math.sign(dx))));
+   else if(focus<0&&Math.abs(dx)<6){
+    const x=(e.clientX-view.getBoundingClientRect().left)/view.clientWidth;
+    const i=Math.floor((centre+(x-.5)/scale)*(model?10:8))-(model?1:0);
+    if(i>=0&&i<8)go(i)
+   }else if(focus<0&&scale===1&&Math.abs(dx)>25){centre=dx<0?.75:.25;magnify(2)}
+  };
+  view.onpointercancel=()=>{drag=null};
   function draw(travel){
    const far=focus<0;
+   centre=Math.max(.5/scale,Math.min(1-.5/scale,centre));
+   numbers.forEach((b,i)=>b.setAttribute('aria-pressed',String(focus===i)));
+   smaller.disabled=far&&scale===1;larger.disabled=far&&scale===8;
+   view.style.cursor=far&&scale>1?'grab':'pointer';
    screen.setTransform(2,0,0,2,0,0);
    if(!model){
     screen.fillStyle='#141327';screen.fillRect(0,0,1440,720);
-    if(far)screen.drawImage(rail,1440,56,11520,208,16,304,1408,112);
+    if(far)screen.drawImage(rail,1440,56,11520,208,720-1408*scale*centre,360-56*scale,1408*scale,112*scale);
     else screen.drawImage(rail,(focus+1)*1440,56,1440,208,0,120,1440,480)
    }else if(far){
     screen.drawImage(bay,0,0,1440,720);
 
-    screen.fillStyle='#160f20aa';screen.fillRect(36,model.track-4,1368,7);screen.drawImage(rail,30,model.track-49,1380,50);
+    screen.fillStyle='#160f20aa';screen.fillRect(36,model.track-4,1368,7);const h=72*scale;screen.drawImage(rail,720-1420*scale*centre,model.track-h+1,1420*scale,h);
    }else{
     if(model.body!=='ave'){
      screen.drawImage(bay,0,0,1440,model.track,0,0,1440,679);
@@ -403,7 +440,7 @@ function openStudio(work){
    if(motion){motion.setAttribute('aria-pressed',String(travel!==undefined));motion.textContent=travel!==undefined?T('Ⅱ Detener','Ⅱ Stop'):T('▶ En movimiento','▶ In motion')}
    const edit=framing.querySelector('.pcEditCoach');if(edit)edit.hidden=far||travel!==undefined;
    fullBtn.setAttribute('aria-pressed',String(far));detailBtn.setAttribute('aria-pressed',String(!far&&travel===undefined));
-   label.textContent=trainName+' · '+(far?T('Tren entero · 8 vagones','Full train · 8 coaches'):travel<1||travel>=9?T('Cabina','Cab'):T('Vagón ','Coach ')+(focus+1)+' / 8')+(sample&&kind==='repeat'?T(' · Pinta primero',' · Paint first'):'')
+   label.textContent=travel!==undefined&&line&&travel<(surface===2?1.8:.86)?line:trainName+' · '+(far?T('Tren entero · 8 vagones','Full train · 8 coaches'):travel<1||travel>=9?T('Cabina','Cab'):T('Vagón ','Coach ')+(focus+1)+' / 8')+(sample&&kind==='repeat'?T(' · Pinta primero',' · Paint first'):'')
   }
   function departure(){
    if(!enabled||!wake())return;
@@ -416,32 +453,39 @@ function openStudio(work){
    function curve(param,points){
     points.forEach(([dt,v],i)=>param[i?'linearRampToValueAtTime':'setValueAtTime'](v,start+dt))
    }
-   curve(out.gain,[[0,0],[.06,.53],[14,.53],[16,0]]);
-   let announcement;
+   curve(out.gain,line?[[0,0],[.06,.10],[surface===2?3.22:1.35,.10],[surface===2?3.4:1.5,.53],[14,.53],[16,0]]:[[0,0],[.06,.53],[14,.53],[16,0]]);
+   let announcement,stopped=false;
    silence=()=>{
-    if(announcement&&window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
+    stopped=true;
+    if(announcement)window.speechSynthesis?.cancel();
     const t=ac.currentTime;out.gain.cancelScheduledValues(t);out.gain.setTargetAtTime(0,t,.012);
     nodes.forEach(n=>{try{n.stop(t+.06)}catch{}});
     setTimeout(()=>out.disconnect(),120)
    };
-   if(surface===9&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    try{
-     const speech=window.speechSynthesis;
-     if(!speech.speaking&&!speech.pending){
-      announcement=new SpeechSynthesisUtterance('Mind the gap.');
-      announcement.lang='en-GB';announcement.rate=.88;announcement.volume=.76;
-      const voice=speech.getVoices().find(v=>v.lang==='en-GB');if(voice)announcement.voice=voice;
-      announcement.onend=announcement.onerror=()=>{announcement=null};speech.speak(announcement)
-     }
-    }catch{}
+   function speak(){
+    if(!line||stopped||!enabled||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+    const speech=window.speechSynthesis;
+    announcement=new SpeechSynthesisUtterance(line);
+    announcement.lang=lang;announcement.rate=.91;announcement.volume=1;
+    const voice=speech.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang.toLowerCase()));
+    if(voice)announcement.voice=voice;
+    announcement.onend=announcement.onerror=()=>{announcement=null};speech.speak(announcement)
    }
+   if(bytes){
+    decoded??=bytes.then(buf=>buf?new Promise((resolve,reject)=>ac.decodeAudioData(buf,resolve,reject)):null);
+    decoded.then(buffer=>{
+     if(stopped||!enabled)return;
+     if(!buffer)return speak();
+     const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);nodes.push(src);src.start()
+    }).catch(speak)
+   }else speak();
    function layerSound(source,points,filter){
     const g=ac.createGain();curve(g.gain,points);g.connect(out);
     if(filter){source.connect(filter);filter.connect(g)}else source.connect(g);
     nodes.push(source);source.start(start+points[0][0]);source.stop(start+points.at(-1)[0]+.02)
    }
    function tone(freq,env){const o=ac.createOscillator();curve(o.frequency,freq);layerSound(o,env)}
-   const delay=surface===9?1.18:.04;
+   const delay=surface===9?1.52:surface===2?3.4:.04;
    [0,.28].forEach((dt,i)=>{const t=delay+dt;
     tone([[t,whistle*(i&&surface===0?.8:1)]],[[t,0],[t+.014,.102],[t+.15,.073],[t+.24,0]])});
    for(const [ratio,volume] of [[.5,.075],[1,.062],[2.013,.028],[3.99,.012]]){
@@ -466,7 +510,7 @@ function openStudio(work){
   }
   function play(){
    if(!model)return;
-   focus=selectedCoach;
+   focus=selectedCoach;scale=1;centre=.5;
    halt();playing=true;try{departure()}catch{silence()}const start=performance.now();
    function step(now){if(!film.open||!alive)return;
     const t=Math.max(0,Math.min(1,(now-start)/16000)),pos=.50+9*(1-Math.cos(t*Math.PI))/2;
@@ -474,7 +518,7 @@ function openStudio(work){
    }
    raf=requestAnimationFrame(step)
   }
-  function go(n){halt();focus=n;draw()}
+  function go(n){halt();focus=n;scale=1;centre=.5;draw()}
   const fullBtn=btn(framing,T('Tren entero','Full train'),()=>go(-1));
   const detailBtn=btn(framing,T('Vagón','Coach'),()=>go(selectedCoach));
   btn(framing,'‹',()=>go(focus<0?7:(focus+7)%8)).ariaLabel=T('Vagón anterior','Previous coach');

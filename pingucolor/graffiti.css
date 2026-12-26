@@ -284,3 +284,12 @@
 #streetLab .pcRailActions .pcPlay{grid-column:1/-1}
 }
 @media(max-height:460px){#streetLab nav button,#streetLab nav button:last-child{min-height:44px;gap:1px;padding:1px}}
+
+#pcCinema[open]{width:min(100vw,1580px);padding:8px;overflow-y:auto}
+#pcCinema canvas{width:100%;max-height:58dvh;touch-action:pan-y;user-select:none}
+#pcCinema .pcNavigator{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:6px auto 10px;max-width:760px}
+#pcCinema .pcNavigator button{padding:0;min-width:0;background:#403269;color:white}
+#pcCinema .pcNavigator button[aria-pressed=true]{color:#102237;background:#8fffee}
+#pcCinema .pcNavigator button:is(:first-child,:last-child){background:#ffe268;color:#241746;font-size:21px}
+#pcCinema .pcNavigator button:disabled{opacity:.55}
+@media(max-width:700px){#pcCinema[open]{max-width:100vw;padding:5px;border-radius:12px}#pcCinema canvas{max-height:none}#pcCinema .pcNavigator{gap:2px}}

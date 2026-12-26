@@ -18,8 +18,8 @@
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
- let observer,serial=0,stamp=0,missing=false;
- const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(missing&&choice==='yes')};
+ let observer,serial=0,stamp=0,missing=false,retry,wait=5000;
+ const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(choice==='yes'&&!counted)};
  let away=null,restoring=false;
  function returnVisit(){
   away=null;visitId='';counted=false;
@@ -31,20 +31,32 @@
    if(document.hidden){away??=Date.now();return}
    if(restoring)return;
    if(away!==null&&Date.now()-away>=20*60000)return returnVisit();
-   away=null;update()
+   away=null;if(missing&&choice==='yes')refresh(true);else update()
  });
  window.addEventListener('pageshow',e=>{restoring=false;if(e.persisted)returnVisit()});
- setInterval(()=>{if(missing||panel.getBoundingClientRect().top<innerHeight)update()},65000);
+ function retryVisit(){
+   clearTimeout(retry);
+   if(!missing||counted||choice!=='yes')return;
+   retry=setTimeout(()=>{if(!document.hidden&&choice==='yes'&&!counted)refresh(true)},wait);
+   wait=Math.min(60000,wait*2)
+ }
+ window.addEventListener('online',()=>refresh(choice==='yes'));
+ window.addEventListener('storage',e=>{if(e.key===pref){
+  try{const item=JSON.parse(e.newValue);choice=item?.until>Date.now()?item.value:null}catch{choice=null}
+  box.hidden=!!choice;refresh(choice==='yes')
+ }});
+ if('IntersectionObserver' in window)new IntersectionObserver(items=>{if(items[0].isIntersecting&&Date.now()-stamp>15000)refresh(choice==='yes')}).observe(panel);
+ setInterval(()=>{if(!document.hidden&&(missing||panel.getBoundingClientRect().top<innerHeight)&&Date.now()-stamp>29000)refresh(choice==='yes')},30000);
  refresh(choice==='yes');
  async function refresh(consent){
- const turn=++serial;stamp=Date.now();
+ clearTimeout(retry);const turn=++serial;stamp=Date.now();
  let session;
  if(consent&&!counted){
    visitId ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
    session=visitId
  }
  const read=async write=>{
-   const r=await fetch('/api/pingucolor-visitas',{cache:'no-store',...(write?{
+   const r=await fetch('/api/pingucolor-visitas',{cache:'no-store',...(globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(28000)}:{}),...(write?{
      method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({session})
    }:{})});
    if(!r.ok)throw Error('stats');
@@ -57,7 +69,7 @@
     missed=true;return read(false)
    });
    if(turn!==serial)return;
-   if(session&&!missed)counted=true;
+   if(session&&!missed){counted=true;wait=5000}
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    counts.set(d.fecha,d.hoy);
    const one=86400000,end=Date.parse(d.fecha+'T00:00:00Z');
@@ -109,7 +121,7 @@
    missing=!!missed;
    const note=document.createElement('small');note.style.cssText='display:block;grid-column:1/-1;text-align:center;padding:8px';
    note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'With optional statistics, we count entries, reloads and returns after 20 minutes away.':'Con estadísticas aceptadas, sumamos entradas, recargas y vueltas tras 20 minutos fuera.');
-   panel.append(note);panel.hidden=false;
- }catch{if(turn===serial){missing=choice==='yes'&&!!consent;panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}
+   panel.append(note);panel.hidden=false;retryVisit();
+ }catch{if(turn===serial){missing=choice==='yes'&&!counted;retryVisit();panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}
  }
 })();
