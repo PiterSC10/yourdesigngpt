@@ -4,6 +4,15 @@ const backgrounds=['New York','Málaga · Cercanías','Barcelona · Metro','AVE'
  const flags='US ES ES ES ES ES ES ES ES GB GB ES GB IE ES US ES ES JP ES ES PT GB US FR US DE ES ES US US'.split(' ');
  const countries={ES:T('España','Spain'),US:T('Estados Unidos','United States'),GB:T('Reino Unido','United Kingdom'),DE:T('Alemania','Germany'),FR:T('Francia','France'),IE:T('Irlanda','Ireland'),JP:T('Japón','Japan'),PT:T('Portugal','Portugal')};
  const sceneOrder=Object.keys(countries).flatMap(code=>backgrounds.map((_,n)=>n).filter(n=>flags[n]===code));sceneOrder.unshift(...sceneOrder.splice(sceneOrder.indexOf(28),1));
+ const initialSceneKey='pc2-street-last-start-scene';
+ let lastInitialScene=-1;
+ try{const saved=localStorage.getItem(initialSceneKey);if(saved!==null&&sceneOrder.includes(Number(saved)))lastInitialScene=Number(saved)}catch{}
+ function randomInitialScene(){
+  const candidates=sceneOrder.filter(n=>n!==lastInitialScene);
+  const next=candidates[Math.floor(Math.random()*candidates.length)];
+  lastInitialScene=next;try{localStorage.setItem(initialSceneKey,String(next))}catch{}
+  return next
+ }
  function miniFlag(code){
   const paths={
    ES:'<path fill="#c60b1e" d="M0 0h60v40H0z"/><path fill="#ffc400" d="M0 10h60v20H0z"/><path fill="#b01b27" stroke="white" d="M15 16h8v6q-4 6-8 0z"/><path stroke="#b01b27" stroke-width="2" d="M15 14h8M12 17v7m14-7v7"/>',
@@ -1971,7 +1980,8 @@ function openStudio(work){
    if(keep)rack.scrollTop=prevScroll;else jump(i);if(i===0&&railIds.includes(surface))radio($('nav'),4);const chosen=gallery.querySelector('[aria-pressed=true]');if(chosen)gallery.scrollLeft=Math.max(0,chosen.offsetLeft-30)
   }
  }
- ;[T('Fondos','Scenes'),T('Botes','Spray'),T('Boquillas','Tips'),T('Letras','Letters')].forEach((l,i)=>btn($('nav'),l,()=>{if(i===0){show(0);radio($('nav'),0);rack.scrollTop+=$('#pcOtherScenes').getBoundingClientRect().top-rack.getBoundingClientRect().top-4}else{activate(i);jump(i)}}));
+ function focusScenes(){radio($('nav'),0);const other=$('#pcOtherScenes');if(other)rack.scrollTop+=other.getBoundingClientRect().top-rack.getBoundingClientRect().top-4}
+ ;[T('Fondos','Scenes'),T('Botes','Spray'),T('Boquillas','Tips'),T('Letras','Letters')].forEach((l,i)=>btn($('nav'),l,()=>{if(i===0){show(0);focusScenes()}else{activate(i);jump(i)}}));
  const filmKey=btn($('nav'),'',()=>{show(0);filmKey.setAttribute('aria-pressed','true');$('nav').firstChild.setAttribute('aria-pressed','false')},'filmKey');
  filmKey.ariaLabel=T('Elegir tren y vagón','Choose train and coach');
  filmKey.innerHTML='<svg viewBox="0 0 32 28" aria-hidden="true"><path fill="currentColor" d="M2 7L28 1l1 5L3 12zM3 13h26v12H3Z"/><path stroke="#173046" stroke-width="3" d="M7 6l4 4m4-6 4 4m4-6 4 4"/><path fill="#173046" d="M13 15l7 4-7 4z"/></svg> '+T('Trenes','Trains');
@@ -1982,6 +1992,6 @@ function openStudio(work){
  'M2 20L9 4H14L20 20M5 15H17M17 4H22M20 2V6'
  ];
  symbols.forEach((path,i)=>$('nav').children[i].insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'));
- zones[-2]=trains[-2]=[0,0,1440,720];if(work)selectDream(work[2]);else loadLook(2);if(work)word='DREAM';show(work?3:1);background(work?work[3]:0)
+ zones[-2]=trains[-2]=[0,0,1440,720];if(work)selectDream(work[2]);else loadLook(2);if(work)word='DREAM';if(work){show(3);background(work[3])}else{show(0);focusScenes();background(randomInitialScene(),()=>{if(tab===0)focusScenes()})}
 }
 })();
