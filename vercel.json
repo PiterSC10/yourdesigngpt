@@ -82,7 +82,7 @@
     },
     {
       "src": "^/(favicon\\.ico)$",
-      "dest": "/pingucolor/pinti.png",
+      "dest": "/pc-pages/favicon.ico",
       "has": [
         {
           "type": "host",
