@@ -3,13 +3,13 @@ let shop={};if(en)document.querySelector('#directory').hidden=true;
 const rows=[
  ['Fichas totales','Total sheets',8,145,500],['Master Artist','Master Artist',0,0,20],['Mandalas avanzados','Advanced mandalas',0,0,50],['Diplomas por categoría','Category diplomas',0,0,20],['Categorías principales','Main categories',7,12,20],['Por categoría principal','Per main category',1,10,15],['Mandalas','Mandalas',1,1,50],['Kawaii','Kawaii',0,0,50],['Actividades','Activities',0,0,50],['Temporadas','Seasons',0,0,50],['Colores','Colours',216,216,216],['Paletas','Palettes',12,12,12],['Fichas educativas','Learning sheets',0,0,535],['Lápiz, neón y difuminador','Pencil, neon and blend',true,true,true],['Páginas por cuaderno','Book pages',0,20,50],
  ['Pintar, guardar e imprimir','Paint, save and print',true,true,true],['Favoritos y galería local','Favourites and local gallery',true,true,true],['Sin anuncios','Ad free',true,true,true],['Pinceles especiales','Special brushes',true,true,true],['Acceso permanente','Permanent access',false,true,true],['Tonos claros, intensos y metalizados','Light, vivid and metallic colours',true,true,true],['Ejemplo pintado ampliable','Enlargeable colour guide',true,true,true],['Zoom hasta 800 % y desplazamiento','Zoom up to 800% and pan',true,true,true],['Pincel spray','Spray brush',true,true,true],['Rellenos con efectos','Pattern fills',16,16,16],['Edición coleccionista','Collector’s edition',false,false,true],['Colecciones completas','Full collections',false,false,true]];
-rows.push(['Nivel avanzado · 24 colecciones','Advanced level · 24 collections',0,0,360],['Estudio para todas las edades','All-ages studio',0,24,111]);
+rows.push(['Nivel avanzado · 24 colecciones','Advanced level · 24 collections',0,0,360],['Estudio para todas las edades','All-ages studio',0,24,121]);
 function feature(value){
  if(typeof value==='number')return value;
  return value?'<span class="yes" role="img" aria-label="'+t('Incluido','Included')+'">✓</span>':'<span class="no" role="img" aria-label="'+t('No incluido','Not included')+'">—</span>';
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',true,true,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',true,true,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',true,true,true],['Color sorpresa y marcos','Random colour and frames',true,true,true]);
-const premiumTotal=()=>1476+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
+const premiumTotal=()=>1516+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
 rows.push(['Graffiti Studio PRO · Gratis por ahora','Graffiti Studio PRO · Currently free',true,true,true]);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
@@ -389,7 +389,7 @@ async function start(){
  masterNames.forEach((v,j)=>names[500+j]=t(...v));mandalaNames.forEach((v,j)=>names[520+j]=t(...(pcVintage(520+j)?pcOldNames[j]:v)));homeV3();
  $('#giftRedeemButton').hidden=!shop.giftReady;
  $('#giftRedeemButton').onclick=giftDialog;
- $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 originales · 405 avanzadas · 535 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original · 405 advanced · 535 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
+ $('.launch h2').textContent=t(premiumTotal()+' fichas creativas por descubrir',premiumTotal()+' creative sheets to discover');$('.launch p').textContent=t('500 originales · 481 fichas de estudio · 535 educativas'+(shop.masterAvailable?' · 20 retos Master Artist':'')+(shop.mandalasAvailable?' · 50 mandalas avanzados':'')+'.','500 original · 481 studio sheets · 535 learning sheets'+(shop.masterAvailable?' · 20 Master Artist challenges':'')+(shop.mandalasAvailable?' · 50 advanced mandalas':'')+'.');
  const first=pcDemoIds.filter(allowed);
  first.forEach(i=>tile($('#free'),i,names[i],()=>studio(i)));
  $('#dice').onclick=()=>studio(available()[Math.floor(Math.random()*art.size)]);
