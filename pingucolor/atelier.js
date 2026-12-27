@@ -371,6 +371,106 @@ function pcBonusName(n,j){
  const name=groups[n];
  return name+' · '+(n===12?t('Noche de Navidad','Christmas night'):n===4?t('Entre estrellas','Among stars'):n===7?t('En el arrecife','At the reef'):n===2||n===15?t('En la ciudad','In the city'):n===10||n===19||n===21?t('Marco de fiesta','Festive frame'):t('Escena','Scene'))+' '+(j+1)
 }
+
+/* Original adult animal mandalas: fixed, deterministic vector artwork.
+   Existing catalogue IDs remain unchanged; these ten use 1576–1585. */
+const pcAnimalMandalaTitles=[
+ ['Búho de filigrana','Filigree owl'],['Zorro de cristal','Crystal fox'],['Lobo lunar','Lunar wolf'],
+ ['León del sol','Solar lion'],['Ciervo boreal','Boreal stag'],['Elefante de encaje','Lace elephant'],
+ ['Mariposa caleidoscópica','Kaleidoscope butterfly'],['Tortuga de mosaico','Mosaic turtle'],
+ ['Pulpo de las mareas','Tidal octopus'],['Caballo del viento','Wind horse']
+];
+function pcAnimalMandala(c,kind,col=false){
+ const g=c.getContext('2d'),tau=Math.PI*2,ink='#151515',palette=['#e3b8f1','#90d8df','#f8ca75','#eaa0ac','#a8d7a4','#acbcee','#f6e2b3'];
+ g.save();g.scale(c.width/1000,c.height/1000);g.fillStyle='#fff';g.fillRect(0,0,1000,1000);g.translate(500,500);g.strokeStyle=ink;g.lineJoin=g.lineCap='round';
+ const tone=(n=0)=>col?palette[((n+kind)%palette.length+palette.length)%palette.length]:'#fff';
+ function draw(p,n=0,width=2.6){g.fillStyle=tone(n);g.lineWidth=width;g.fill(p);g.stroke(p)}
+ function path(d,n=0,width=2.6){draw(new Path2D(d),n,width)}
+ function ring(x,y,r,n=0,width=2.6){const p=new Path2D();p.arc(x,y,r,0,tau);draw(p,n,width)}
+ function ellipse(x,y,rx,ry,n=0,width=2.6){const p=new Path2D();p.ellipse(x,y,rx,ry,0,0,tau);draw(p,n,width)}
+ function polar(r,a){return [r*Math.cos(a),r*Math.sin(a)]}
+ function poly(points,n=0,width=2.6){const p=new Path2D();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();draw(p,n,width)}
+ function sector(r0,r1,a,b,n){const p=new Path2D(),[x,y]=polar(r0,a);p.moveTo(x,y);p.arc(0,0,r0,a,b);p.lineTo(...polar(r1,b));p.arc(0,0,r1,b,a,true);p.closePath();draw(p,n,2.4)}
+ function petal(r0,r1,a,w,n,fac=0.5){const p=new Path2D(),m=(r0+r1)/2;const A=polar(r0,a),B=polar(r1,a),L=polar(m,a-w),R=polar(m,a+w);p.moveTo(...A);p.quadraticCurveTo(...L,...B);p.quadraticCurveTo(...R,...A);p.closePath();draw(p,n,2.4)}
+ function mirror(fn){for(const sign of [-1,1]){g.save();g.scale(sign,1);fn();g.restore()}}
+ const n=[20,24,18,24,16,24,20,24,20,18][kind],step=tau/n;
+ ring(0,0,475,3,3.8);ring(0,0,460,0,2.4);ring(0,0,444,4,2.4);
+ for(let j=0;j<n*2;j++){const a=j*step/2;const [x,y]=polar(452,a);ring(x,y,4.2,j,1.8)}
+ ring(0,0,440,1);ring(0,0,352,0,3.2);
+ for(let j=0;j<n;j++){
+  const a=j*step;
+  sector(352,440,a-step/2,a+step/2,j+2);
+  if(kind%3===0){petal(358,435,a,step*.42,j+3);petal(370,424,a,step*.24,j+5);const x=polar(398,a);ring(...x,5,j+4,2)}
+  else if(kind%3===1){const A=polar(358,a),B=polar(434,a),L=polar(396,a-step*.36),R=polar(396,a+step*.36);poly([A,L,B,R],j+3,2.4);poly([polar(371,a),polar(396,a-step*.19),polar(422,a),polar(396,a+step*.19)],j+5,2);ring(...polar(396,a),5,j+4,1.8)}
+  else{const [x,y]=polar(396,a);g.save();g.translate(x,y);g.rotate(a);ellipse(0,0,35,Math.min(24,396*step*.32),j+3,2.4);ellipse(0,0,24,Math.min(16,396*step*.21),j+5,2);ring(0,0,6,j+4,1.8);g.restore()}
+  const b=a+step/2;const q=polar(362,b),r=polar(430,b),s=polar(397,b-.035),t=polar(397,b+.035);
+  poly([q,s,r,t],j+6,1.8)
+ }
+ ring(0,0,346,0,2.2);ring(0,0,327,1,2.5);
+ for(let j=0;j<n;j++){const a=j*step;sector(327,346,a-step/2,a+step/2,j+2)}
+ // A second rosette lies behind the animal, visible in the open spaces.
+ for(let j=0;j<n;j++){const a=j*step+kind*.021;petal(76,324,a,step*.53,j+2);petal(142,303,a,step*.28,j+4)}
+ // Closed patterned cells inside a silhouette; the outer contour seals clipped cells.
+ function patterned(d,style=0,base=0){
+  const p=new Path2D(d);draw(p,base,3.4);g.save();g.clip(p);
+  const u=[44,39,48,42,37][style%5];let k=0;
+  if(style%3===0){for(let y=-360;y<360;y+=u)for(let x=-360;x<360;x+=u){const X=x+((Math.round(y/u)&1)?u/2:0);poly([[X,y-u/2],[X+u/2,y],[X,y+u/2],[X-u/2,y]],k++%7,2.1);if((k+kind)%3===0)poly([[X,y-u*.23],[X+u*.23,y],[X,y+u*.23],[X-u*.23,y]],k+2,1.9)}}
+  else if(style%3===1){const h=u*Math.sqrt(3)/2;for(let j=-13;j<=13;j++)for(let i=-13;i<=13;i++){const X=i*u*1.5,Y=j*h*2+(i&1)*h;let pts=[];for(let a=0;a<6;a++)pts.push([X+u*.5*Math.cos(a*tau/6),Y+u*.5*Math.sin(a*tau/6)]);poly(pts,k++%7,2.0);if(k%2===0){ring(X,Y,u*.17,k+3,1.8)}}}
+  else{for(let y=-360;y<360;y+=u)for(let i=-12;i<=12;i++){const x=i*u+((Math.round(y/u)&1)?u/2:0);const a='M'+(x-u/2)+' '+y+'Q'+x+' '+(y-u*.64)+' '+(x+u/2)+' '+y+'Q'+x+' '+(y+u*.64)+' '+(x-u/2)+' '+y+'Z';path(a,k++%7,2.1);ellipse(x,y,u*.14,u*.22,k+2,1.8)}}
+  g.restore();g.lineWidth=3.8;g.stroke(p)
+ }
+ function eyes(x,y,rx=36,ry=23){
+  mirror(()=>{path('M'+(x-rx)+' '+y+' Q'+x+' '+(y-ry*1.6)+' '+(x+rx)+' '+y+' Q'+x+' '+(y+ry*1.45)+' '+(x-rx)+' '+y+'Z',6,3);ring(x,y,ry*.68,2,2.8);ring(x,y,ry*.29,4,2.3)})
+ }
+ function jewel(x,y,r=22,n=3){poly([[x,y-r],[x+r*.62,y],[x,y+r],[x-r*.62,y]],n,2.5);poly([[x,y-r*.48],[x+r*.29,y],[x,y+r*.48],[x-r*.29,y]],n+2,1.9)}
+ switch(kind){
+ case 0: // owl, layered plumage and concentric eyes
+  patterned('M-177 -123L-190 -249Q-110 -240 -64 -193Q0 -220 64 -193Q110 -240 190 -249L177 -123Q235 -51 201 95Q182 229 66 284L0 302L-66 284Q-182 229 -201 95Q-235 -51 -177 -123Z',2,3);
+  mirror(()=>{patterned('M-142 -10Q-257 70 -171 205Q-118 251 -71 204Q-130 144 -142 -10Z',1,5);path('M-165 -227L-151 -149L-96 -181Z',4);ellipse(-78,-83,88,102,5,3.5);ellipse(-78,-83,69,81,1);ring(-78,-83,53,4);for(let j=0;j<12;j++){const a=j*tau/12;ring(-78+46*Math.cos(a),-83+46*Math.sin(a),5,j,1.8)}ring(-78,-83,34,2);ring(-78,-83,19,6);ring(-78,-83,8,4);for(let j=0;j<4;j++)path('M'+(-55+j*16)+' 249q-8 26 6 30q12 -10 8 -28Z',j+2)});
+  path('M0 -43L-23 2L0 35L23 2Z',2,3);jewel(0,-170,31);jewel(0,108,31);break;
+ case 1: // fox, tapered ears and white cheek panels
+  patterned('M-260 -265Q-130 -250 -67 -147Q0 -165 67 -147Q130 -250 260 -265L226 -4Q196 124 102 200Q53 259 0 282Q-53 259 -102 200Q-196 124 -226 -4Z',0,2);
+  mirror(()=>{patterned('M-237 -234Q-161 -201 -101 -140L-201 -81Z',1,3);patterned('M-226 -10Q-172 35 -129 32Q-64 75 0 155L0 282Q-104 236 -160 150Q-213 87 -226 -10Z',2,6);path('M-175 5Q-122 -35 -64 9Q-117 51 -175 5Z',6)});
+  eyes(117,4,42,20);path('M-32 188Q0 171 32 188L0 221Z',4,3);path('M-47 235Q0 224 47 235Q0 269 -47 235Z',6);jewel(0,-95,47);jewel(0,20,25);break;
+ case 2: // wolf, faceted mask and ruff
+  patterned('M-211 -271L-124 -165Q0 -197 124 -165L211 -271L221 -78L277 24L233 54L270 122L193 105L219 188L131 171L104 245L0 309L-104 245L-131 171L-219 188L-193 105L-270 122L-233 54L-277 24L-221 -78Z',1,2);
+  mirror(()=>{path('M-201 -232L-157 -139L-210 -104Z',1,3);patterned('M-213 -71L-91 -105L-42 -24L-79 58L-149 125L-206 80L-181 31Z',0,4);patterned('M-79 58L0 105L0 251L-80 200L-149 125Z',2,6)});
+  eyes(114,-22,43,19);path('M-43 142Q0 126 43 142L28 177L0 190L-28 177Z',4,3);path('M-44 210Q0 202 44 210Q0 248 -44 210Z',6);jewel(0,-128,30);break;
+ case 3: // lion, radial mane and facial ornament
+  for(let j=0;j<20;j++){const a=j*tau/20;petal(125,318,a,.20,j+2);petal(173,302,a,.10,j+5)}
+  patterned('M-147 -155Q-216 -188 -207 -93Q-190 -47 -169 -33L-151 34Q-131 157 -60 210L0 240L60 210Q131 157 151 34L169 -33Q190 -47 207 -93Q216 -188 147 -155Q0 -211 -147 -155Z',2,2);
+  mirror(()=>{ellipse(-157,-121,32,40,4);path('M-145 -29Q-94 -44 -55 -8L-81 29L-130 18Z',3);patterned('M-120 36Q-47 20 0 93L0 175Q-75 201 -119 142Q-149 100 -120 36Z',0,6);for(let j=0;j<3;j++)ring(-72-j*17,105+j*15,4,1,2)});
+  eyes(94,-13,36,19);path('M-41 80Q0 65 41 80L29 111L0 130L-29 111Z',4,3);path('M-50 166Q0 155 50 166Q0 199 -50 166Z',6);jewel(0,-100,41);break;
+ case 4: // stag, antlers with branches and interior filigree
+  mirror(()=>{patterned('M-88 -122Q-144 -198 -135 -268L-156 -304L-174 -293L-158 -240L-180 -215L-221 -250L-239 -244L-220 -196L-175 -166L-182 -141L-239 -166L-263 -152L-231 -116L-160 -108L-119 -64Z',0,2);patterned('M-102 -93Q-191 -166 -265 -87Q-183 -14 -107 -22Z',2,4)});
+  patterned('M-126 -121Q0 -172 126 -121Q162 -28 106 88Q77 173 45 234Q0 280 -45 234Q-77 173 -106 88Q-162 -28 -126 -121Z',1,4);
+  mirror(()=>{path('M-128 -18Q-105 -50 -65 -21L-48 18Q-92 32 -128 -18Z',6);patterned('M-62 38Q0 53 0 198L-45 234Q-77 173 -106 88Z',0,2)});
+  eyes(89,-7,31,17);path('M-33 198Q0 188 33 198L24 229L0 240L-24 229Z',4);jewel(0,-83,36);jewel(0,5,26);break;
+ case 5: // elephant, broad patterned ears and curved trunk
+  mirror(()=>{patterned('M-112 -139Q-190 -235 -274 -156Q-344 -63 -279 71Q-233 156 -134 125L-108 56Z',2,2);patterned('M-153 -91Q-235 -148 -267 -78Q-281 16 -218 71Q-180 85 -137 55Z',0,4)});
+  patterned('M-145 -132Q0 -222 145 -132Q178 -65 138 43L84 101L62 206Q47 289 -21 291Q-73 284 -70 248Q-25 256 -13 216L-23 91L-84 101L-138 43Q-178 -65 -145 -132Z',1,3);
+  mirror(()=>{path('M-91 46Q-113 136 -173 161Q-137 191 -89 102L-68 64Z',6,3);path('M-128 -23Q-86 -54 -48 -20Q-88 11 -128 -23Z',6)});
+  eyes(89,-21,31,15);jewel(0,-121,44);for(let y=-48;y<175;y+=48)jewel(10,y,19,2);break;
+ case 6: // butterfly, six independent patterned wing chambers
+  mirror(()=>{patterned('M-12 -35Q-105 -296 -281 -271Q-318 -211 -270 -115Q-226 -32 -90 23L-12 39Z',0,1);patterned('M-16 30Q-104 -5 -247 31Q-315 72 -264 177Q-219 272 -129 270Q-41 192 -16 75Z',2,3);patterned('M-45 -38Q-110 -218 -240 -230Q-241 -132 -159 -68Z',1,5);patterned('M-52 62Q-115 18 -228 67Q-246 137 -165 208Q-89 183 -52 62Z',0,6);ellipse(-211,-144,40,64,3);ellipse(-211,-144,26,47,5);ring(-169,137,43,4);ring(-169,137,25,1);jewel(-103,-82,35);jewel(-93,95,22);path('M-8 -123Q-45 -181 -76 -198L-70 -205Q-27 -186 -3 -133Z',2)});
+  patterned('M0 -152Q-26 -115 -22 -39L-18 126Q0 171 18 126L22 -39Q26 -115 0 -152Z',1,4);ring(0,-150,22,6);break;
+ case 7: // turtle, concentric shell mosaic, flippers and head
+  patterned('M-67 -211Q-83 -291 0 -315Q83 -291 67 -211Z',2,3);mirror(()=>{patterned('M-127 -141Q-197 -252 -283 -219Q-312 -158 -234 -78L-170 -44Z',0,2);patterned('M-133 121Q-253 127 -265 226Q-211 268 -141 203L-91 159Z',1,4)});
+  path('M-24 251L0 310L24 251Z',5);
+  ellipse(0,10,218,263,1,4);ellipse(0,10,194,238,3,3);
+  g.save();g.translate(0,10);for(let j=0;j<12;j++){const a=j*tau/12;g.save();g.scale(.82,1);sector(76,232,a-tau/24,a+tau/24,j+2);petal(83,224,a,.22,j+1);petal(107,201,a,.12,j+4);g.restore()}ring(0,0,70,2,3);for(let j=0;j<8;j++)petal(12,65,j*tau/8,.44,j+3);ring(0,0,13,6);g.restore();eyes(25,-270,14,9);break;
+ case 8: // octopus, individually patterned arms surrounding the head
+  for(let j=0;j<8;j++){g.save();g.rotate(j*tau/8);patterned('M-49 -94Q-133 -151 -101 -232Q-67 -312 7 -284Q83 -260 40 -198Q12 -170 -11 -199Q-34 -229 2 -242Q22 -232 14 -216Q37 -229 24 -249Q-16 -264 -40 -224Q-70 -180 38 -101Z',j%3,j+2);for(let k=0;k<4;k++)ring(-66+k*6,-166-k*22,9,k+2,2);g.restore()}
+  ellipse(0,0,129,145,3,3.6);ellipse(0,-12,112,123,1,2.8);for(let j=0;j<12;j++)petal(24,105,j*tau/12,.23,j+2);jewel(0,-61,32);eyes(44,13,28,17);path('M-26 72Q0 99 26 72Q0 111 -26 72Z',6,2.7);break;
+ case 9: // horse, flowing mane and sculpted muzzle
+  patterned('M-116 -255Q-42 -304 50 -251Q162 -244 235 -120Q273 -64 253 52Q244 140 298 215Q222 224 184 187L191 265Q116 259 62 213L44 302Q-35 273 -56 195L-172 163Q-243 126 -219 48L-160 -57Z',2,3);
+  patterned('M-124 -197L-149 -284Q-91 -280 -66 -233Q-13 -246 49 -211Q92 -151 67 -66L8 4L-24 86Q-40 156 -114 196Q-190 208 -239 151Q-254 123 -229 90L-173 6Z',0,2);
+  path('M-139 -260L-120 -204L-85 -227Z',4);patterned('M-173 5Q-113 27 -89 82Q-98 144 -137 185Q-201 197 -239 151Q-254 123 -229 90Z',1,6);
+  path('M-124 -100Q-82 -133 -40 -105Q-80 -70 -124 -100Z',6,3);ring(-80,-103,15,2);ring(-80,-103,6,4);ellipse(-195,122,22,12,4,3);jewel(-102,-16,28);for(let j=0;j<4;j++)jewel(115+j*26,-95+j*78,25,j+1);break;
+ }
+ g.restore();return c
+}
+
 function pcPortfolio(j){
  const series=(a,n)=>Array.from({length:n},(_,i)=>a+i);
  const old=[series(1105,15).concat(series(1510,9),series(1519,9)),series(1120,15).concat(series(1528,9)),series(1135,15).concat(series(1537,9))][j];
@@ -379,7 +479,8 @@ function pcPortfolio(j){
  [3,1,2,7,6,4,9,13,11,10,12,5,18,14,19,27,31,25,32,30,26,29,24,33,8,20,15,16,17,22,21,23,28,34],
  [1,2,4,5,7,8,10,11,13,15,17,19,21,23,25,3,6,9,12,14,16,18,20,22,24,26,27,28,29,30,31,32,33,34]
  ][j];
- return old.concat(series(1546+j*10,10)).map((id,i)=>({id,score:scores[i]})).sort((a,b)=>a.score-b.score).map(v=>v.id)
+ const ordered=old.concat(series(1546+j*10,10)).map((id,i)=>({id,score:scores[i]})).sort((a,b)=>a.score-b.score).map(v=>v.id);
+ return j===2?ordered.concat(series(1576,pcAnimalMandalaTitles.length)):ordered
 }
 const pcNewTitles=`Campanas entre ramas|Bells among branches
 El balcón de los Reyes|The royal balcony
@@ -413,6 +514,7 @@ Rueda de cristal|Crystal wheel
 Catedral de hielo|Ice cathedral`.split('\n').map(s=>s.split('|'));
 function pcSetupEditions(){
  pcNewTitles.forEach((v,k)=>{names[1546+k]=t(...v);if(tier===2)art.set(1546+k,{edition:true})});
+ pcAnimalMandalaTitles.forEach((v,k)=>{names[1576+k]=t(...v);if(tier===2)art.set(1576+k,{edition:true})});
  pcInkNames.forEach((v,k)=>{names[1510+k]=t(...v);if(tier===2||tier===1&&k<9)art.set(1510+k,{ink:k<27})});
  for(let i=1105;i<1510;i++){
   names[i]=i<1150?t(...pcTitles[i-1105]):pcBonusName(Math.floor((i-1150)/15),(i-1150)%15);
