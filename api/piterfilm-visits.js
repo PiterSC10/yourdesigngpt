@@ -1,6 +1,6 @@
 import { get, put } from '@vercel/blob';
 const path='piterfilm/visits-v1.json';
-const opts={access:'public',token:process.env.BLOB_READ_WRITE_TOKEN};
+const opts={access:'private',token:process.env.BLOB_READ_WRITE_TOKEN};
 async function readCounter(){
   const item=await get(path,{...opts,useCache:false});
   if(!item) return {count:0,etag:null};
