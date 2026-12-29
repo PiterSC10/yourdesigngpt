@@ -2,19 +2,26 @@
  const panel=document.getElementById('pcStats');
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const fmt=new Intl.NumberFormat(en?'en-GB':'es-ES');
+ const pendingKey='pc-visit-pending-v2',lastKey='pc-visit-confirmed-v2',windowMs=20*60000;
  let visitId='',counted=history.state?.pcSwitch===true;
  if(counted)history.replaceState(null,'',location.href);
- try{sessionStorage.removeItem('pingucolor.visit.v1')}catch{}
+ const getSession=k=>{try{return sessionStorage.getItem(k)}catch{return null}};
+ const putSession=(k,v)=>{try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch{}};
+ const navigation=performance.getEntriesByType?.('navigation')?.[0]?.type;
+ let internal=false;try{internal=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch{}
+
  const pref='pc-consent-v1',box=document.getElementById('pcConsent');
  let choice;
  try{const item=JSON.parse(localStorage.getItem(pref));if(item?.until>Date.now())choice=item.value}catch{}
  const edit=document.getElementById('pcConsentEdit');
  edit.onclick=e=>{e.preventDefault();box.hidden=false;document.getElementById('pcNo').focus()};
  box.hidden=!!choice&&location.hash!=='#cookies';
+ if(choice==='yes'){if(navigation==='navigate'&&internal&&Date.now()-Number(getSession(lastKey))<windowMs)counted=true;const pending=getSession(pendingKey);if(/^[a-f0-9]{32}$/.test(pending||'')){visitId=pending;counted=false}}
+ else{putSession(pendingKey,null);putSession(lastKey,null);}
  function decide(value){
    choice=value;box.hidden=true;
    try{localStorage.setItem(pref,JSON.stringify({value,until:Date.now()+180*86400000}))}catch{}
-   if(value==='yes')refresh(true);else{refresh(false)}
+   if(value==='yes')refresh(true);else{putSession(pendingKey,null);putSession(lastKey,null);visitId='';refresh(false)}
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
@@ -22,7 +29,7 @@
  const update=()=>{if(!document.hidden&&Date.now()-stamp>60000)refresh(choice==='yes'&&!counted)};
  let away=null,restoring=false;
  function returnVisit(){
-  away=null;visitId='';counted=false;
+  away=null;if(counted)visitId='';counted=false;
   try{const item=JSON.parse(localStorage.getItem(pref));choice=item?.until>Date.now()?item.value:null}catch{}
   refresh(choice==='yes')
  }
@@ -33,7 +40,7 @@
    if(away!==null&&Date.now()-away>=20*60000)return returnVisit();
    away=null;if(missing&&choice==='yes')refresh(true);else update()
  });
- window.addEventListener('pageshow',e=>{restoring=false;if(e.persisted)returnVisit()});
+ window.addEventListener('pageshow',e=>{restoring=false;if(e.persisted){if(away!==null&&Date.now()-away>=windowMs)returnVisit();away=null;update()}});
  function retryVisit(){
    clearTimeout(retry);
    if(!missing||counted||choice!=='yes')return;
@@ -43,24 +50,26 @@
  window.addEventListener('online',()=>refresh(choice==='yes'));
  window.addEventListener('storage',e=>{if(e.key===pref){
   try{const item=JSON.parse(e.newValue);choice=item?.until>Date.now()?item.value:null}catch{choice=null}
+  if(choice!=='yes'){putSession(pendingKey,null);putSession(lastKey,null);visitId=''}
   box.hidden=!!choice;refresh(choice==='yes')
  }});
- if('IntersectionObserver' in window)new IntersectionObserver(items=>{if(items[0].isIntersecting&&Date.now()-stamp>15000)refresh(choice==='yes')}).observe(panel);
- setInterval(()=>{if(!document.hidden&&(missing||panel.getBoundingClientRect().top<innerHeight)&&Date.now()-stamp>29000)refresh(choice==='yes')},30000);
+ if(panel&&'IntersectionObserver' in window)new IntersectionObserver(items=>{if(items[0].isIntersecting&&Date.now()-stamp>15000)refresh(choice==='yes')}).observe(panel);
+ setInterval(()=>{if(!document.hidden&&(missing||(panel&&panel.getBoundingClientRect().top<innerHeight))&&Date.now()-stamp>29000)refresh(choice==='yes')},30000);
  refresh(choice==='yes');
  async function refresh(consent){
  clearTimeout(retry);const turn=++serial;stamp=Date.now();
  let session;
  if(consent&&!counted){
    visitId ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-   session=visitId
+   session=visitId;putSession(pendingKey,session)
  }
+ if(!session&&!panel)return;
  const read=async write=>{
    const r=await fetch('/api/pingucolor-visitas',{cache:'no-store',...(globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(28000)}:{}),...(write?{
      method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({session})
    }:{})});
    if(!r.ok)throw Error('stats');
-   return r.json();
+   const data=await r.json();if(write&&typeof data.registrada!=='boolean')throw Error('unconfirmed write');return data;
  };
  try{
    let missed=false;
@@ -68,8 +77,10 @@
     if(!session)throw Error('offline');
     missed=true;return read(false)
    });
+   if(session&&!missed&&session===visitId&&choice==='yes'){counted=true;wait=5000;putSession(pendingKey,null);putSession(lastKey,String(Date.now()))}
    if(turn!==serial)return;
-   if(session&&!missed){counted=true;wait=5000}
+   missing=!!missed&&!counted;
+   if(!panel){retryVisit();return}
    const counts=new Map(d.historial.map(x=>[x.fecha,x.visitas]));
    counts.set(d.fecha,d.hoy);
    const one=86400000,end=Date.parse(d.fecha+'T00:00:00Z');
@@ -118,10 +129,10 @@
    details.ontoggle=()=>{if(details.open){strip.scrollLeft=left??strip.scrollWidth;sync()}};
    if(expanded)details.open=true;
    if(window.ResizeObserver){observer?.disconnect();observer=new ResizeObserver(sync);observer.observe(strip)}
-   missing=!!missed;
+   missing=!!missed&&!counted;
    const note=document.createElement('small');note.style.cssText='display:block;grid-column:1/-1;text-align:center;padding:8px';
-   note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'With optional statistics, we count entries, reloads and returns after 20 minutes away.':'Con estadísticas aceptadas, sumamos entradas, recargas y vueltas tras 20 minutos fuera.');
+   note.textContent=missing?(en?'Count not confirmed. Retrying shortly.':'Registro sin confirmar. Volveremos a intentarlo.'):(en?'With optional statistics, we count entries from outside PinguColor, reloads and returns after 20 minutes away.':'Con estadísticas aceptadas, sumamos entradas desde fuera de PinguColor, recargas y vueltas tras 20 minutos fuera.');
    panel.append(note);panel.hidden=false;retryVisit();
- }catch{if(turn===serial){missing=choice==='yes'&&!counted;retryVisit();panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}
+ }catch{if(turn===serial){missing=choice==='yes'&&!counted;retryVisit();if(panel){const note=panel.querySelector('small');if(note)note.textContent=en?'Statistics temporarily unavailable. Retrying.':'Estadísticas temporalmente no disponibles. Reintentando.';else{panel.hidden=false;panel.textContent=en?'Statistics temporarily unavailable':'Estadísticas temporalmente no disponibles'}}}}
  }
 })();
