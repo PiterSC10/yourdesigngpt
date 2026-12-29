@@ -5,7 +5,7 @@ export function createHandler({fetcher=fetch,endpoint=BACKEND}={}){
  return async function handler(req,res){
   const send=(code,data)=>{res.status(code);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify(data));};
   const origin=req.headers?.origin;
-  if(origin&&!['https://yourdesigngpt.es','https://www.yourdesigngpt.es','https://yourdesigngpt.vercel.app','https://'+req.headers?.host].includes(origin))return send(403,{error:'Origen no permitido'});
+  if(origin&&!['https://pingucolor.es','https://www.pingucolor.es','https://yourdesigngpt.es','https://www.yourdesigngpt.es','https://yourdesigngpt.vercel.app','https://'+req.headers?.host].includes(origin))return send(403,{error:'Origen no permitido'});
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return send(405,{error:'Método no permitido'});}
   const token=req.body?.session;
   if(req.method==='POST'&&(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token)))return send(400,{error:'Identificador inválido'});

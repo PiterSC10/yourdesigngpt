@@ -31,3 +31,17 @@ write(out+'sitemap.xml',read(out+'sitemap.xml','utf8').replace(/(<loc>https:\/\/
 
 // Generate isolated, crawlable SEO pages after the existing build.
 await import('./pingucolor-seo.mjs');
+
+// Apply the same optional, first-party visit counter to every public page in the sitemap.
+// Never add it to private/admin pages or repeat the homepage controls.
+const visitHome=read(out+'index.html','utf8');
+const visitConsent=visitHome.match(/<aside id="pcConsent"[\s\S]*?<\/aside>/)?.[0];
+const visitStyle=visitHome.match(/<style>#pcConsent:not\(\[hidden\]\)[\s\S]*?<\/style>/)?.[0];
+if(!visitConsent||!visitStyle)throw Error('Missing visit consent UI');
+for(const m of read(out+'sitemap.xml','utf8').matchAll(/<loc>https:\/\/pingucolor\.es\/([^<]+\.html)<\/loc>/g)){
+ const name=m[1];if(!/^[a-z0-9-]+\.html$/.test(name))continue;
+ const path=out+name,html=read(path,'utf8');
+ if(html.includes('id="pcConsent"'))continue;
+ if(!html.includes('</body>'))throw Error('Missing body: '+name);
+ write(path,html.replace('</head>',visitStyle+'<script defer src="/visitas.js?v=105"></script></head>').replace('</body>','<p style="text-align:center;padding:12px"><a id="pcConsentEdit" href="#cookies">Configurar cookies</a></p>'+visitConsent+'</body>'));
+}
