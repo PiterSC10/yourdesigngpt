@@ -42,6 +42,11 @@ for(const m of read(out+'sitemap.xml','utf8').matchAll(/<loc>https:\/\/pingucolo
  const name=m[1];if(!/^[a-z0-9-]+\.html$/.test(name))continue;
  const path=out+name,html=read(path,'utf8');
  if(html.includes('id="pcConsent"'))continue;
- if(!html.includes('</body>'))throw Error('Missing body: '+name);
- write(path,html.replace('</head>',visitStyle+'<script defer src="/visitas.js?v=105"></script></head>').replace('</body>','<p style="text-align:center;padding:12px"><a id="pcConsentEdit" href="#cookies">Configurar cookies</a></p>'+visitConsent+'</body>'));
+ const assets=visitStyle+'<script defer src="/visitas.js?v=105"></script>';
+ const controls='<p style="text-align:center;padding:12px"><a id="pcConsentEdit" href="#cookies">Configurar cookies</a></p>'+visitConsent;
+ // Older category pages use valid optional HTML head/body end tags.
+ const withAssets=html.includes('</head>')?html.replace('</head>',assets+'</head>'):html.replace('</title>','</title>'+assets);
+ const updated=withAssets.includes('</body>')?withAssets.replace('</body>',controls+'</body>'):withAssets.replace('</html>',controls+'</html>');
+ if(!updated.includes('id="pcConsent"')||!updated.includes('visitas.js?v=105'))throw Error('Missing visit controls: '+name);
+ write(path,updated);
 }
