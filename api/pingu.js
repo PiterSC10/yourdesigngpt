@@ -49,7 +49,7 @@ function unlock(secret){
   return images;
  });
 }
-import {metric,activity} from './_pingu/metrics.js';
+import {metric,activity,funnelMetric,funnelTotals,funnelEvents} from './_pingu/metrics.js';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {pattern} from './_pingu/pattern.js';
 import {familyVault} from './_pingu/family.js';
@@ -203,6 +203,28 @@ export function createShop(env,request=fetch,blobLoader){
 
    if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return send(403,{});
    const {action,plan,adult,session,link,lang}=req.body||{};
+   if(action==='funnel-event'){
+    const event=req.body.event;
+    if(!live||!access||!env.BLOB_READ_WRITE_TOKEN||!funnelEvents.includes(event)||req.body.consent!==true)return send(200,{enabled:false});
+    await funnelMetric(event,sign);return send(200,{enabled:true});
+   }
+   if(action==='business-stats'){
+    if(!live||!inviteReady||verify('gift-admin-session',read('pc_gift_admin'))!==true)return send(403,{});
+    const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}),today=fmt.format(new Date());
+    const dates=Array.from({length:30},(_,i)=>new Date(Date.parse(today+'T12:00:00Z')-i*86400000).toISOString().slice(0,10));
+    let checkout=null,funnel=null;
+    try{
+     if(ready){const totals={opened:0,paid:0,cents:0,plus:0,premium:0,upgrade:0};let cursor='';
+      const from=Math.floor(Date.parse(dates.at(-1)+'T00:00:00+01:00')/1000)-3600;
+      do{const batch=await stripe('checkout/sessions?limit=100&created[gte]='+from+'&expand[]=data.payment_intent.latest_charge'+cursor);
+       for(const item of batch.data){if(item.metadata?.shop!=='pingu-v1'||item.livemode!==true||!dates.includes(fmt.format(new Date(item.created*1000))))continue;totals.opened++;if(valid(item,true)){totals.paid++;totals.cents+=item.amount_total;if(Object.hasOwn(totals,item.metadata.plan))totals[item.metadata.plan]++}}
+       cursor=batch.has_more?'&starting_after='+encodeURIComponent(batch.data.at(-1).id):'';
+      }while(cursor);checkout=totals;
+     }
+    }catch{console.warn('PinguColor aggregate checkout stats unavailable')}
+    try{if(env.BLOB_READ_WRITE_TOKEN)funnel=await funnelTotals(sign,dates)}catch{console.warn('PinguColor aggregate funnel stats unavailable')}
+    return send(200,{from:dates.at(-1),to:today,checkout,funnel});
+   }
    if(action==='metric'){
     const {event,id}=req.body;
     if(env.VERCEL_ENV!=='preview'||!env.PINGU_ADMIN_KEY||!env.BLOB_READ_WRITE_TOKEN||secret.length<32)return send(200,{enabled:false});
