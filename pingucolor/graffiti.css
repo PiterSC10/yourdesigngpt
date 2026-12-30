@@ -331,3 +331,16 @@ dialog.pcHow::backdrop{background:#07051ac9}
 .pcHow footer button{background:#ffe279;color:#241641;font-size:18px;min-width:60%}
 @media(max-width:650px){#streetLab header .pcHowBtn{font-size:13px;gap:3px;padding:4px 7px;min-height:34px;margin:auto}#streetLab header .pcHowBtn:before{display:none}.pcHow>section{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:2px 9px 8px}.pcHow section button{font-size:14px;padding:4px;min-height:39px}.pcHow>header,.pcHow>footer{padding:7px 12px}}
 @media(max-height:520px){.pcHow>section{display:flex;max-height:none}.pcHow section button{flex:none}.pcHow>header,.pcHow>footer{padding:3px 12px}}
+
+/* Graffiti freemium: keep previews visible and make locked controls recognizable. */
+#streetLab .pcPremiumLock{position:relative;cursor:pointer}
+#streetLab .pcPremiumLock::after{content:"🔒";position:absolute;right:3px;top:3px;z-index:2;background:#241b48;color:#fff;border-radius:6px;padding:2px 3px;font-size:10px;line-height:1.2;pointer-events:none}
+#streetLab .pcPremiumGroup{position:relative;outline:1px dashed #e6ba71;outline-offset:3px;border-radius:8px}
+#streetLab .pcStudioUpgrade{border:1px solid #d5c1f3;border-radius:22px;padding:22px;background:#fff;color:#2d204d;max-width:min(420px,90vw);width:100%;margin:auto;box-shadow:0 12px 55px #130a3866;overflow:auto;max-height:85dvh;text-align:left}
+#streetLab .pcStudioUpgrade::backdrop{background:#17112caa}
+#streetLab .pcStudioUpgrade h2{margin:0 0 8px;color:#482779;font-size:1.45rem}
+#streetLab .pcStudioUpgrade p{line-height:1.5;margin:8px 0 14px}
+#streetLab .pcStudioUpgrade strong{display:block;color:#482779;margin:0 0 15px;font-size:1.2rem}
+#streetLab .pcStudioUpgrade .line{display:flex;flex-wrap:wrap;gap:8px}
+#streetLab .pcStudioUpgrade button{padding:10px 12px;border-radius:12px;min-height:44px;background:#eee7fa;color:#352260;border:0;font:inherit;font-weight:700}
+#streetLab .pcStudioUpgrade button.hot{background:#543293;color:#fff}

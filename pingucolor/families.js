@@ -10,13 +10,13 @@ function feature(value){
 }
 rows.push(['Colecciones educativas','Learning collections',0,0,12],['Arcoíris, ceras y acuarela','Rainbow, crayons and watercolour',true,true,true],['Rellenar por color y cuentagotas','Fill by colour and eyedropper',true,true,true],['Texturas, simetría y sellos','Textures, symmetry and stamps',true,true,true],['Color sorpresa y marcos','Random colour and frames',true,true,true]);
 const premiumTotal=()=>1516+(shop.masterAvailable?20:0)+(shop.mandalasAvailable?50:0);
-rows.push(['Graffiti Studio PRO · Gratis por ahora','Graffiti Studio PRO · Currently free',true,true,true]);
+rows.push(['Graffiti Studio · 3 estilos, 3 fondos y 1 tren','Graffiti Studio · 3 styles, 3 scenes and 1 train',true,true,true],['Graffiti Studio PRO · catálogo completo','Graffiti Studio PRO · full catalogue',false,false,true]);
 function comparison(){
  rows[0][4]=premiumTotal();rows[1][4]=shop.masterAvailable?20:0;rows[2][4]=shop.mandalasAvailable?50:0;
  const action=(plan,label)=>`<button type="button" class="pc-plan-button" data-plan="${plan}" aria-expanded="false" aria-controls="planCheckout" ${shop.ready?"":"disabled"}>${label}</button>`;
  const plus=tier>=1?`<span class="pc-plan-owned">${t("Incluido","Included")}</span>`:action("plus",t("Elegir Plus","Choose Plus"));
  const premium=tier===2?`<span class="pc-plan-owned">${t("Activo","Active")}</span>`:tier===1?action("upgrade",t("Mejorar · 4 €","Upgrade · €4")):action("premium",t("Elegir Premium","Choose Premium"));
- const concise=[0,10,11,22,14,28,12,3,2,rows.length-1];
+ const concise=[0,10,11,22,14,28,12,3,2,rows.length-2,rows.length-1];
  const ordered=[...concise.map(j=>rows[j]),...rows.filter((_,j)=>!concise.includes(j))];
  const lines=ordered.map(([es,eng,...values],i)=>'<tr'+(i>=concise.length?' class="plan-extra" hidden':'')+'><th scope="row">'+t(es,eng)+'</th>'+values.map(v=>'<td>'+feature(v)+'</td>').join('')+'</tr>').join('');
  return `<div class="plan-summary">
@@ -566,6 +566,9 @@ function homeV3(){
  $('#myMuseum').onclick=()=>$('#museum').click();
  $('#myFamily').onclick=()=>families();
  $('#myFamily').hidden=tier===2;
+ for(const [id,target] of [['pcEntryMandala','pcWorldMandalas'],['pcEntryLearn','pcWorldLearn']]){const link=$('#'+id);if(link)link.onclick=e=>{const targetButton=$('#'+target);if(targetButton){e.preventDefault();targetButton.click()}}}
+ for(const id of ['pcEntryPremium','pcStudioUpgradeCTA']){const button=$('#'+id);if(button){button.hidden=tier===2;button.textContent=tier===1?t('Mejorar a Premium · 4 €','Upgrade to Premium · €4'):t('Desbloquear Premium · 7,99 €','Unlock Premium · €7.99');button.onclick=()=>families('premium')}}
+ if(tier===2){const label=$('#pcStreet .pcPitch small');if(label)label.textContent=t('TALLER PREMIUM','PREMIUM WORKSHOP');const desc=$('#pcStreet .pcDemoInfo');if(desc)desc.textContent=t('Todos los fondos, letras, trenes y efectos desbloqueados.','All scenes, letters, trains and effects unlocked.');const start=$('#pcStreet .dreamStart');if(start)start.textContent=t('Entrar a pintar →','Start painting →')}
  if(tier===2){
   deck.insertAdjacentHTML('beforebegin','<button type="button" id="pc-journey"></button>');
   $('#pc-journey').onclick=()=>showV3('categoryAwards');updateJourney()
@@ -579,7 +582,7 @@ function homeV3(){
  data.forEach(([title,subtitle,hue,icon,key],n)=>{
   if(key==='masterCollection'&&!shop.masterAvailable||key==='advancedMandalas'&&!shop.mandalasAvailable)return;
   const entry=vCard(deck,title,subtitle,hue,icon,()=>key==='book'?book():showV3(key),n<4?tier!==2:n===4&&!tier,n<4?'PREMIUM':n===4?'PLUS + PREMIUM':'');
-  if(key==='categoryAwards'){entry.id='pcCabinet';updateJourney()}
+  if(key==='categoryAwards'){entry.id='pcCabinet';updateJourney()}if(key==='advancedMandalas')entry.id='pcWorldMandalas';if(key==='school')entry.id='pcWorldLearn';
  });
  for(const key of [...panels,'gallery']){
   const panel=$('#'+key);panel.hidden=true;
@@ -589,7 +592,7 @@ function homeV3(){
  }
  $('#favV3').onclick=()=>showV3('collections');
 }
-start();
+window.pcShopReady=start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 $('#sharePC').onclick=async e=>{
