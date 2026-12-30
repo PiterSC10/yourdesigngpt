@@ -11,17 +11,25 @@
  let internal=false;try{internal=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch{}
 
  const pref='pc-consent-v1',box=document.getElementById('pcConsent');
- let choice;
- try{const item=JSON.parse(localStorage.getItem(pref));if(item?.until>Date.now())choice=item.value}catch{}
+ let choice,funnelConsent=false;
+ try{const item=JSON.parse(localStorage.getItem(pref));if(item?.until>Date.now()){choice=item.value;funnelConsent=item.funnel===true}}catch{}
+ // Only consented, aggregate events. No identity, URL query, or marketing cookies.
+ const sent=new Set(), allowedEvents=new Set(['studio-landing','studio-open','premium-intent']);
+ window.pcTrack=async event=>{
+  if(choice!=='yes'||!funnelConsent||!allowedEvents.has(event)||sent.has(event))return;
+  sent.add(event);
+  try{const response=await fetch('/api/pingu',{method:'POST',keepalive:true,cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'funnel-event',event,consent:true})});if(!response.ok||!(await response.json()).enabled)sent.delete(event)}catch{sent.delete(event)}
+ };
+ const reportLanding=()=>{if(location.pathname==='/graffiti-studio.html')window.pcTrack('studio-landing')};
  const edit=document.getElementById('pcConsentEdit');
  edit.onclick=e=>{e.preventDefault();box.hidden=false;document.getElementById('pcNo').focus()};
- box.hidden=!!choice&&location.hash!=='#cookies';
+ box.hidden=!!choice&&location.hash!=='#cookies'&&(choice!=='yes'||funnelConsent);
  if(choice==='yes'){if(navigation==='navigate'&&internal&&Date.now()-Number(getSession(lastKey))<windowMs)counted=true;const pending=getSession(pendingKey);if(/^[a-f0-9]{32}$/.test(pending||'')){visitId=pending;counted=false}}
  else{putSession(pendingKey,null);putSession(lastKey,null);}
  function decide(value){
-   choice=value;box.hidden=true;
-   try{localStorage.setItem(pref,JSON.stringify({value,until:Date.now()+180*86400000}))}catch{}
-   if(value==='yes')refresh(true);else{putSession(pendingKey,null);putSession(lastKey,null);visitId='';refresh(false)}
+   choice=value;funnelConsent=value==='yes';box.hidden=true;
+   try{localStorage.setItem(pref,JSON.stringify({value,funnel:funnelConsent,until:Date.now()+180*86400000}))}catch{}
+   if(value==='yes'){refresh(true);reportLanding()}else{putSession(pendingKey,null);putSession(lastKey,null);visitId='';refresh(false)}
  }
  document.getElementById('pcYes').onclick=()=>decide('yes');
  document.getElementById('pcNo').onclick=()=>decide('no');
@@ -30,7 +38,7 @@
  let away=null,restoring=false;
  function returnVisit(){
   away=null;if(counted)visitId='';counted=false;
-  try{const item=JSON.parse(localStorage.getItem(pref));choice=item?.until>Date.now()?item.value:null}catch{}
+  try{const item=JSON.parse(localStorage.getItem(pref));choice=item?.until>Date.now()?item.value:null;funnelConsent=choice==='yes'&&item?.funnel===true}catch{}
   refresh(choice==='yes')
  }
  window.addEventListener('pagehide',()=>{restoring=true});
@@ -49,13 +57,13 @@
  }
  window.addEventListener('online',()=>refresh(choice==='yes'));
  window.addEventListener('storage',e=>{if(e.key===pref){
-  try{const item=JSON.parse(e.newValue);choice=item?.until>Date.now()?item.value:null}catch{choice=null}
+  try{const item=JSON.parse(e.newValue);choice=item?.until>Date.now()?item.value:null;funnelConsent=choice==='yes'&&item?.funnel===true}catch{choice=null;funnelConsent=false}
   if(choice!=='yes'){putSession(pendingKey,null);putSession(lastKey,null);visitId=''}
-  box.hidden=!!choice;refresh(choice==='yes')
+  box.hidden=!!choice&&(choice!=='yes'||funnelConsent);refresh(choice==='yes');reportLanding()
  }});
  if(panel&&'IntersectionObserver' in window)new IntersectionObserver(items=>{if(items[0].isIntersecting&&Date.now()-stamp>15000)refresh(choice==='yes')}).observe(panel);
  setInterval(()=>{if(!document.hidden&&(missing||(panel&&panel.getBoundingClientRect().top<innerHeight))&&Date.now()-stamp>29000)refresh(choice==='yes')},30000);
- refresh(choice==='yes');
+ refresh(choice==='yes');reportLanding();
  async function refresh(consent){
  clearTimeout(retry);const turn=++serial;stamp=Date.now();
  let session;

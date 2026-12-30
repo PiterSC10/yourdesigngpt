@@ -58,7 +58,7 @@ const streetURL=n=>n===9?'/london.webp':'/street'+n+'.webp';
 <path d="M15 63V198" stroke="white" stroke-width="2" opacity=".37"/>
 </svg><img alt="" src="/pinti.png"></span>`}
 const street=document.getElementById('pcStreet');
-street.querySelector('.dreamStart').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await window.pcShopReady}catch{}finally{b.disabled=false}if(!document.getElementById('streetLab'))openStudio()};
+street.querySelector('.dreamStart').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await window.pcShopReady}catch{}finally{b.disabled=false}if(!document.getElementById('streetLab')){openStudio();window.pcTrack?.('studio-open')}};
 function openStudio(work){
  const d=document.createElement('dialog');d.id='streetLab';d.ariaLabel='Graffiti Studio';
  d.innerHTML='<header><strong>Graffiti Studio</strong><div class="line"></div></header><canvas class="scene" width="1440" height="720"></canvas><nav></nav><div class="rack"></div><div class="status" role="status"></div>';

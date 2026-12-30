@@ -48,6 +48,7 @@ function families(selection){
  if(!choice){if(modal.open)modal.close();$('#planes').scrollIntoView();return;}
  if(modal.open)modal.close();
  if(tier===1&&choice==='premium')choice='upgrade';
+ if((choice==='premium'||choice==='upgrade')&&tier!==2)window.pcTrack?.('premium-intent');
  const checkout=$('#planCheckout');
  checkout.hidden=false;
  $('#comparison').querySelectorAll('[data-plan]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.plan===choice)));
