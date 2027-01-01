@@ -69,3 +69,46 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-lang]'))setTime
 const extras=document.createElement('style');extras.textContent="@supports (animation-timeline:view()){ @media (prefers-reduced-motion:no-preference){#aurora-home .aurora-copy,#portfolio h2,#incluye h2,#como-funciona h2,#faq h2,#capacidades #psc-name,#tienda #ydg-store-title,#aurora-seo-title{animation:ydgImmersiveArrival linear both;animation-timeline:view();animation-range:entry 0% entry 80%}#capacidades .psc-sign{animation:ydgSignatureGlow linear both;animation-timeline:view();animation-range:entry 0% cover 45%} @keyframes ydgImmersiveArrival{from{translate:0 16px;filter:brightness(.86)}to{translate:0 0;filter:brightness(1)}}@keyframes ydgSignatureGlow{from{text-shadow:0 0 0 #53d7ff00}to{text-shadow:0 0 16px #53d7ff66,0 0 34px #6159ed44}}}}";document.head.append(extras);
 }catch(e){console.warn('YDG immersive fallback',e);host.hidden=true;}
 })();
+
+/* YDG: unified deep links, including immersive shadow DOM and the sticky header. */
+(()=>{
+'use strict';
+const known=new Set(['main-content','hero-section','aurora-home','configurador','portfolio','incluye','faq','capacidades','tienda','como-funciona','calidad','servicios-web','links-importantes','opiniones']);
+const style=document.createElement('style');style.id='ydg-anchor-navigation';
+style.textContent=[...known].map(id=>'html body #'+id).join(',')+'{scroll-margin-top:0!important}';
+document.head.appendChild(style);
+function moveTo(id,writeHistory){
+ if(!known.has(id))return false;
+ const target=document.getElementById(id);if(!target)return false;
+ if(id==='tienda')target.classList.add('aurora-store-open');
+ const menu=document.getElementById('nav-content');
+ if(menu?.classList.contains('flex')){menu.classList.remove('flex');menu.classList.add('hidden');}
+ const header=document.getElementById('ydg-site-header');
+ if(header?.classList.contains('ydg-mobile-menu-open-v3')){
+   header.classList.remove('ydg-mobile-menu-open-v3');
+   header.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded','false');
+ }
+ const top=id==='main-content'||id==='hero-section'?0:Math.max(0,target.getBoundingClientRect().top+window.scrollY-Math.max(0,header?.getBoundingClientRect().height||0)-16);
+ if(writeHistory&&location.hash!=='#'+id)history.pushState(null,'',location.pathname+location.search+'#'+id);
+ window.scrollTo({top,left:0,behavior:'instant'});
+ return true;
+}
+window.addEventListener('click',e=>{
+ if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ const a=e.composedPath().find(n=>n instanceof HTMLAnchorElement);
+ if(!a||a.hasAttribute('download')||a.target==='_blank')return;
+ const url=new URL(a.href,location.href);
+ if(url.origin!==location.origin||url.pathname!==location.pathname||url.search!==location.search||!url.hash)return;
+ const id=url.hash.slice(1);if(!known.has(id)||!document.getElementById(id))return;
+ e.preventDefault();moveTo(id,true);
+});
+function followHash(){const id=location.hash.slice(1);if(known.has(id))requestAnimationFrame(()=>moveTo(id,false));}
+addEventListener('popstate',followHash);addEventListener('hashchange',followHash);
+if(document.readyState==='complete')followHash();else addEventListener('load',followHash,{once:true});
+function syncFaqLabels(){
+ const labels={es:'Ver qué incluye',en:"See what's included",fr:'Voir ce qui est inclus',it:'Scopri cosa è incluso',de:'Leistungsumfang ansehen'};
+ const lang=(document.documentElement.lang||'es').split('-')[0];
+ document.querySelectorAll('.fq-inline-link[href="#incluye"]').forEach(a=>a.textContent=labels[lang]||labels.es);
+}
+syncFaqLabels();addEventListener('ydg-language-change',syncFaqLabels);
+})();
