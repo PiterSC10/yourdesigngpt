@@ -12,7 +12,7 @@ const backgrounds=[T("Metro americano","American subway"),T("Cercanías","Commut
  let lastInitialScene=-1;
  try{const saved=localStorage.getItem(initialSceneKey);if(saved!==null&&sceneOrder.includes(Number(saved)))lastInitialScene=Number(saved)}catch{}
  function randomInitialScene(){
-  const candidates=sceneOrder.filter(n=>n!==lastInitialScene&&!railIds.includes(n)&&(premiumAccess()||FREE_SCENES.has(n)));
+  const candidates=sceneOrder.filter(n=>n!==lastInitialScene&&![3,1,2,4,0,9,24].includes(n)&&(premiumAccess()||FREE_SCENES.has(n)));
   const next=candidates[Math.floor(Math.random()*candidates.length)];
   lastInitialScene=next;try{localStorage.setItem(initialSceneKey,String(next))}catch{}
   return next
