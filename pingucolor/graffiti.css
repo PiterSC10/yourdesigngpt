@@ -344,3 +344,14 @@ dialog.pcHow::backdrop{background:#07051ac9}
 #streetLab .pcStudioUpgrade .line{display:flex;flex-wrap:wrap;gap:8px}
 #streetLab .pcStudioUpgrade button{padding:10px 12px;border-radius:12px;min-height:44px;background:#eee7fa;color:#352260;border:0;font:inherit;font-weight:700}
 #streetLab .pcStudioUpgrade button.hot{background:#543293;color:#fff}
+
+
+/* Urban Collection · compact, accessible controls within the existing editor. */
+#streetLab .pcUrbanLook{border-color:#9cdaeb;background:radial-gradient(ellipse at 50% 35%,#263d55,#141128)}
+#streetLab .pcUrbanJump{font:700 12px N,system-ui;color:#b1f5ef;border-color:#70b9ce;padding:5px 9px}
+#streetLab .pcUrbanPalettes button{min-width:64px;min-height:36px;font-size:12px}
+#streetLab .pcAdjust select{max-width:100%;padding:6px;border-radius:8px;background:#1f193c;color:#fff;border:1px solid #8271aa}
+#streetLab .pcAdjust>.line{flex:1 1 100%;min-width:0}
+#streetLab .pcAdjust>.line label{flex:1 1 135px;min-width:110px}
+#streetLab .pcAdjust>.line input[type=range]{width:100%;min-width:50px}
+@media(max-width:520px){#streetLab header .line{flex-wrap:wrap;justify-content:center;max-width:100%}#streetLab .styleNav button{font-size:13px;padding:4px 8px}#streetLab .styleNav>span{font-size:12px}#streetLab .pcAdjust>.line label{flex-basis:135px}}
